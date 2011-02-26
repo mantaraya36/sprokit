@@ -1,0 +1,90 @@
+
+#include <QSettings>
+#include <QDebug>
+#include <QFileDialog>
+
+#include "mainwindow.h"
+#include "sdifsynth.h"
+#include "testfilesynth.h"
+#include "ui_mainwindow.h"
+
+
+MainWindow::MainWindow(QWidget *parent) :
+    QMainWindow(parent),
+    ui(new Ui::MainWindow)
+{
+  ui->setupUi(this);
+  connect(ui->processButton, SIGNAL(released()),
+          this, SLOT(process()));
+  connect(ui->browseInputButton, SIGNAL(released()),
+          this, SLOT(browseInput()));
+  connect(ui->browseOutputButton, SIGNAL(released()),
+          this, SLOT(browseOutput()));
+  readSettings();
+}
+
+MainWindow::~MainWindow()
+{
+  writeSettings();
+  delete ui;
+}
+
+void MainWindow::browseInput()
+{
+  QString fileName = QFileDialog::getOpenFileName
+                     (this,
+                      tr("Select Input File"), ui->inputLineEdit->text(),
+                      tr("SDIF Files (*.sdif *.SDIF)"));
+  if (!fileName.isEmpty()) {
+    ui->inputLineEdit->setText(fileName);
+  }
+}
+
+void MainWindow::browseOutput()
+{
+  QString fileName = QFileDialog::getSaveFileName
+                     (this,
+                      tr("Select Output File"), ui->outputLineEdit->text());
+  if (!fileName.isEmpty()) {
+    ui->outputLineEdit->setText(fileName);
+  }
+}
+
+void MainWindow::process()
+{
+  qDebug() << "MainWindow::process()";
+  int sampleRate = 44100;
+  int numChnls = ui->outputChannelsSpinBox->value();
+  SdifSynth synth(sampleRate, 1, numChnls, ui->inputLineEdit->text().toStdString(),
+                  ui->outputLineEdit->text().toStdString(), 128);
+//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+  synth.syntheziseFile();
+  qDebug() << "MainWindow::process() finished.";
+}
+
+void MainWindow::changeEvent(QEvent *e)
+{
+  QMainWindow::changeEvent(e);
+  switch (e->type()) {
+  case QEvent::LanguageChange:
+    ui->retranslateUi(this);
+    break;
+  default:
+    break;
+  }
+}
+
+void MainWindow::readSettings()
+{
+  QSettings s("Cabrera", "SpatialProcessor");
+  ui->inputLineEdit->setText(s.value("input").toString());
+  ui->outputLineEdit->setText(s.value("output").toString());
+}
+
+void MainWindow::writeSettings()
+{
+  qDebug() << "MainWindow::writeSettings";
+  QSettings s("Cabrera", "SpatialProcessor");
+  s.setValue("input", ui->inputLineEdit->text());
+  s.setValue("output", ui->outputLineEdit->text());
+}

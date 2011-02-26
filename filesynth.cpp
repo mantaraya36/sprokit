@@ -1,0 +1,68 @@
+/**
+\file filesynth.cpp
+\author Andres Cabrera
+*/
+
+#include "filesynth.h"
+#include "sndfile.hh"
+#include "oscillatorbank.h"
+#include "modulators.h"
+#include <ctime>
+#include <iostream>
+
+FileSynth::FileSynth(double sampleRate, int numInChnls,
+                     int numOutChnls, std::string outputName,
+                     int numOscillators, int outBitDepth, int bufferSize,
+                     int numControlBands)
+                       : Synth(numOutChnls, numOscillators, bufferSize)
+{
+  m_numControlBands = numControlBands;
+  setFileProperties(sampleRate, numInChnls, outputName, outBitDepth);
+}
+
+FileSynth::~FileSynth()
+{
+}
+
+void FileSynth::setFileProperties(double sampleRate, int numInChnls,
+                                  std::string outputName, int outBitDepth)
+{
+  m_sampleRate = sampleRate;
+  m_numInChnls = numInChnls;
+  m_outputName = outputName;
+  m_outBitDepth = outBitDepth;
+}
+
+int FileSynth::syntheziseFile()
+{
+  time_t startTime = std::time (NULL);
+
+  int bitFormat;
+  switch (m_outBitDepth) {
+  case 0:
+    bitFormat = SF_FORMAT_PCM_16;
+    break;
+  case 1:
+    bitFormat = SF_FORMAT_PCM_24;
+    break;
+  case 2:
+    bitFormat = SF_FORMAT_PCM_32;
+    break;
+  }
+
+  SndfileHandle outfile(m_outputName, SFM_WRITE,
+                        SF_FORMAT_WAV | bitFormat, m_numOutChnls, m_sampleRate);
+  outfile.command(SFC_SET_CLIPPING, NULL, SF_TRUE); // Do clipping instead of wrapping
+  double * outBufs;  // Interleaved multichannel buffer
+  outBufs = (double *) calloc(m_bufferSize*m_numOutChnls, sizeof(double));
+  int ret = fillOutputBufferInterleaved(outBufs);
+  while (ret == 0) {
+    outfile.writef(outBufs,m_bufferSize);
+    ret = fillOutputBufferInterleaved(outBufs);
+  }
+  free(outBufs);
+  std::cout << "FileSynth::syntheziseFile() " << m_outputName
+      << " process time:" << std::difftime(std::time(NULL), startTime)
+      << " secs." << std::endl;
+  return 0;
+}
