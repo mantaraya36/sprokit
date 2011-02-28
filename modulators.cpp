@@ -1,3 +1,7 @@
+/**
+\author Andres Cabrera
+*/
+
 #include <cassert>
 #include "modulators.h"
 
@@ -27,7 +31,7 @@ Modulators::Modulators(int numChannels,int numBands,int bufferSize)
     m_PhaseModulationBlocks[i].resize(m_numBands);
     m_AmpModulationBlocks[i].resize(m_numBands);
     m_BwModulationBlocks[i].resize(m_numBands);
-    m_bwfilters[i].resize(numBands);
+    m_bwfilters[i].resize(m_numBands);
     for (int j = 0; j < m_numBands; j++) {
       m_AmpModulationBlocks[i][j] = (double *) calloc(m_bufferSize, sizeof(double));
       m_PhaseModulationBlocks[i][j] = (double *) calloc(m_bufferSize, sizeof(double));

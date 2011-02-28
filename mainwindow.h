@@ -7,6 +7,8 @@ namespace Ui {
     class MainWindow;
 }
 
+class RtSynth;
+
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
@@ -21,6 +23,7 @@ protected:
 
 private:
     Ui::MainWindow *ui;
+    RtSynth *m_rtsynth;
 
     void readSettings();
     void writeSettings();
@@ -28,6 +31,7 @@ private:
   private slots:
     void browseInput();
     void browseOutput();
+    void runRt(bool run);
 };
 
 #endif // MAINWINDOW_H

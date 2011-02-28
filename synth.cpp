@@ -5,7 +5,7 @@
 #include "topology.h"
 
 Synth::Synth(int numOutChnls, int numOscillators, int bufferSize) :
-    m_amps(0), m_freqs(0), m_phs(0), m_bws(0), m_modulators(0)
+    m_amps(0), m_freqs(0), m_phs(0), m_bws(0), m_modulators(0), m_topology(0)
 {
   m_elapsedSamples = 0;
   setProperties(numOutChnls, numOscillators, bufferSize);
@@ -32,6 +32,7 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
   m_numOutChnls = numOutChnls;
   m_numOscillators = numOscillators;
   m_bufferSize = bufferSize;
+  m_numControlBands = 25;
 
   if (m_amps != 0) {
     free(m_amps);
@@ -53,24 +54,26 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
   if (m_modulators != 0) {
     delete m_modulators;
   }
-  m_numControlBands = 25;
-  m_modulators = new Modulators(m_numOutChnls, m_numControlBands, bufferSize);
   std::vector<double> bands;
   // By default use Bark Scale
   // Values from:  https://ccrma.stanford.edu/~jos/bbt/Bark_Frequency_Scale.html
-  int bandFrequencies[] = {0,50,150,250,350,450,570,700,840,1000,
+  double bandFrequencies[] = {0,50,150,250,350,450,570,700,840,1000,
                            1170,1370,1600,1850,2150,2500,2900,3400,4000,
                            4800,5800,7000,8500,10500,13500};
   bands.assign(bandFrequencies,bandFrequencies+25);   // assigning from array.
-  m_modulators->setBands(bands);
-  m_modulators->setMode(BAND_LINEAR);
+  m_modulators = new Modulators(m_numOutChnls, m_numControlBands, bufferSize);
+//  m_modulators->setBands(bands);
+//  m_modulators->setMode(BAND_LINEAR);
 
+  if (m_topology != 0) {
+    delete m_topology;
+  }
+  m_topology = new Topology(m_numOutChnls);
   for (int i = 0; i < (int) m_oscBanks.size(); i++) {
       delete m_oscBanks[i];
   }
   m_oscBanks.resize(m_numOutChnls);
-  m_topology = new Topology(m_numOutChnls);
-  for (int i = 0; i < m_numOutChnls; i++) {
+  for (unsigned int i = 0; i < m_numOutChnls; i++) {
     m_oscBanks[i] = new OscillatorBank(numOscillators, m_modulators,
                                        bufferSize, m_topology->getSpeaker(i),
                                        m_numControlBands);
@@ -83,9 +86,9 @@ int Synth::fillOutputBuffer(double *outBufs)
 {
   double *curBufPos = outBufs;
   int ret = 0;
-  for (int i = 0; i < m_numOutChnls; i++) {
-    for (int j = 0; j < m_bufferSize; j++) {
-//      fillPathsFrame(0);
+  for (unsigned int i = 0; i < m_numOutChnls; i++) {
+    for (unsigned int j = 0; j < m_bufferSize; j++) {
+      fillPathsFrame(0);
       *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
       curBufPos++;
       if (i == m_numOutChnls - 1) {
@@ -100,9 +103,9 @@ int Synth::fillOutputBufferInterleaved(double *outBufs)
 {
   int ret = 0;
   double *curBufPos = outBufs;
-  for (int j = 0; j < m_bufferSize; j++) {
+  for (unsigned int j = 0; j < m_bufferSize; j++) {
     fillPathsFrame(0);
-    for (int i = 0; i < m_numOutChnls; i++) {
+    for (unsigned int i = 0; i < m_numOutChnls; i++) {
       *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
       curBufPos++;
     }

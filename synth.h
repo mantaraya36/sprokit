@@ -50,7 +50,7 @@ class Synth
       */
     int fillOutputBufferInterleaved(double *outBufs);
 
-  protected:
+protected:
   /** \brief Get the frequency, amplitude and bandwidth vectors for a single sample frame.
     This pure virtual method is reimplemented in child classes and will fill the internal buffers
     with the frequency, amplitude and bandiwidht values from the analysis.
@@ -60,9 +60,9 @@ class Synth
   */
     virtual int fillPathsFrame(int channel) = 0;
 
-    int m_numOutChnls;
-    int m_numOscillators;
-    int m_bufferSize;
+    unsigned int m_numOutChnls;
+    unsigned int m_numOscillators;
+    unsigned int m_bufferSize;
     /// Number of samples that have been processed. Calculated at the end of each buffer.
     unsigned long m_elapsedSamples;
 
@@ -77,9 +77,10 @@ class Synth
     /// Number of partials in current frame
     int m_numPartials;
 
-  private:
     /// Oscillator bank pointer
     std::vector<OscillatorBank *> m_oscBanks;
+
+private:
     Modulators *m_modulators;
     /// Number of control bands in the frequency spectrum (presumable Barks scale or similar)
     int m_numControlBands;

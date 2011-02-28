@@ -44,7 +44,7 @@ SdifSynth::SdifSynth(double sampleRate, int numInChnls,
     m_ampDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
     m_freqDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
     m_bwDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
-    for (int j = 0; j < m_numOscillators; j++) {
+    for (unsigned int j = 0; j < m_numOscillators; j++) {
       m_trackActive[i][j] = false;
       newSdifFrame[i][j].resize(MAX_SDIF_COLS);
       oldSdifFrame[i][j].resize(MAX_SDIF_COLS);
@@ -110,7 +110,7 @@ SdifSynth::~SdifSynth()
 {
   SdifFClose (m_sdifFile);
   SdifGenKill ();
-  for (int i = 0; i < m_numOscillators; i ++) {
+  for (unsigned int i = 0; i < m_numOscillators; i ++) {
     free(m_ampDelta[i]);
     free(m_freqDelta[i]);
     free(m_bwDelta[i]);
@@ -143,7 +143,7 @@ int SdifSynth::fillPathsFrame(int channel)
       double deltaSamples = newSdifFrameTimeSamples[channel]
                              - oldSdifFrameTimeSamples[channel];
       int j = 0; // track counter for no offset
-      for (int i = 0; i < m_numOscillators; i++) {  // Calculate deltas for all oscillators
+      for (unsigned int i = 0; i < m_numOscillators; i++) {  // Calculate deltas for all oscillators
         if (oldSdifFrame[channel][j][m_trackIndex] < 0) { // No more tracks
           break;
         }
@@ -181,7 +181,7 @@ int SdifSynth::fillPathsFrame(int channel)
     if (oscCounter == (oldSdifFrame[channel][trackCounter][m_trackIndex]) ) { // Track present in SDIF file. Assumes partials are sorted in sdif matrix
       if (m_offsetIndex > 0 &&
           m_elapsedSamples - oldSdifFrameTimeSamples[channel]
-          == (int) (oldSdifFrame[channel][trackCounter][m_offsetIndex]*m_sampleRate)) { // Offset reached, process track breakpoint.
+          == (oldSdifFrame[channel][trackCounter][m_offsetIndex]*m_sampleRate)) { // Offset reached, process track breakpoint.
         int newTrackIndex = 0;
         while (true) { // Find index of track in new sdif frame
           if (newTrackIndex >= m_numOscillators

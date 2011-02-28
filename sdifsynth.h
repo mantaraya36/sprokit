@@ -44,7 +44,7 @@ protected:
     /// Index in the SDIF row of the bw value (can be -1 when not available)
     unsigned int m_bwIndex;
     /// Index in the SDIF row of the time offset value (can be -1 when not available)
-    unsigned int m_offsetIndex;
+    int m_offsetIndex;
     /// Time in samples for the old SDIF frame
     std::vector<unsigned long> oldSdifFrameTimeSamples;
     /// Time in samples for the new SDIF frame

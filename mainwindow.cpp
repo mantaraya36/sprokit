@@ -5,6 +5,7 @@
 
 #include "mainwindow.h"
 #include "sdifsynth.h"
+#include "rtsynth.h"
 #include "testfilesynth.h"
 #include "ui_mainwindow.h"
 
@@ -20,34 +21,16 @@ MainWindow::MainWindow(QWidget *parent) :
           this, SLOT(browseInput()));
   connect(ui->browseOutputButton, SIGNAL(released()),
           this, SLOT(browseOutput()));
+  connect(ui->runRtButton, SIGNAL(toggled(bool)),
+          this, SLOT(runRt(bool)));
   readSettings();
+  m_rtsynth = 0;
 }
 
 MainWindow::~MainWindow()
 {
   writeSettings();
   delete ui;
-}
-
-void MainWindow::browseInput()
-{
-  QString fileName = QFileDialog::getOpenFileName
-                     (this,
-                      tr("Select Input File"), ui->inputLineEdit->text(),
-                      tr("SDIF Files (*.sdif *.SDIF)"));
-  if (!fileName.isEmpty()) {
-    ui->inputLineEdit->setText(fileName);
-  }
-}
-
-void MainWindow::browseOutput()
-{
-  QString fileName = QFileDialog::getSaveFileName
-                     (this,
-                      tr("Select Output File"), ui->outputLineEdit->text());
-  if (!fileName.isEmpty()) {
-    ui->outputLineEdit->setText(fileName);
-  }
 }
 
 void MainWindow::process()
@@ -87,4 +70,41 @@ void MainWindow::writeSettings()
   QSettings s("Cabrera", "SpatialProcessor");
   s.setValue("input", ui->inputLineEdit->text());
   s.setValue("output", ui->outputLineEdit->text());
+}
+
+void MainWindow::browseInput()
+{
+  QString fileName = QFileDialog::getOpenFileName
+                     (this,
+                      tr("Select Input File"), ui->inputLineEdit->text(),
+                      tr("SDIF Files (*.sdif *.SDIF)"));
+  if (!fileName.isEmpty()) {
+    ui->inputLineEdit->setText(fileName);
+  }
+}
+
+void MainWindow::browseOutput()
+{
+  QString fileName = QFileDialog::getSaveFileName
+                     (this,
+                      tr("Select Output File"), ui->outputLineEdit->text());
+  if (!fileName.isEmpty()) {
+    ui->outputLineEdit->setText(fileName);
+  }
+}
+
+void MainWindow::runRt(bool run)
+{
+//  qDebug() << "MainWindow::runRt " << run;
+  if (run) {
+    if (m_rtsynth == 0) {
+      m_rtsynth = new RtSynth(1, ui->outputChannelsSpinBox->value());
+    }
+  }
+  else {
+    if (m_rtsynth != 0) {
+      delete m_rtsynth;
+      m_rtsynth = 0;
+    }
+  }
 }

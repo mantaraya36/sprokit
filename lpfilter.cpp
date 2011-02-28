@@ -10,10 +10,10 @@
 LPFilter::LPFilter(double cutFreq)
 {
   m_order = 4;
-  m_a = (double *) calloc(m_order, sizeof(float));
-  m_b = (double *) calloc(m_order, sizeof(float));
-  m_xz = (double *) calloc(m_order, sizeof(float));
-  m_yz = (double *) calloc(m_order, sizeof(float));
+  m_a = (double *) calloc(m_order, sizeof(double));
+  m_b = (double *) calloc(m_order, sizeof(double));
+  m_xz = (double *) calloc(m_order, sizeof(double));
+  m_yz = (double *) calloc(m_order, sizeof(double));
   //  Chebychev order 3, cutoff 500, ripple -1.
   //
   //  Coefficients obtained from http://www.cs.york.ac.uk/~fisher/mkfilter/
