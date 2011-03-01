@@ -90,14 +90,14 @@ void LorisAnalysis::processBuffer(float *inbuf, unsigned int nsamps)
       phs[0] = phs[m_maxPartials];
       bws[0] = bws[m_maxPartials];
       for (unsigned int j = 1; j < nsamps; j++) {
-        newamp = *amps + *ampDelta++;
-        *++amps = newamp;
-        newfreq = *freqs + *freqDelta++;
-        *++freqs = newfreq;
-        newphs = *phs + *phsDelta++;
-        *++phs = newphs;
-        newbw = *bws + *bwDelta++;
-        *++bws = newbw;
+        newamp = *amps++ + *ampDelta++;
+        *amps = newamp;
+        newfreq = *freqs++ + *freqDelta++;
+        *freqs = newfreq;
+        newphs = *phs++ + *phsDelta++;
+        *phs = newphs;
+        newbw = *bws++ + *bwDelta++;
+        *bws = newbw;
       }
     }
   }
@@ -116,20 +116,30 @@ void LorisAnalysis::processBuffer(float *inbuf, unsigned int nsamps)
     }
     /* fftwf_  could be used to avoid the conversion to doubles. */
     memcpy(m_fftold, m_fftnew, sizeof(fftw_complex)*m_winsize / 2);
-    fftw_plan p = fftw_plan_dft_r2c_1d(m_winsize,  buf, m_fftnew, FFTW_ESTIMATE);
-    fftw_execute(p);
-    fftw_destroy_plan(p);
+//    fftw_plan p = fftw_plan_dft_r2c_1d(m_winsize,  buf, m_fftnew, FFTW_ESTIMATE);
+//    fftw_execute(p);
+//    fftw_destroy_plan(p);
     for (unsigned int i = 0 ; i < m_maxPartials ; i++ ) {
+      double oldreal, oldimag, newreal, newimag;
+      double oldamp, newamp, oldphs, newphs;
       amps = m_amps[i]; freqs = m_freqs[i]; phs = m_phs[i]; bws = m_bws[i];
       ampDelta = m_ampDelta; freqDelta = m_freqDelta;
       phsDelta = m_phsDelta; bwDelta = m_bwDelta;
-      amps[0] = cabs(m_fftold[i]);
+      oldreal = m_fftold[i][0];
+      oldimag = m_fftold[i][1];
+      newreal = m_fftnew[i][0];
+      newimag = m_fftnew[i][1];
+      oldamp = sqrt(oldreal * oldreal + oldimag * oldimag);
+      oldphs = atan2(oldreal, oldimag);
+      newamp = sqrt(newreal * newreal + newimag * newimag);
+      newphs = atan2(newreal, newimag);
+      amps[0] = oldamp;
       freqs[0] = 22050.0 / i;
-      phs[0] = carg(m_fftold[i]);
+      phs[0] = oldphs;
       bws[0] = 0;
-      ampDelta[i] = cabs(m_fftnew[i]) - cabs(m_fftold[i]);
+      ampDelta[i] = (newamp - oldamp) / m_hopsize;
       freqDelta[i] = 0;
-      phsDelta[i] = carg(m_fftnew[i]) - carg(m_fftold[i]);
+      phsDelta[i] = (newphs - oldphs) / m_hopsize;
       bwDelta[i] = 0;
       for (unsigned int j = 1; j < nsamps; j++) {
         newamp = *amps + *ampDelta++;

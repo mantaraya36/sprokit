@@ -3,6 +3,7 @@
 #define RTSYNTH_H
 
 #include "synth.h"
+
 #include "lorisanalysis.h"
 #include "jack/jack.h"
 

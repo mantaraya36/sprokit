@@ -75,7 +75,7 @@ SOURCES = main.cpp \
     Loris/SpectralPeakSelector.C \
     Loris/phasefix.C \
     Loris/fftsg.c \
-    trajectorygenerator.cpp \
+#    trajectorygenerator.cpp \
     rtsynth.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
@@ -111,6 +111,6 @@ HEADERS = mainwindow.h \
     Loris/PartialBuilder.h \
     Loris/BreakpointEnvelope.h \
     Loris/phasefix.h \
-    trajectorygenerator.h \
+#    trajectorygenerator.h \
     rtsynth.h
 FORMS = mainwindow.ui

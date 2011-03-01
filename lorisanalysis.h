@@ -5,7 +5,6 @@
 #ifndef LORISANALYSIS_H
 #define LORISANALYSIS_H
 
-#include <complex.h> // This makes fftw3 output use the native double-precision complex type which supports direct arithmetic
 #include <fftw3.h>
 #include <cmath>
 
