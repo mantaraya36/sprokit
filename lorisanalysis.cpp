@@ -116,9 +116,9 @@ void LorisAnalysis::processBuffer(float *inbuf, unsigned int nsamps)
     }
     /* fftwf_  could be used to avoid the conversion to doubles. */
     memcpy(m_fftold, m_fftnew, sizeof(fftw_complex)*m_winsize / 2);
-//    fftw_plan p = fftw_plan_dft_r2c_1d(m_winsize,  buf, m_fftnew, FFTW_ESTIMATE);
-//    fftw_execute(p);
-//    fftw_destroy_plan(p);
+    fftw_plan p = fftw_plan_dft_r2c_1d(m_winsize,  buf, m_fftnew, FFTW_ESTIMATE);
+    fftw_execute(p);
+    fftw_destroy_plan(p);
     for (unsigned int i = 0 ; i < m_maxPartials ; i++ ) {
       double oldreal, oldimag, newreal, newimag;
       double oldamp, newamp, oldphs, newphs;
@@ -142,14 +142,14 @@ void LorisAnalysis::processBuffer(float *inbuf, unsigned int nsamps)
       phsDelta[i] = (newphs - oldphs) / m_hopsize;
       bwDelta[i] = 0;
       for (unsigned int j = 1; j < nsamps; j++) {
-        newamp = *amps + *ampDelta++;
-        *++amps = newamp;
-        newfreq = *freqs + *freqDelta++;
-        *++freqs = newfreq;
-        newphs = *phs + *phsDelta++;
-        *++phs = newphs;
-        newbw = *bws + *bwDelta++;
-        *++bws = newbw;
+        newamp = *amps++ + *ampDelta++;
+        *amps = newamp;
+        newfreq = *freqs++ + *freqDelta++;
+        *freqs = newfreq;
+        newphs = *phs++ + *phsDelta++;
+        *phs = newphs;
+        newbw = *bws++ + *bwDelta++;
+        *bws = newbw;
       }
     }
     totalsamps -= m_hopsize;
