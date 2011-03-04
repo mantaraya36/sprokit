@@ -181,7 +181,7 @@ int SdifSynth::fillPathsFrame(int channel)
     if (oscCounter == (oldSdifFrame[channel][trackCounter][m_trackIndex]) ) { // Track present in SDIF file. Assumes partials are sorted in sdif matrix
       if (m_offsetIndex > 0 &&
           m_elapsedSamples - oldSdifFrameTimeSamples[channel]
-          == (int) (oldSdifFrame[channel][trackCounter][m_offsetIndex]*m_sampleRate)) { // Offset reached, process track breakpoint.
+          == (unsigned int) (oldSdifFrame[channel][trackCounter][m_offsetIndex]*m_sampleRate)) { // Offset reached, process track breakpoint.
         int newTrackIndex = 0;
         while (true) { // Find index of track in new sdif frame
           if (newTrackIndex >= m_numOscillators

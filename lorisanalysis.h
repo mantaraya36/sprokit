@@ -28,7 +28,6 @@ public:
 
     void reset();
 
-    void processFloatBuffer(float *inbuf, unsigned int nsamps);
     void processBuffer(double *inbuf, unsigned int nsamps);
 
     BreakPoint *m_breakPoints;

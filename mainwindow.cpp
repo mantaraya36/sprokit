@@ -39,16 +39,21 @@ void MainWindow::process()
   qDebug() << "MainWindow::process()";
   int sampleRate = 44100;
   int numChnls = ui->outputChannelsSpinBox->value();
+  int numOscillators = 128;
+  int bufferSize = 128;
   QString inputName = ui->inputLineEdit->text();
+  QString outputName = ui->outputLineEdit->text();
   if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
     SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
-                    ui->outputLineEdit->text().toStdString(), 128);
+                    outputName.toStdString(), numOscillators,
+                    1, bufferSize);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }
   else { // Try to open as soundfile
     AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
-                    ui->outputLineEdit->text().toStdString(), 128);
+                    outputName.toStdString(), numOscillators,
+                    1, bufferSize);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }

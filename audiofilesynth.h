@@ -17,6 +17,8 @@ public:
                    int numControlBands = 24);
     ~AudioFileSynth();
 
+    /** \brief Set properties of input and output files
+    */
     void setFileProperties(double sampleRate,
                            int numInChnls, int numOutChnls,
                            std::string inputName, std::string outputName,
@@ -26,17 +28,24 @@ protected:
     virtual int fillPathsFrame(int channel);
 
 private:
+    /// Input file name
     std::string m_inputName;
+    /// Pre allocated buffer to hold interleaved data from the audio file reading
     double *m_inbuf;
+    /// Holds index of current buffer after which samples have not been consumed (in case the read buffer size is different to the process buffer size)
     int m_bufferPosition;
     /// Pre-allocated buffers to hold de-interleaved data from the soundfiles.
     double **m_chanbufs;
+    /// Input file struct
     SNDFILE *m_inputFile;
 
+    /// Loris analyser
     LorisAnalysis *m_loris;
-    /// Number of points for the Loris analysis windo
+    /// Number of points for the Loris analysis window
     int m_windowSize;
 
+    /** \brief De-interleave channels from m_inbuf to m_chanbufs, used after reading samples from file
+    */
     void deInterleaveChannels();
 };
 

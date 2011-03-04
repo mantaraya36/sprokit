@@ -60,71 +60,25 @@ void LorisAnalysis::reset()
   m_numBreakPoints = 0;
 }
 
-void LorisAnalysis::processFloatBuffer(float *inbuf, unsigned int nsamps)
-{
-  assert(nsamps < UINT_MAX);
-  float *bufin = inbuf;
-  double *buft = m_bufferTail;
-  unsigned int tailsz;
-  unsigned int totalsamps;
-  totalsamps = nsamps + m_tailSize;
-  while (totalsamps >= m_winsize) {
-    double *buf, *winfn;
-    buf = m_buffer;
-    winfn = m_windowfn;
-    tailsz = m_tailSize;
-    while (tailsz-- > 0) {
-      *buf++ = (*buft++) * (*winfn++);
-    }
-    for (unsigned int i = 0; i < m_winsize - m_tailSize; i++) { /* copy new buffer while transforming to double */
-//      std::cerr << "LorisAnalysis::processBuffer "  << nsamps <<"--"<< m_tailSize << "...---" << *buf <<  std::endl;
-      *buf++ = (double) (*bufin++ * *winfn++);
-    }
-    /* fftwf_  could be used to avoid the conversion to doubles, but this seems fast enough anyway and you get double precision */
-    fftw_execute(m_plan);
-    if (m_numBreakPoints < SP_MAX_BREAKPOINTS) {
-      for (unsigned int i = 0 ; i < m_maxPartials ; i++ ) {
-        double newreal, newimag;
-        newreal = m_fftnew[i][0];
-        newimag = m_fftnew[i][1];
-        m_breakPoints[m_numBreakPoints].amp[i] = sqrt(newreal * newreal + newimag * newimag) / m_winsize;
-        m_breakPoints[m_numBreakPoints].freq[i] = ( i  != 0 ? 44100 * i / m_winsize : 0 );
-        m_breakPoints[m_numBreakPoints].phs[i] = atan2(newreal, newimag);
-        m_breakPoints[m_numBreakPoints].bw[i] = 0;
-//        std::cerr << m_breakPoints[m_numBreakPoints].amp[i] << "-- "  << m_breakPoints[m_numBreakPoints].phs[i] << std::endl;
-      }
-      m_breakPoints[m_numBreakPoints].numPartials = m_maxPartials;
-      m_numBreakPoints++;
-    }
-    else {
-      std::cerr << "LorisAnalysis::processBuffer SP_MAX_BREAKPOINTS exceeded" << std::endl;
-    }
-    totalsamps -= m_hopsize;
-    m_tailSize -= m_hopsize;
-    inbuf += m_hopsize;
-  }
-  double *tail = m_bufferTail;
-  m_tailSize = totalsamps;
-  while (totalsamps-- > 0) { /* copy remaining samples to tail buffer */
-    *tail++ = (double) *inbuf++;
-  }
-}
-
-/// \todo Fix setting of breakpoint offset
+/** \todo Fix setting of breakpoint offset
+\todo check if amplitude scaling is correct
+*/
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 {
   assert(nsamps < UINT_MAX);
+  std::cerr << "LorisAnalysis::processBuffer (double buffer)" << std::endl;
   double *buf, *winfn;
   double *bufin = inbuf;
   double *buft = m_bufferTail;
-  unsigned int tailsz;
   unsigned int totalsamps;
   totalsamps = nsamps + m_tailSize;
+  for (int i = 0; i < nsamps; i++) {
+//    std::cerr << "in samp " << i << ":" << inbuf[i]  << std::endl;
+  }
   while (totalsamps >= m_winsize) {
-
+    unsigned int tailsz = m_tailSize;
     buf = m_buffer;
     winfn = m_windowfn;
-    tailsz = m_tailSize;
     while (tailsz-- > 0) {
       *buf++ = (*buft++) * (*winfn++);
     }
@@ -132,6 +86,9 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 //      std::cerr << "LorisAnalysis::processBuffer "  << nsamps <<"--"<< m_tailSize << "...---" << *buf <<  std::endl;
       *buf++ = (*bufin++ * *winfn++);
     }
+    for (int i = 0; i < m_winsize; i++) {
+//      std::cerr << i << " * win = " << m_buffer[i] << std::endl;
+    }
     /* fftwf_  could be used to avoid the conversion to doubles, but this seems fast enough anyway and you get double precision */
     fftw_execute(m_plan);
     if (m_numBreakPoints < SP_MAX_BREAKPOINTS) {
@@ -139,12 +96,11 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
         double newreal, newimag;
         newreal = m_fftnew[i][0];
         newimag = m_fftnew[i][1];
-        std::cerr << i << ":" << m_buffer[i] << "..--.." << newreal << "," << newimag << std::endl;
-        m_breakPoints[m_numBreakPoints].amp[i] = sqrt(newreal * newreal + newimag * newimag);
+//        std::cerr << i << " - real " << newreal << " imag " << newimag << std::endl;
+        m_breakPoints[m_numBreakPoints].amp[i] = sqrt(newreal * newreal + newimag * newimag) * 2.0 /m_winsize;
         m_breakPoints[m_numBreakPoints].freq[i] = ( i  != 0 ? 44100 * i / m_winsize : 0 );
         m_breakPoints[m_numBreakPoints].phs[i] = atan2(newreal, newimag);
         m_breakPoints[m_numBreakPoints].bw[i] = 0;
-//        std::cerr << m_breakPoints[m_numBreakPoints].amp[i] << "-- "  << m_breakPoints[m_numBreakPoints].phs[i] << std::endl;
       }
       m_breakPoints[m_numBreakPoints].sampoffset = 0;   // Fix
       m_breakPoints[m_numBreakPoints].numPartials = m_maxPartials;
@@ -157,10 +113,11 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     m_tailSize -= m_hopsize;
     inbuf += m_hopsize;
   }
-  double *tail = m_bufferTail;
-  m_tailSize = totalsamps;
-  while (totalsamps-- > 0) { /* copy remaining samples to tail buffer */
+  double *tail = m_bufferTail + m_tailSize;
+  int sampsleft = totalsamps - m_tailSize;
+  while (sampsleft-- > 0) { /* copy remaining samples to tail buffer */
     *tail++ = (double) *inbuf++;
+    m_tailSize++;
   }
 }
 

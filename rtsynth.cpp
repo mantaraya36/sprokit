@@ -110,13 +110,14 @@ void RtSynth::jack_shutdown (void *arg)
 }
 
 /// \todo implement multiple inputs
+/// \todo Convert to doubles before sending to loris analysis
 int RtSynth::jack_process (jack_nframes_t nframes, void *arg)
 {
   RtSynth *s = (RtSynth *) arg;
   jack_default_audio_sample_t *in =
       (jack_default_audio_sample_t *) jack_port_get_buffer(s->m_inputPorts[0], nframes);
   jack_default_audio_sample_t *out;
-  s->m_loris->processFloatBuffer(in, (unsigned int) nframes);
+//  s->m_loris->processFloatBuffer(in, (unsigned int) nframes);
 //  for (unsigned int i = 0; i < s->m_loris->m_numBreakPoints; i++) {
 //    for (unsigned int j = 0; j < m_numOscillators; j++) {
 ////      std::cerr << "s->m_loris->m_breakPoints->freq[j] " << j << "--" << s->m_loris->m_breakPoints->freq[j] << std::endl;

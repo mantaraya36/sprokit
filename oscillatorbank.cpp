@@ -83,10 +83,10 @@ int OscillatorBank::fillBuffer(int channel, double *buffer, int nsamps, BreakPoi
         break;
       }
       else if (freq > 0) {
-//////        amod = sqrt( 1.0 - bw ) + ( (*ampmod) * sqrt( 2.0 * bw ) );  // sqrt is very expensive!
-////        //      amod = 1 + *ampmod + (*bw);
-//////        out += m_bank[i].next(freq, phmod, amp*amod);
-//        *buffer += m_bank[i].next(freq, phmod, amp);
+//        amod = sqrt( 1.0 - bw ) + ( (*ampmod) * sqrt( 2.0 * bw ) );  // sqrt is very expensive!
+//              amod = 1 + *ampmod + (*bw);
+////        out += m_bank[i].next(freq, phmod, amp*amod);
+        *buffer += m_bank[i].next(freq, phmod, amp);
       }
     }
     buffer++;

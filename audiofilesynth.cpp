@@ -1,3 +1,6 @@
+/**
+\author Andres Cabrera
+*/
 
 #include "audiofilesynth.h"
 #include <iostream>
@@ -80,21 +83,20 @@ int AudioFileSynth::fillPathsFrame(int channel)
       return -1;
     }
     m_bufferPosition = 0;
-  }
-  deInterleaveChannels();
-  m_loris->processBuffer(m_chanbufs[channel], m_bufferSize);
-
-  for (unsigned int i = 0; i < m_loris->m_numBreakPoints; i++) {
-    for (unsigned int j = 0; j < m_numOscillators; j++) {
-//      std::cerr << "s->m_loris->m_breakPoints->amp[j] " << j << "--" << m_loris->m_breakPoints->amp[j] << std::endl;
-      //      printf("amp %f\n", s->m_loris->m_breakPoints->amp[j]);
-      m_amps[j] = m_loris->m_breakPoints[i].amp[j];
-      m_freqs[j] = m_loris->m_breakPoints[i].freq[j];
-      m_bws[j] = m_loris->m_breakPoints[i].bw[j];
+    deInterleaveChannels();
+    m_loris->processBuffer(m_chanbufs[channel], m_bufferSize);
+    for (unsigned int i = 0; i < m_loris->m_numBreakPoints; i++) {
+      for (unsigned int j = 0; j < m_numOscillators; j++) {
+        printf("freq %i:%f\t\tamp %i:%f\n", j, m_loris->m_breakPoints->freq[j], j, m_loris->m_breakPoints->amp[j]);
+        m_amps[j] = m_loris->m_breakPoints[i].amp[j];
+        m_freqs[j] = m_loris->m_breakPoints[i].freq[j];
+        m_bws[j] = m_loris->m_breakPoints[i].bw[j];
+      }
+      m_freqs[m_numOscillators - 1] = -1;
     }
-    m_freqs[m_numOscillators - 1] = -1;
+    m_loris->m_numBreakPoints = 0;
   }
-  m_loris->m_numBreakPoints = 0;
+
   m_bufferPosition++;
   return 0;
 }
@@ -105,6 +107,7 @@ void AudioFileSynth::deInterleaveChannels()
     double *buf = m_chanbufs[i];
     for (int j = 0; j < m_bufferSize; j++) {
       *buf++ = m_inbuf[(j*m_numInChnls) + i];
+//      std::cerr << "deInterleaveChannels " << i << " value " << j << ":" << m_chanbufs[i][j] << std::endl;
     }
   }
 }
