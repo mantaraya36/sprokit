@@ -1,6 +1,7 @@
 #include "topology.h"
 
 #include <cassert>
+#include <iostream>
 
 Topology::Topology(int numSpeakers)
 {
@@ -8,9 +9,18 @@ Topology::Topology(int numSpeakers)
   if (numSpeakers == 1) {
     setSpeakerProperties(0, 2, 0, 0, std::vector<int>(), "Center");
   }
-  if (numSpeakers == 2) {
+  else if (numSpeakers == 2) {
     setSpeakerProperties(0, 2, -30, 0, std::vector<int>(), "Left");
     setSpeakerProperties(1, 2, 30, 0, std::vector<int>(), "Right");
+  }
+  else if (numSpeakers == 4) {
+    setSpeakerProperties(0, 2, -45, 0, std::vector<int>(), "Left Front");
+    setSpeakerProperties(1, 2, 45, 0, std::vector<int>(), "Right front");
+    setSpeakerProperties(2, 2, -135, 0, std::vector<int>(), "Left Back");
+    setSpeakerProperties(3, 2, 135, 0, std::vector<int>(), "Right Back");
+  }
+  else {
+    std::cerr << "Topology::Topology no default speaker Topology!" << std::endl;
   }
 }
 

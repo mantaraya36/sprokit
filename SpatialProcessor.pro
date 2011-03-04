@@ -29,7 +29,7 @@ else {
         LIBS += -lsndfile \
             -lfftw3 \
             -lm \
-        -ljack
+            -ljack
         INCLUDEPATH += $${SDIFHEADERPATH}
     }
     win32 { 
@@ -74,9 +74,9 @@ SOURCES = main.cpp \
     Loris/KaiserWindow.C \
     Loris/SpectralPeakSelector.C \
     Loris/phasefix.C \
-    Loris/fftsg.c \
-#    trajectorygenerator.cpp \
-    rtsynth.cpp
+    Loris/fftsg.c \ # trajectorygenerator.cpp \
+    rtsynth.cpp \
+    audiofilesynth.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     oscillatorbank.h \
@@ -110,7 +110,7 @@ HEADERS = mainwindow.h \
     Loris/SpectralPeakSelector.h \
     Loris/PartialBuilder.h \
     Loris/BreakpointEnvelope.h \
-    Loris/phasefix.h \
-#    trajectorygenerator.h \
-    rtsynth.h
+    Loris/phasefix.h \ # trajectorygenerator.h \
+    rtsynth.h \
+    audiofilesynth.h
 FORMS = mainwindow.ui

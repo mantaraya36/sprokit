@@ -3,6 +3,7 @@
 */
 
 #include <cassert>
+#include <iostream>
 #include "modulators.h"
 
 Modulators::Modulators(int numChannels,int numBands,int bufferSize)
@@ -87,9 +88,8 @@ int Modulators::fillModulationFrame(int channel, double *pmframe, double *amfram
 MODSAMPLE Modulators::getModulation(int channel, double frequency)
 {
   Ratios r = m_frequencyBands.getRatios(frequency);
+  assert(r.lowerIndex < m_numBands);
   MODSAMPLE mod;
-  assert(r.lowerIndex < m_numBands);
-  assert(r.lowerIndex < m_numBands);
   mod.pm = m_PhaseModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
   mod.pm += m_PhaseModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
   mod.am = m_AmpModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;

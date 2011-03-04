@@ -3,6 +3,7 @@
 #include "modulators.h"
 #include "oscillatorbank.h"
 #include "topology.h"
+#include <cstring>
 
 Synth::Synth(int numOutChnls, int numOscillators, int bufferSize) :
     m_amps(0), m_freqs(0), m_phs(0), m_bws(0), m_modulators(0), m_topology(0)
@@ -62,8 +63,8 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
                            4800,5800,7000,8500,10500,13500};
   bands.assign(bandFrequencies,bandFrequencies+25);   // assigning from array.
   m_modulators = new Modulators(m_numOutChnls, m_numControlBands, bufferSize);
-//  m_modulators->setBands(bands);
-//  m_modulators->setMode(BAND_LINEAR);
+  m_modulators->setBands(bands);
+  m_modulators->setMode(BAND_LINEAR);
 
   if (m_topology != 0) {
     delete m_topology;
@@ -78,7 +79,7 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
                                        bufferSize, m_topology->getSpeaker(i),
                                        m_numControlBands);
   }
-  *m_amps = 0;
+  memset(m_amps, 0, m_numOscillators * sizeof(double));
   *m_freqs = -1; // All tracks off by default
 }
 
@@ -99,12 +100,13 @@ int Synth::fillOutputBuffer(double *outBufs)
   return ret;
 }
 
+/// \todo Implement multiple input channels
 int Synth::fillOutputBufferInterleaved(double *outBufs)
 {
   int ret = 0;
   double *curBufPos = outBufs;
   for (unsigned int j = 0; j < m_bufferSize; j++) {
-    fillPathsFrame(0);
+    ret = fillPathsFrame(0);
     for (unsigned int i = 0; i < m_numOutChnls; i++) {
       *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
       curBufPos++;

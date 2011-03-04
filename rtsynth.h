@@ -26,7 +26,7 @@ public:
 protected:
     virtual int fillPathsFrame(int channel);
 private:
-    int fillFloatOutputBuffers(jack_default_audio_sample_t **outBufs);
+    int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, BreakPoint *breakPoints);
     int m_numInChnls;
 
     jack_client_t* m_jackClient;

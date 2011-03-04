@@ -5,6 +5,7 @@
 
 #include "mainwindow.h"
 #include "sdifsynth.h"
+#include "audiofilesynth.h"
 #include "rtsynth.h"
 #include "testfilesynth.h"
 #include "ui_mainwindow.h"
@@ -38,10 +39,19 @@ void MainWindow::process()
   qDebug() << "MainWindow::process()";
   int sampleRate = 44100;
   int numChnls = ui->outputChannelsSpinBox->value();
-  SdifSynth synth(sampleRate, 1, numChnls, ui->inputLineEdit->text().toStdString(),
-                  ui->outputLineEdit->text().toStdString(), 128);
-//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
-  synth.syntheziseFile();
+  QString inputName = ui->inputLineEdit->text();
+  if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
+    SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
+                    ui->outputLineEdit->text().toStdString(), 128);
+    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+    synth.syntheziseFile();
+  }
+  else { // Try to open as soundfile
+    AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
+                    ui->outputLineEdit->text().toStdString(), 128);
+    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+    synth.syntheziseFile();
+  }
   qDebug() << "MainWindow::process() finished.";
 }
 
@@ -77,7 +87,7 @@ void MainWindow::browseInput()
   QString fileName = QFileDialog::getOpenFileName
                      (this,
                       tr("Select Input File"), ui->inputLineEdit->text(),
-                      tr("SDIF Files (*.sdif *.SDIF)"));
+                      tr("SDIF Files (*.sdif *.SDIF);;Wav files (*.wav)"));
   if (!fileName.isEmpty()) {
     ui->inputLineEdit->setText(fileName);
   }
@@ -98,11 +108,14 @@ void MainWindow::runRt(bool run)
 //  qDebug() << "MainWindow::runRt " << run;
   if (run) {
     if (m_rtsynth == 0) {
+      ui->runRtButton->setText("Stop Realtime");
       m_rtsynth = new RtSynth(1, ui->outputChannelsSpinBox->value());
     }
   }
   else {
+    ui->runRtButton->setChecked(false);
     if (m_rtsynth != 0) {
+      ui->runRtButton->setText("Run in Realtime");
       delete m_rtsynth;
       m_rtsynth = 0;
     }

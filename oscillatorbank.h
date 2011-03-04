@@ -16,6 +16,7 @@ Oscillator Bank
 #include <cassert>
 #include "oscillator.h"
 #include "modulators.h"
+#include "lorisanalysis.h"
 
 class Speaker;
 
@@ -82,6 +83,8 @@ class OscillatorBank
     * \return output sample
     */
     double next(double *freqs, double *amps, double *bws);
+
+    int fillBuffer(int channel, double *buffer, int nsamps, BreakPoint *breakPoints);
 
   private:
     /** @name Parameters

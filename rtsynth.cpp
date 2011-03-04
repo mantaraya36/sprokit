@@ -115,32 +115,30 @@ int RtSynth::jack_process (jack_nframes_t nframes, void *arg)
   RtSynth *s = (RtSynth *) arg;
   jack_default_audio_sample_t *in =
       (jack_default_audio_sample_t *) jack_port_get_buffer(s->m_inputPorts[0], nframes);
-  jack_default_audio_sample_t *outs[MAX_OUTPUTS];
   jack_default_audio_sample_t *out;
+  s->m_loris->processFloatBuffer(in, (unsigned int) nframes);
+//  for (unsigned int i = 0; i < s->m_loris->m_numBreakPoints; i++) {
+//    for (unsigned int j = 0; j < m_numOscillators; j++) {
+////      std::cerr << "s->m_loris->m_breakPoints->freq[j] " << j << "--" << s->m_loris->m_breakPoints->freq[j] << std::endl;
+////      printf("amp %f\n", s->m_loris->m_breakPoints->amp[j]);
+//      s->m_amps[j] = s->m_loris->m_breakPoints[i].amp[j];
+//      s->m_freqs[j] = s->m_loris->m_breakPoints[i].freq[j];
+//      s->m_bws[j] = s->m_loris->m_breakPoints[i].bw[j];
+//    }
+//     s->m_freqs[128] = -1;
+//  }
   for (unsigned int i = 0; i < s->m_numOutChnls; i++) {
     out = (jack_default_audio_sample_t *) jack_port_get_buffer(s->m_outputPorts[i], nframes);
-    outs[i] = out;
+    s->fillFloatOutputBuffers(i, out, s->m_loris->m_breakPoints);
   }
-  s->m_loris->processBuffer(in, (unsigned int) nframes);
-//  s->fillFloatOutputBuffer(outs);
-  memcpy(out, in, sizeof (jack_default_audio_sample_t) * nframes);
+  s->m_loris->m_numBreakPoints = 0;  // Clear breakpoint buffer
+  s->m_elapsedSamples += s->m_bufferSize;
   return 0;
 }
 
-int RtSynth::fillFloatOutputBuffers(jack_default_audio_sample_t **outBufs)
+int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, BreakPoint *breakPoints)
 {
-  float *curBufPos;
-  int ret = 0;
-  for (unsigned int i = 0; i < m_numOutChnls; i++) {
-    curBufPos = outBufs[i];
-    for (unsigned int j = 0; j < m_bufferSize; j++) {
-      fillPathsFrame(0);
-      *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
-      curBufPos++;
-      if (i == m_numOutChnls - 1) {
-        m_elapsedSamples += 1;
-      }
-    }
-  }
-  return ret;
+  float *curBufPos = outBuf;
+  m_oscBanks[channel]->fillBuffer(channel, (double *)outBuf, m_bufferSize, breakPoints);
+  return 0;
 }

@@ -36,12 +36,15 @@ class FileSynth : public Synth
     /** \brief Set properties of output file
       This method is called internally by the constructor
       \param sampleRate sample rate of output file
-      \param outputName name of the output file
       \param numInChnls number of channels to use for input
+      \param numOutChnls number of channels to use for output
+      \param outputName name of the output file
       \param outBitDepth bit depth of output file (0=16 bit, 1=24 bit, 2=32 bit floats)
+      \param numOscillators Number of oscillators for resynthesis
+      \param bufferSize Size of processing buffer
     */
-    void setFileProperties(double sampleRate, int numInChnls,
-                           std::string outputName, int outBitDepth);
+    void setFileProperties(double sampleRate, int numInChnls, int numOutChnls,
+                           std::string outputName, int outBitDepth, int numOscillators, int bufferSize);
     /** \brief Generate an audio file.
       Internally calls the virtual method fillPathsFrame() which will be reimplemented by all children classes
       to produce the paths/trajectories that drive the oscillator bank

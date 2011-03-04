@@ -17,27 +17,29 @@ FileSynth::FileSynth(double sampleRate, int numInChnls,
                        : Synth(numOutChnls, numOscillators, bufferSize)
 {
   m_numControlBands = numControlBands;
-  setFileProperties(sampleRate, numInChnls, outputName, outBitDepth);
+  setFileProperties(sampleRate, numInChnls, numOutChnls, outputName,
+                    outBitDepth, numOscillators, bufferSize);
 }
 
 FileSynth::~FileSynth()
 {
 }
 
-void FileSynth::setFileProperties(double sampleRate, int numInChnls,
-                                  std::string outputName, int outBitDepth)
+void FileSynth::setFileProperties(double sampleRate, int numInChnls, int numOutChnls,
+                                  std::string outputName, int outBitDepth, int numOscillators, int bufferSize)
 {
   m_sampleRate = sampleRate;
   m_numInChnls = numInChnls;
   m_outputName = outputName;
   m_outBitDepth = outBitDepth;
+  Synth::setProperties(numOutChnls, numOscillators, bufferSize);
 }
 
 int FileSynth::syntheziseFile()
 {
   time_t startTime = std::time (NULL);
 
-  int bitFormat;
+  int bitFormat = SF_FORMAT_PCM_16;
   switch (m_outBitDepth) {
   case 0:
     bitFormat = SF_FORMAT_PCM_16;
