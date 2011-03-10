@@ -27,24 +27,22 @@
 //  which turns out to be just the inverse of the width.
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
 /// \todo frequency drift should be frequency dependant (it should be a factor of frequency to accomodate the ear's perception
-LorisAnalysis::LorisAnalysis(unsigned int winsize, unsigned int hopsize, unsigned int maxPartials, double alpha)
+LorisAnalysis::LorisAnalysis(double resolutionHz, double windowWidthHz , unsigned int maxPartials)
 {
   m_srate = 44100.0;
-  m_winsize = winsize;
-  m_hopsize = hopsize;
+//  m_winsize = winsize;
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
-  double resolutionHz = m_srate/m_winsize;
+//  double resolutionHz = m_srate/m_winsize;
   m_freqFloor = resolutionHz;
-  m_ampFloor = -20.0; // FIXME put back to -90.0
-  m_cropTime = 1.0 / m_hopsize;
-  m_freqDrift = 50;
+  m_ampFloor = -60.0; // FIXME put back to -90.0
+  m_driftFactor = 0.1;
+  m_windowWidth = windowWidthHz;
+  m_sideLobeLevel = 90;  // Inverse value of amp floor
+  m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
+  m_cropTime = m_hopsize/ m_srate ;
 //  m_freqDrift = 0.5 * resolutionHz;  // FIXME use proper value
 
-  m_winBuffer = (double *) calloc (m_winsize, sizeof(double));
-  m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
-  m_inBufferWrite = 0;
-  m_inBufferRead = 0;
 #ifdef SP_INTERNAL_ANALYSIS
   m_breakPoints = (BreakPoint *) calloc(SP_MAX_BREAKPOINTS, sizeof(BreakPoint));
   for (unsigned int i = 0 ; i < SP_MAX_BREAKPOINTS ; i++ ) {
@@ -62,16 +60,29 @@ LorisAnalysis::LorisAnalysis(unsigned int winsize, unsigned int hopsize, unsigne
   m_plan = fftw_plan_dft_r2c_1d(m_winsize,  m_buffer, m_fftnew, FFTW_ESTIMATE);
 //  fftw_print_plan(m_plan);
 #else
+  double winshape = Loris::KaiserWindow::computeShape(m_sideLobeLevel );
+  m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, winshape );
+  if (! (m_winsize % 2 == 0)) {
+      ++m_winsize;
+  }
+//  m_winsize = 2048;
+//  winshape = 0.3 * M_PI;
+//  m_hopsize = 512;
+  m_winBuffer = (double *) calloc (m_winsize, sizeof(double));
+  m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
+  m_inBufferWrite = 0;
+  m_inBufferRead = 0;
   window.resize(m_winsize);
   windowDerivative.resize(m_winsize);
-  Loris::KaiserWindow::buildWindow( window, M_PI * alpha );
-  Loris::KaiserWindow::buildTimeDerivativeWindow( windowDerivative, M_PI* alpha );
+  Loris::KaiserWindow::buildWindow( window, winshape );
+  Loris::KaiserWindow::buildTimeDerivativeWindow( windowDerivative, winshape );
 
+  std::cerr << "Kaiser window " << m_winsize << " shape: " << winshape << " Hopsize: " << m_hopsize <<std::endl;
   m_spectrum = new Loris::ReassignedSpectrum(window, windowDerivative);
   m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTime);
   Loris::BreakpointEnvelope reference(1.0);
-  m_builder = new Loris::PartialBuilder(m_freqDrift, reference);
-  m_freqResolutionEnv.reset( new Loris::LinearEnvelope( 0.5 * m_srate / m_winsize ) );
+  m_builder = new Loris::PartialBuilder(1000*m_driftFactor, reference);
+//  m_freqResolutionEnv.reset( new Loris::LinearEnvelope(  ) );
 #endif
 }
 
@@ -153,10 +164,16 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     }
     m_spectrum->transform(m_winBuffer, m_winBuffer + m_winsize/2, m_winBuffer + m_winsize);
     Loris::Peaks peaks = m_selector->selectPeaks(*m_spectrum, m_freqFloor);
+    Loris::Peaks::iterator it = peaks.begin();
+//    while (it != peaks.end()) {
+//      std::cerr << "Peak " << (*it).frequency() << " Hz - " << (*it).amplitude() << std::endl;
+//      it++;
+//    }
     Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples/m_srate );
     peaks.erase(rejected, peaks.end());
     m_builder->buildPartials(peaks, (currentFrameSamples - (m_winsize/2))/m_srate ); // Time is middle of window
     m_partials =  m_builder->mCollectedPartials; // Very inefficient!
+    std::cerr << "Num partials " << m_partials.size() << std::endl;
 
     // Assign noise band
 #endif
@@ -174,7 +191,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
         newimag = m_fftnew[i][1];
         std::cerr << i << " - real " << newreal << " imag " << newimag << std::endl;
         m_breakPoints[m_numBreakPoints].amp[i] = sqrt(newreal * newreal + newimag * newimag) * 2.0 /m_winsize;
-        m_breakPoints[m_numBreakPoints].freq[i] = ( i  != 0 ? 44100 * i / m_winsize : 0 );
+        m_breakPoints[m_numBreakPoints].freq[i] = ( i  != 0 ? m_srate * i / m_winsize : 0 );
         m_breakPoints[m_numBreakPoints].phs[i] = atan2(newreal, newimag);
         m_breakPoints[m_numBreakPoints].bw[i] = 0;
       }
@@ -193,7 +210,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 //      printf("Partial %i-", j);
 //      int k = 0;
 //      Loris::Breakpoint b = (*it).first();
-//      std::map< double, Loris::Breakpoint > map = (*it).getBreakpointMap();
+//      std::map< double, Loris::Breakpoint > map = (*it)._breakpoints;
 //      std::map< double, Loris::Breakpoint >::iterator it2 = map.begin();
 //      while (it2 != map.end() ) {
 //        printf("BKP %i:\n\tTime: %f\n\tAmp %f\n\tFreq %f\n\tPhase %f\n\tBw %f\n", k ,
@@ -373,8 +390,8 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
   Loris::Peaks::iterator it = peaks.begin();
   Loris::Peaks::iterator beginRejected = it;
 
-  const double freqResolution =
-      std::max( m_freqResolutionEnv->valueAt( frameTime ), 0.0 );
+//  const double freqResolution =
+//      std::max( m_freqResolutionEnv->valueAt( frameTime ), 0.0 );
 
   while ( it != peaks.end() )
   {
@@ -382,8 +399,10 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 
     //	keep this peak if it is loud enough and not
     //	 too near in frequency to a louder one:
-    double lower = pk.frequency() - freqResolution;
-    double upper = pk.frequency() + freqResolution;
+    double lower = pk.frequency() - 30;
+    double upper = pk.frequency() + 30;
+//    double lower = pk.frequency() * (1 - m_driftFactor);
+//    double upper = pk.frequency() *( 1 + m_driftFactor);
     if ( pk.amplitude() > threshold &&
          beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
     {

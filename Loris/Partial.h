@@ -413,11 +413,11 @@ public:
 	//!	\throw	InvalidPartial if the Partial has no Breakpoints.
 	Breakpoint parametersAt( double time, double fadeTime = ShortestSafeFadeTime ) const;
 
+        container_type _breakpoints;	//	Breakpoint envelope
 //	-- implementation --
 private:
 
-	label_type _label;
-	container_type _breakpoints;	//	Breakpoint envelope
+        label_type _label;
 	 
 };	//	end of class Partial
 

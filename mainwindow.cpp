@@ -39,7 +39,7 @@ void MainWindow::process()
   qDebug() << "MainWindow::process()";
   int sampleRate = 44100;
   int numChnls = ui->outputChannelsSpinBox->value();
-  int numOscillators = 128;
+  int numOscillators = 1024;
   int bufferSize = 128;
   QString inputName = ui->inputLineEdit->text();
   QString outputName = ui->outputLineEdit->text();

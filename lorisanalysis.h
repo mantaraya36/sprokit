@@ -29,12 +29,14 @@ typedef struct {
 class LorisAnalysis
 {
 public:
-    LorisAnalysis(unsigned int winsize = 2048, unsigned int hopsize = 512, unsigned int maxPartials = 1024, double alpha = 0.3);
+    LorisAnalysis(double resolutionHz = 50, double windowWidthHz = 100, unsigned int maxPartials = 1024);
     ~LorisAnalysis();
 
     void reset();
 
     Loris::PartialList & partials() {return m_partials;}
+
+    int windowSize() {return m_winsize;}
 
     void processBuffer(double *inbuf, unsigned int nsamps);
 
@@ -64,16 +66,16 @@ private:
     long m_processedSamples;
 
     // Loris-specific parameters
+    /// Maximum drift factor in frequency when associating peaks
+    double m_driftFactor;
+    double m_sideLobeLevel;
+    double m_windowWidth;
     /// Minimum frequency to process for partial extraction
     double m_freqFloor;
     //!  in seconds, maximum time correction for a spectral
     //!  component to be considered reliable, and to be eligible
     //!  for extraction and for Breakpoint formation
     double m_cropTime;
-    //!  the maximum frequency (Hz) difference between two
-    //!  consecutive Breakpoints that will be linked to
-    //!  form a Partial
-    double m_freqDrift;
     //!  dB, relative to full amplitude sine wave, absolute
     //!  amplitude threshold (negative)
     double m_ampFloor;
@@ -102,7 +104,7 @@ private:
     Loris::SpectralPeakSelector *m_selector;
     Loris::PartialBuilder *m_builder;
     Loris::PartialList m_partials;
-    std::auto_ptr< Loris::Envelope > m_freqResolutionEnv;
+//    std::auto_ptr< Loris::Envelope > m_freqResolutionEnv;
 
     Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime);
 

@@ -267,7 +267,7 @@ PartialBuilder::buildPartials( Peaks & peaks, double frameTime )
         
         if ( makeMatch )
         {
-          std::cerr << "PartialBuilder::buildPartials " << peakTime <<  " match " << bpIter - peaks.begin() << ":" << bp.frequency() << "-" << bp.amplitude() << std::endl;
+//          std::cerr << "PartialBuilder::buildPartials " << peakTime <<  " match " << bpIter - peaks.begin() << ":" << bp.frequency() << " Hz-" << bp.amplitude() << std::endl;
             //  invariant:
             //  if makeMatch is true, then eligible is the position of a valid Partial
             (*eligible)->insert( peakTime, bp );
@@ -277,7 +277,7 @@ PartialBuilder::buildPartials( Peaks & peaks, double frameTime )
         }
         else
         {
-          std::cerr << "PartialBuilder::buildPartials new partial " << peakTime  << bpIter - peaks.begin() << ":" << bp.frequency() << "-" << bp.amplitude() << std::endl;
+//          std::cerr << "PartialBuilder::buildPartials new partial " << peakTime  << bpIter - peaks.begin() << ":" << bp.frequency() << " Hz-" << bp.amplitude() << std::endl;
             Partial p;
             p.insert( peakTime, bp );
             mCollectedPartials.push_back( p );

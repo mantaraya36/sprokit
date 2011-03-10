@@ -20,12 +20,11 @@ AudioFileSynth::AudioFileSynth(double sampleRate,
   m_inbuf = 0;
   m_chanbufs = 0;
   m_inputFile = 0;
-  m_windowSize = 2048;
   m_bufferPosition = bufferSize; // Force read from file on first run
   setFileProperties(sampleRate, numInChnls, numOutChnls,
                                    inputName, outputName,
                                    outBitDepth, numOscillators, bufferSize);
-  m_loris = new LorisAnalysis(m_windowSize);
+  m_loris = new LorisAnalysis();
 }
 
 AudioFileSynth::~AudioFileSynth()
@@ -103,7 +102,7 @@ int AudioFileSynth::fillPathsFrame(int channel)
   Loris::PartialList::iterator it;
   int j = 0;
   it=m_loris->partials().begin();
-  double curTime = ((double) m_elapsedSamples - 4096)/(double) m_sampleRate;
+  double curTime = ((double) m_elapsedSamples - (m_loris->windowSize() * 3))/(double) m_sampleRate;
   while ( it != m_loris->partials().end() && j < m_numOscillators  ) {
 //    printf("freq %i:%f\t\tamp %i:%f\n", j, (*it).frequencyAt(curTime), j, (*it).bandwidthAt(curTime));
     m_amps[j] = (*it).amplitudeAt(curTime );
