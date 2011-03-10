@@ -58,7 +58,10 @@ public:
     //! Construct a new instance using the specified short-time window.
     //!	Transform lengths are the smallest power of two greater than twice the
     //!	window length.
-	ReassignedSpectrum( const std::vector< double > & window );
+    ReassignedSpectrum( const std::vector< double > & window );
+
+    //! Added to support plain C vectors
+    ReassignedSpectrum( double *window, double * windowDerivative, unsigned int size );
 
     //! Construct a new instance using the specified short-time window and
     //! its time derivative.

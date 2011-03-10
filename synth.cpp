@@ -90,11 +90,11 @@ int Synth::fillOutputBuffer(double *outBufs)
   for (unsigned int i = 0; i < m_numOutChnls; i++) {
     for (unsigned int j = 0; j < m_bufferSize; j++) {
       fillPathsFrame(0);
-      *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
-      curBufPos++;
-      if (i == m_numOutChnls - 1) {
-        m_elapsedSamples += 1;
-      }
+      curBufPos[j*m_numOutChnls + i] = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
+      m_elapsedSamples++;
+    }
+    if (i != m_numOutChnls - 1) { // Reset elapsed samples for each channel except the last one
+      m_elapsedSamples -= m_bufferSize;
     }
   }
   return ret;

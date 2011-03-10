@@ -128,18 +128,33 @@ int RtSynth::jack_process (jack_nframes_t nframes, void *arg)
 //    }
 //     s->m_freqs[128] = -1;
 //  }
+#ifdef SP_INTERNAL_ANALYSIS
   for (unsigned int i = 0; i < s->m_numOutChnls; i++) {
     out = (jack_default_audio_sample_t *) jack_port_get_buffer(s->m_outputPorts[i], nframes);
-    s->fillFloatOutputBuffers(i, out, s->m_loris->m_breakPoints);
+    s->fillFloatOutputBuffers(i, out, s->m_loris->m_partials);
   }
   s->m_loris->m_numBreakPoints = 0;  // Clear breakpoint buffer
   s->m_elapsedSamples += s->m_bufferSize;
+#else
+
+#endif
   return 0;
 }
 
+#ifdef SP_INTERNAL_ANALYSIS
 int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, BreakPoint *breakPoints)
 {
   float *curBufPos = outBuf;
   m_oscBanks[channel]->fillBuffer(channel, (double *)outBuf, m_bufferSize, breakPoints);
   return 0;
 }
+#else
+int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, Loris::PartialList & partials)
+{
+  float *curBufPos = outBuf;
+  double *freqs, *amps,  *bws;
+  m_oscBanks[channel]->next(freqs, amps, bws);
+  return 0;
+}
+
+#endif

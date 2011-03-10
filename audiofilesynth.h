@@ -32,7 +32,7 @@ private:
     std::string m_inputName;
     /// Pre allocated buffer to hold interleaved data from the audio file reading
     double *m_inbuf;
-    /// Holds index of current buffer after which samples have not been consumed (in case the read buffer size is different to the process buffer size)
+    /// Holds index of current input buffer after which samples have not been consumed (in case the read buffer size is different to the process buffer size)
     int m_bufferPosition;
     /// Pre-allocated buffers to hold de-interleaved data from the soundfiles.
     double **m_chanbufs;

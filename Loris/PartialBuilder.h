@@ -104,6 +104,9 @@ public:
     //  supplied PartialList.
 	void finishBuilding( PartialList & product );
 
+        // --- collected partials ---
+
+                PartialList mCollectedPartials;             //	collect partials here
 private:
 
 // --- auxiliary member functions ---
@@ -115,10 +118,7 @@ private:
     bool better_match( const Partial & part1, 
 	  		           const Partial & part2, const SpectralPeak & pk );                       
                        
-                       
-// --- collected partials ---
 
-	PartialList mCollectedPartials;             //	collect partials here
 
 // --- builder state variables ---
 		

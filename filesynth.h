@@ -30,7 +30,7 @@ class FileSynth : public Synth
     \param bufferSize internal processing block size
   */
     FileSynth(double sampleRate, int numInChnls, int numOutChnls, std::string outputName,
-              int numOscillators = 1024, int outBitDepth = 1, int bufferSize = 1024,
+              int numOscillators = 1024, int outBitDepth = 1, int bufferSize = 512,
               int numControlBands = 24);
     ~FileSynth();
     /** \brief Set properties of output file

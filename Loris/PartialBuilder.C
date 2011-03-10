@@ -180,6 +180,7 @@ bool PartialBuilder::better_match( const Partial & part1,
 void 
 PartialBuilder::buildPartials( Peaks & peaks, double frameTime )
 {	
+  std::cerr << "PartialBuilder " << frameTime << std::endl;
 	mNewlyEligible.clear();
 	
 	unsigned int matchCount = 0;	//	for debugging
@@ -266,6 +267,7 @@ PartialBuilder::buildPartials( Peaks & peaks, double frameTime )
         
         if ( makeMatch )
         {
+          std::cerr << "PartialBuilder::buildPartials " << peakTime <<  " match " << bpIter - peaks.begin() << ":" << bp.frequency() << "-" << bp.amplitude() << std::endl;
             //  invariant:
             //  if makeMatch is true, then eligible is the position of a valid Partial
             (*eligible)->insert( peakTime, bp );
@@ -275,6 +277,7 @@ PartialBuilder::buildPartials( Peaks & peaks, double frameTime )
         }
         else
         {
+          std::cerr << "PartialBuilder::buildPartials new partial " << peakTime  << bpIter - peaks.begin() << ":" << bp.frequency() << "-" << bp.amplitude() << std::endl;
             Partial p;
             p.insert( peakTime, bp );
             mCollectedPartials.push_back( p );

@@ -46,7 +46,8 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
   assert(frequency > 0 && m_currentPhase >= 0);
   m_amplitude = amplitude;
   m_phaseOffset = phaseOffset;
-  m_phaseSkip = frequency / m_tableSize;
+  m_phaseSkip = 2 * M_PI * m_samplePeriod * frequency;
+//  m_phaseSkip = frequency / m_tableSize;
   if (m_phaseSkip > 0.0) {
     m_currentPhase += m_phaseSkip;
     m_out = m_amplitude * sin(m_currentPhase + m_phaseOffset);

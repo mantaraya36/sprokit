@@ -8,6 +8,10 @@
 
 #include <fftw3.h>
 #include <cmath>
+#include "Loris/ReassignedSpectrum.h"
+#include "Loris/SpectralPeakSelector.h"
+#include "Loris/PartialBuilder.h"
+#include "Loris/SpectralPeaks.h"
 
 #define SP_MAX_BREAKPOINTS 16
 
@@ -15,11 +19,13 @@ typedef struct {
   double *amp;
   double *freq;
   double *phs;
+  double *offset;
   double *bw;
   int numPartials;
   int sampoffset;
 } BreakPoint;
 
+/// \todo Calculate window size and FFT size properly from a value of window width and frequency resolution|
 class LorisAnalysis
 {
 public:
@@ -28,12 +34,18 @@ public:
 
     void reset();
 
+    Loris::PartialList & partials() {return m_partials;}
+
     void processBuffer(double *inbuf, unsigned int nsamps);
 
+#ifdef SP_INTERNAL_ANALYSIS
     BreakPoint *m_breakPoints;
     int m_numBreakPoints;
+#endif
 
 private:
+    /// Sample Rate
+    double m_srate;
     /// Size of the FFT window
     unsigned int m_winsize;
     /// Number of samples to hop between FFT windows
@@ -41,22 +53,60 @@ private:
     /// Maximum number of partials to generate
     unsigned int m_maxPartials;
     /// Buffer for processing, must accomodate old tail and new buffer
-    double *m_buffer;
-    /// Last samples from the input buffer which don't make a complete FFT window are copied here
-    double *m_bufferTail;
-    /// Window function (Kaiser)
-    double *m_windowfn;
+    double *m_winBuffer;
+    /// Ring buffer to store input samples
+    double *m_inputBuffer;
+    /// Index to ring buffer write position
+    int m_inBufferWrite;
+    /// Index to ring buffer read position
+    int m_inBufferRead;
+    /// Total number of samples processed
+    long m_processedSamples;
 
-    /// Number of samples brought from previous buffer
-    unsigned int m_tailSize;
+    // Loris-specific parameters
+    /// Minimum frequency to process for partial extraction
+    double m_freqFloor;
+    //!  in seconds, maximum time correction for a spectral
+    //!  component to be considered reliable, and to be eligible
+    //!  for extraction and for Breakpoint formation
+    double m_cropTime;
+    //!  the maximum frequency (Hz) difference between two
+    //!  consecutive Breakpoints that will be linked to
+    //!  form a Partial
+    double m_freqDrift;
+    //!  dB, relative to full amplitude sine wave, absolute
+    //!  amplitude threshold (negative)
+    double m_ampFloor;
+
+#ifdef SP_INTERNAL_ANALYSIS
+    /// Window function (Kaiser) used for internal code
+    double *m_windowfn;
+    /// Time derivative Window function (Kaiser) used for internal code
+    double *m_derivwinfn;
     /// Pre-allocated buffer to store the complex fft analysis data
     fftw_complex* m_fftnew;
     fftw_plan m_plan;
 
     /// Fill m_windowfn array with Kaiser window
     void fillWindowFn(unsigned short size, double alpha);
+    /// Fill m_derivwinfn array with Kaiser window time derivative
+    void fillTimeDerivativeFn(unsigned short size, double alpha);
     double zerothInvBessel(double x);
     double firstInvBessel(double x);
+#else
+    /// Window function for Loris Kaiser class
+    std::vector<double> window;
+    /// Time derivative Window function for Loris Kaiser class
+    std::vector<double> windowDerivative;
+    Loris::ReassignedSpectrum *m_spectrum;
+    Loris::SpectralPeakSelector *m_selector;
+    Loris::PartialBuilder *m_builder;
+    Loris::PartialList m_partials;
+    std::auto_ptr< Loris::Envelope > m_freqResolutionEnv;
+
+    Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime);
+
+#endif
 };
 
 #endif // LORISANALYSIS_H

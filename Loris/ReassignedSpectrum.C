@@ -88,6 +88,16 @@ ReassignedSpectrum::ReassignedSpectrum( const std::vector< double > & window ) :
 	debugger << "ReassignedSpectrum: length is " << mMagnitudeTransform.size() << endl;
 }
 
+ReassignedSpectrum::ReassignedSpectrum( double *cwindow, double * cwindowDerivative, unsigned int size ) :
+    mMagnitudeTransform( 1 << ( 1 + nextPO2( size ) ) ),
+    mCorrectionTransform( 1 << ( 1 + nextPO2( size ) ) )
+{
+  std::vector<double> window, windowDerivative;
+  window.assign(cwindow,cwindow+size);
+  windowDerivative.assign(cwindowDerivative,cwindowDerivative+size);
+  ReassignedSpectrum::ReassignedSpectrum(window, windowDerivative);
+}
+
 // ---------------------------------------------------------------------------
 //	ReassignedSpectrum constructor
 // ---------------------------------------------------------------------------

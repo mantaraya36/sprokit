@@ -26,7 +26,11 @@ public:
 protected:
     virtual int fillPathsFrame(int channel);
 private:
+#ifdef SP_INTERNAL_ANALYSIS
     int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, BreakPoint *breakPoints);
+#else
+    int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, Loris::PartialList & partials);
+#endif
     int m_numInChnls;
 
     jack_client_t* m_jackClient;

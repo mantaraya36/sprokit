@@ -79,24 +79,40 @@ int AudioFileSynth::fillPathsFrame(int channel)
   if (m_bufferPosition == m_bufferSize) {
     if ((framesRead = sf_readf_double(m_inputFile, m_inbuf, m_bufferSize)) < m_bufferSize) {
       // Discard last incomplete buffer maybe should be fixed...
-      std::cerr << "AudioFileSynth::fillPathsFrame read " << framesRead  << " at " << m_elapsedSamples << std::endl;
+//      std::cerr << "AudioFileSynth::fillPathsFrame read " << framesRead  << " at " << m_elapsedSamples << std::endl;
       return -1;
     }
     m_bufferPosition = 0;
     deInterleaveChannels();
     m_loris->processBuffer(m_chanbufs[channel], m_bufferSize);
-    for (unsigned int i = 0; i < m_loris->m_numBreakPoints; i++) {
-      for (unsigned int j = 0; j < m_numOscillators; j++) {
-        printf("freq %i:%f\t\tamp %i:%f\n", j, m_loris->m_breakPoints->freq[j], j, m_loris->m_breakPoints->amp[j]);
-        m_amps[j] = m_loris->m_breakPoints[i].amp[j];
-        m_freqs[j] = m_loris->m_breakPoints[i].freq[j];
-        m_bws[j] = m_loris->m_breakPoints[i].bw[j];
-      }
-      m_freqs[m_numOscillators - 1] = -1;
-    }
-    m_loris->m_numBreakPoints = 0;
   }
 
+#ifdef SP_INTERNAL_ANALYSIS
+  for (unsigned int i = 0; i < m_loris->m_numBreakPoints; i++) {
+    for (unsigned int j = 0; j < m_numOscillators; j++) {
+      //        printf("freq %i:%f\t\tamp %i:%f\n", j, m_loris->m_breakPoints->freq[j], j, m_loris->m_breakPoints->amp[j]);
+      m_amps[j] = m_loris->m_breakPoints[i].amp[j];
+      //        m_freqs[j] = m_loris->m_breakPoints[i].freq[j]*m_sampleRate*0.5/ m_windowSize;
+      m_freqs[j] = m_loris->m_breakPoints[i].freq[j];
+      m_bws[j] = m_loris->m_breakPoints[i].bw[j];
+    }
+    m_freqs[m_numOscillators - 1] = -1;
+  }
+  m_loris->m_numBreakPoints = 0;
+#else
+  Loris::PartialList::iterator it;
+  int j = 0;
+  it=m_loris->partials().begin();
+  double curTime = ((double) m_elapsedSamples - 4096)/(double) m_sampleRate;
+  while ( it != m_loris->partials().end() && j < m_numOscillators  ) {
+//    printf("freq %i:%f\t\tamp %i:%f\n", j, (*it).frequencyAt(curTime), j, (*it).bandwidthAt(curTime));
+    m_amps[j] = (*it).amplitudeAt(curTime );
+    m_freqs[j] = (*it).frequencyAt(curTime);
+    m_bws[j] =(*it).bandwidthAt(curTime);
+    it++; j++;
+  }
+  m_freqs[m_loris->partials().size()] = -1;
+#endif
   m_bufferPosition++;
   return 0;
 }
