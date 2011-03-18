@@ -126,3 +126,5 @@
 /build/rtpartialbuilder.o
 /build/rtpartial.o
 /SpatialProcessor
+tests/loristest.dSYM/Contents/Info.plist
+tests/loristest.dSYM/Contents/Resources/DWARF/loristest
