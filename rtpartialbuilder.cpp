@@ -1,0 +1,99 @@
+
+#include "rtpartialbuilder.h"
+#include <cassert>
+#include <iostream>
+#include <cmath>
+
+
+/// \todo Should the partials be stored inside this class for better data encapsulation?
+RtPartialBuilder::RtPartialBuilder(double driftFactor)
+{
+  assert(driftFactor > 0 && driftFactor < 1);
+  m_driftFactor = driftFactor;
+}
+
+/// \todo is there a chance frmaeTime wraps around?
+void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, std::list<RtPartial> &partials,
+                                     unsigned long frameTime)
+{
+  // Scan all peaks
+  for (int p = 0; p < peaks.size(); p++) {
+    Loris::SpectralPeak *peak = &peaks[p];
+    findMatch(peak, peaks, partials, frameTime);
+  }
+  finishBuild(partials, frameTime);
+}
+
+/// \todo Set time offset and phase if necessary
+void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks,
+                                 std::list<RtPartial> &partials, unsigned long frameTime)
+{
+  std::list<RtPartial>::iterator partialIterator = partials.begin();
+  // We don't want to sort partials, as the order of the partials is the same order as the oscillators for resynthesis
+  //std::sort( peaks.begin(), peaks.end(), SpectralPeak::sort_increasing_freq );
+  double f2 = peak->frequency();
+  while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
+    double f1 = (*partialIterator).lastFrequency();
+    if (f1 == -1) { // Last active partial
+      partialIterator = partials.end(); // To mark partial as not matched
+      break;
+    }
+    if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) ) { // Peak falls within acceptable range
+      if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
+        break;
+      }
+    }
+    partialIterator++;
+  }
+  if (partialIterator == partials.end()) {  // Peak was not matched, must find a free partial
+    partialIterator = partials.begin();
+    while (partialIterator != partials.end()) { // Find free partial
+      double freq = (*partialIterator).lastFrequency();
+      if (freq <= 0.0 ) { // If partial is the last one or inactive, it means it is available
+        break;
+      }
+      partialIterator++;
+    }
+  }
+  if (partialIterator != partials.end()) { // If partial is the last one on the list, the finishBuild function ensures the last partial is marked, as this overwrites the mark
+    double timeOffset = 0.0;
+    (*partialIterator). newBreakpoint(timeOffset, frameTime, peak->frequency(),
+                                      peak->amplitude(), 0.0, peak->bandwidth());
+  }
+  else  {  // No free partials
+    std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
+  }
+}
+
+void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long frameTime)
+{
+  // Make sure that no partials have a frequency of -1 if they occur before an active one and make sure the partial after the last one active does have a frequency of -1
+  // This is done so that you have to scan the partial list only once here and save on the processing of inactive partials.
+  // This can be inefficient. It might be better to keep a count of active partials.
+  std::list<RtPartial>::iterator partialIterator = partials.begin();
+  std::list<RtPartial>::iterator lastActive = partials.begin();
+  while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
+    if ( !((*partialIterator).hasBreakpointAt(frameTime)) ) { // Partial has not had a breakpoint for this analysis window
+      (*partialIterator).newBreakpoint(0, frameTime, 0.0,0.0, 0.0, 0.0); // So add a breakpoint with 0 as values (inactive)
+    }
+    if ( ! ((*partialIterator).isLast()) && (*partialIterator).isActive() ) {
+      lastActive = partialIterator;
+    }
+    partialIterator++;
+  }
+  if (++lastActive != partials.end()) { // This forces at least one active oscillator at all times. Should be no real problem.
+    (*lastActive).setLast(true);
+  }
+}
+
+/// \todo It would be more efficient to resolve conflicts rather than checking each time if a conflict exists.
+bool RtPartialBuilder::hasBetterMatch(double peakFrequency, double partialFrequency, Loris::Peaks & peaks)
+{
+  for (int p = 0; p < peaks.size(); p++) {
+    double otherFrequency = peaks[p].frequency();
+    if (fabs(partialFrequency - otherFrequency) < fabs(partialFrequency - peakFrequency)) {
+      return false;
+    }
+  }
+  return true;
+}

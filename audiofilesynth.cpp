@@ -99,18 +99,20 @@ int AudioFileSynth::fillPathsFrame(int channel)
   }
   m_loris->m_numBreakPoints = 0;
 #else
-  Loris::PartialList::iterator it;
   int j = 0;
-  it=m_loris->partials().begin();
+  std::list<RtPartial>::iterator it = m_loris->partials().begin();
   double curTime = ((double) m_elapsedSamples - (m_loris->windowSize() * 3))/(double) m_sampleRate;
   while ( it != m_loris->partials().end() && j < m_numOscillators  ) {
 //    printf("freq %i:%f\t\tamp %i:%f\n", j, (*it).frequencyAt(curTime), j, (*it).bandwidthAt(curTime));
-    m_amps[j] = (*it).amplitudeAt(curTime );
-    m_freqs[j] = (*it).frequencyAt(curTime);
-    m_bws[j] =(*it).bandwidthAt(curTime);
+//    m_amps[j] = (*it).amplitudeAt(curTime );
+//    m_freqs[j] = (*it).frequencyAt(curTime);
+//    m_bws[j] =(*it).bandwidthAt(curTime);
+    if ( (*it).lastFrequency() == -1) {
+      break;
+    }
     it++; j++;
   }
-  m_freqs[m_loris->partials().size()] = -1;
+  m_freqs[j] = -1;
 #endif
   m_bufferPosition++;
   return 0;

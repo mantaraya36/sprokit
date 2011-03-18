@@ -10,8 +10,10 @@
 #include <cmath>
 #include "Loris/ReassignedSpectrum.h"
 #include "Loris/SpectralPeakSelector.h"
-#include "Loris/PartialBuilder.h"
+//#include "Loris/PartialBuilder.h"
 #include "Loris/SpectralPeaks.h"
+#include "rtpartial.h"
+#include "rtpartialbuilder.h"
 
 #define SP_MAX_BREAKPOINTS 16
 
@@ -34,7 +36,7 @@ public:
 
     void reset();
 
-    Loris::PartialList & partials() {return m_partials;}
+    std::list<RtPartial> & partials() {return m_partials;}
 
     int windowSize() {return m_winsize;}
 
@@ -102,8 +104,8 @@ private:
     std::vector<double> windowDerivative;
     Loris::ReassignedSpectrum *m_spectrum;
     Loris::SpectralPeakSelector *m_selector;
-    Loris::PartialBuilder *m_builder;
-    Loris::PartialList m_partials;
+    RtPartialBuilder *m_builder;
+    std::list<RtPartial> m_partials;
 //    std::auto_ptr< Loris::Envelope > m_freqResolutionEnv;
 
     Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime);

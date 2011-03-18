@@ -5,6 +5,7 @@
 #include "synth.h"
 
 #include "lorisanalysis.h"
+#include "rtpartial.h"
 #include "jack/jack.h"
 
 class RtSynth: public Synth
@@ -29,7 +30,7 @@ private:
 #ifdef SP_INTERNAL_ANALYSIS
     int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, BreakPoint *breakPoints);
 #else
-    int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, Loris::PartialList & partials);
+    int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, std::list<RtPartial> & partials);
 #endif
     int m_numInChnls;
 

@@ -1,0 +1,83 @@
+
+#ifndef RTPARTIAL_H
+#define RTPARTIAL_H
+
+#include "Loris/Partial.h"
+#include <vector>
+
+class RtBreakPoint
+{
+public:
+  RtBreakPoint() {m_offset = 0; m_frequency = -1.0;}
+  RtBreakPoint(double offset, unsigned long time,
+               double frequency, double amplitude, double phase, double bw):
+      m_offset(offset), m_time(time), m_frequency(frequency),
+      m_amplitude(amplitude), m_phase(phase), m_bw(bw) {;}
+
+  /// Offset in samples for break point
+  double offset() {return m_offset;}
+  unsigned long time() {return m_time;}
+  double frequency() {return m_frequency;}
+  double amplitude() {return m_amplitude;}
+  double phase() {return m_phase;}
+  double bw() {return m_bw;}
+
+  void setBreakpoint(double offset, double time,
+                     double frequency, double amplitude, double phase, double bw) {
+    m_offset = offset; m_time = time;
+    m_frequency = frequency; m_amplitude = amplitude; m_phase = phase; m_bw = bw; }
+
+private:
+  double m_offset;
+  unsigned long m_time;
+  double m_frequency;
+  double m_amplitude;
+  double m_phase;
+  double m_bw;
+};
+
+class RtPartial : public Loris::Partial
+{
+public:
+    RtPartial(int sampleRate = -1, int bpBufferSize = 6, int hopSize = 256);
+
+    void configure(int sampleRate, int bpBufferSize, int hopSize);
+    /// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
+    void newBreakpoint(double timeOffset, unsigned long timeSamples,
+                       double frequency, double amplitude, double phase, double bw);
+    /// Get next value in breakpoint envelope
+    inline double next();
+    /// Mark partial as free and reset internal state
+    void reset();
+    void fillBuffer(double *buf, int nsamps);
+
+    /// Returns whether partial has a breakpoint at time samples or later.
+    bool hasBreakpointAt(unsigned long samples);
+    /// Frequency value for last written breakpoint
+    double lastFrequency();
+    /// Whether partial has any breakpoints which are not 0 frequency, and partial is not last one
+    bool isActive();
+    /// Whether partial is the last partial
+    bool isLast();
+    /// Mark this partial as the last partial on a list. The previous should be the last active partial.
+    void setLast(bool last);
+
+private:
+    int m_sampleRate;
+    std::vector<RtBreakPoint> m_bp;
+    /// Index of last breakpoint written
+    int m_bpLastIndex;
+    int m_bpReadIndex;
+    int m_bpNextReadIndex;
+    double m_ampHeight;
+    double m_freqHeight;
+    double m_phsHeight;
+    double m_bwHeight;
+    int m_hopSize;
+    /// Time stamp in samples for last breakpoint written
+    unsigned long m_lastIndexSamples;
+    /// Counts ticks to jump to next breakpoint when hopsize is reached
+    int m_counter;
+};
+
+#endif // RTPARTIAL_H

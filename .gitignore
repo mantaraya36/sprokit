@@ -123,3 +123,6 @@
 /SpatialProcessor.pro.user
 /Makefile
 /filesynth.cpp.orig
+/build/rtpartialbuilder.o
+/build/rtpartial.o
+/SpatialProcessor

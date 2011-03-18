@@ -149,7 +149,7 @@ int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *ou
   return 0;
 }
 #else
-int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, Loris::PartialList & partials)
+int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, std::list<RtPartial> & partials)
 {
   float *curBufPos = outBuf;
   double *freqs, *amps,  *bws;

@@ -8,6 +8,7 @@
 #include <cstring>
 #include <iostream>
 #include <algorithm>
+#include <list>
 
 #include <limits.h> // for UINT_MAX value
 #include "Loris/KaiserWindow.h"
@@ -26,7 +27,7 @@
 //  length divided by the main lobe width in frequency samples,
 //  which turns out to be just the inverse of the width.
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
-/// \todo frequency drift should be frequency dependant (it should be a factor of frequency to accomodate the ear's perception
+/// \todo Chose buffer size correctly for partial breakpoints
 LorisAnalysis::LorisAnalysis(double resolutionHz, double windowWidthHz , unsigned int maxPartials)
 {
   m_srate = 44100.0;
@@ -80,8 +81,12 @@ LorisAnalysis::LorisAnalysis(double resolutionHz, double windowWidthHz , unsigne
   std::cerr << "Kaiser window " << m_winsize << " shape: " << winshape << " Hopsize: " << m_hopsize <<std::endl;
   m_spectrum = new Loris::ReassignedSpectrum(window, windowDerivative);
   m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTime);
-  Loris::BreakpointEnvelope reference(1.0);
-  m_builder = new Loris::PartialBuilder(1000*m_driftFactor, reference);
+  m_builder = new RtPartialBuilder(m_driftFactor);
+  m_partials.resize(m_maxPartials);
+//  std::list<RtPartial>::iterator partialIterator = m_partials.begin();
+//  while (partialIterator != m_partials.end()) {
+//    (*partialIterator++).configure(m_srate, 5, m_hopsize);
+//  }
 //  m_freqResolutionEnv.reset( new Loris::LinearEnvelope(  ) );
 #endif
 }
@@ -171,10 +176,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 //    }
     Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples/m_srate );
     peaks.erase(rejected, peaks.end());
-    m_builder->buildPartials(peaks, (currentFrameSamples - (m_winsize/2))/m_srate ); // Time is middle of window
-    m_partials =  m_builder->mCollectedPartials; // Very inefficient!
-    std::cerr << "Num partials " << m_partials.size() << std::endl;
-
+    m_builder->buildPartials(peaks, m_partials, currentFrameSamples ); // Time is middle of window
     // Assign noise band
 #endif
     totalsamps -= m_hopsize;
@@ -203,10 +205,11 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       std::cerr << "LorisAnalysis::processBuffer SP_MAX_BREAKPOINTS exceeded" << std::endl;
     }
 #else
-//    Loris::PartialList::iterator it;
+//    std::list<RtPartial>::iterator it;
 //    int j = 0;
 //    it =m_partials.begin();
 //    while ( it != m_partials.end()) {
+//      if ((*it).frequency() !=)
 //      printf("Partial %i-", j);
 //      int k = 0;
 //      Loris::Breakpoint b = (*it).first();
