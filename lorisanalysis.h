@@ -17,6 +17,7 @@
 
 #define SP_MAX_BREAKPOINTS 16
 
+/// \todo unify breakpoint data structure
 typedef struct {
   double *amp;
   double *freq;
