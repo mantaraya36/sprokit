@@ -76,7 +76,9 @@ SOURCES = main.cpp \
     Loris/phasefix.C \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
     rtsynth.cpp \
-    audiofilesynth.cpp
+    audiofilesynth.cpp \
+    rtpartial.cpp \
+    rtpartialbuilder.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     oscillatorbank.h \
@@ -112,5 +114,7 @@ HEADERS = mainwindow.h \
     Loris/BreakpointEnvelope.h \
     Loris/phasefix.h \ # trajectorygenerator.h \
     rtsynth.h \
-    audiofilesynth.h
+    audiofilesynth.h \
+    rtpartial.h \
+    rtpartialbuilder.h
 FORMS = mainwindow.ui
