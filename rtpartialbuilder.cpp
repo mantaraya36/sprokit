@@ -33,11 +33,11 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
   //std::sort( peaks.begin(), peaks.end(), SpectralPeak::sort_increasing_freq );
   double f2 = peak->frequency();
   while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
-    double f1 = (*partialIterator).lastFrequency();
-    if (f1 == -1) { // Last active partial
+    if ((*partialIterator).isLast()) { // Last active partial
       partialIterator = partials.end(); // To mark partial as not matched
       break;
     }
+    double f1 = (*partialIterator).lastFrequency();
     if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) ) { // Peak falls within acceptable range
       if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
         break;
@@ -48,8 +48,7 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
   if (partialIterator == partials.end()) {  // Peak was not matched, must find a free partial
     partialIterator = partials.begin();
     while (partialIterator != partials.end()) { // Find free partial
-      double freq = (*partialIterator).lastFrequency();
-      if (freq <= 0.0 ) { // If partial is the last one or inactive, it means it is available
+      if ((*partialIterator).isLast() || !((*partialIterator).isActive()) ) { // If partial is the last one or inactive, it means it is available
         break;
       }
       partialIterator++;
@@ -73,15 +72,20 @@ void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long
   std::list<RtPartial>::iterator partialIterator = partials.begin();
   std::list<RtPartial>::iterator lastActive = partials.begin();
   while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
+    if ( ! ((*partialIterator).isLast())) {
+      if ((*partialIterator).isActive() ) {
+        lastActive = partialIterator;
+      }
+    }
+    else { // If last partial then break, there should be nothing beyond it
+      break;
+    }
     if ( !((*partialIterator).hasBreakpointAt(frameTime)) ) { // Partial has not had a breakpoint for this analysis window
       (*partialIterator).newBreakpoint(0, frameTime, 0.0,0.0, 0.0, 0.0); // So add a breakpoint with 0 as values (inactive)
     }
-    if ( ! ((*partialIterator).isLast()) && (*partialIterator).isActive() ) {
-      lastActive = partialIterator;
-    }
     partialIterator++;
   }
-  if (++lastActive != partials.end()) { // This forces at least one active oscillator at all times. Should be no real problem.
+  if (++lastActive != partials.end()) {
     (*lastActive).setLast(true);
   }
 }
@@ -92,8 +96,8 @@ bool RtPartialBuilder::hasBetterMatch(double peakFrequency, double partialFreque
   for (int p = 0; p < peaks.size(); p++) {
     double otherFrequency = peaks[p].frequency();
     if (fabs(partialFrequency - otherFrequency) < fabs(partialFrequency - peakFrequency)) {
-      return false;
+      return true;
     }
   }
-  return true;
+  return false;
 }

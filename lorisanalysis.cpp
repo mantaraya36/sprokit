@@ -83,10 +83,10 @@ LorisAnalysis::LorisAnalysis(double resolutionHz, double windowWidthHz , unsigne
   m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTime);
   m_builder = new RtPartialBuilder(m_driftFactor);
   m_partials.resize(m_maxPartials);
-//  std::list<RtPartial>::iterator partialIterator = m_partials.begin();
-//  while (partialIterator != m_partials.end()) {
-//    (*partialIterator++).configure(m_srate, 5, m_hopsize);
-//  }
+  std::list<RtPartial>::iterator partialIterator = m_partials.begin();
+  while (partialIterator != m_partials.end()) {
+    (*partialIterator++).configure(m_srate, m_winsize/m_hopsize, m_hopsize);
+  }
 //  m_freqResolutionEnv.reset( new Loris::LinearEnvelope(  ) );
 #endif
 }
@@ -228,7 +228,6 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
   }
 #ifdef SP_INTERNAL_ANALYSIS
 #else
-//  m_builder->finishBuilding(m_partials); // What exactly does this do? Loris says: //  unwarp the Partial frequency envelopes
 #endif
 }
 

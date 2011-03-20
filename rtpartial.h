@@ -46,10 +46,9 @@ public:
     void newBreakpoint(double timeOffset, unsigned long timeSamples,
                        double frequency, double amplitude, double phase, double bw);
     /// Get next value in breakpoint envelope
-    inline double next();
+    RtBreakPoint next();
     /// Mark partial as free and reset internal state
     void reset();
-    void fillBuffer(double *buf, int nsamps);
 
     /// Returns whether partial has a breakpoint at time samples or later.
     bool hasBreakpointAt(unsigned long samples);
@@ -65,10 +64,12 @@ public:
 private:
     int m_sampleRate;
     std::vector<RtBreakPoint> m_bp;
+    /// Holds the current interpolated values between current breakpoints
+    RtBreakPoint m_current;
     /// Index of last breakpoint written
     int m_bpLastIndex;
+    /// Index of current starting breakpoint. Interpolation is done towards the next index in the array
     int m_bpReadIndex;
-    int m_bpNextReadIndex;
     double m_ampHeight;
     double m_freqHeight;
     double m_phsHeight;
@@ -78,6 +79,8 @@ private:
     unsigned long m_lastIndexSamples;
     /// Counts ticks to jump to next breakpoint when hopsize is reached
     int m_counter;
+
+    void updateDeltas();
 };
 
 #endif // RTPARTIAL_H
