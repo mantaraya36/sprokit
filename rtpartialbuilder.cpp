@@ -37,10 +37,12 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
       partialIterator = partials.end(); // To mark partial as not matched
       break;
     }
-    double f1 = (*partialIterator).lastFrequency();
-    if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) ) { // Peak falls within acceptable range
-      if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
-        break;
+    if (!((*partialIterator).hasBreakpointAt(frameTime)) ) { // Only check if partial doesn't already have a breakpoint
+      double f1 = (*partialIterator).lastFrequency();
+      if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) ) { // Peak falls within acceptable range
+        if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
+          break;
+        }
       }
     }
     partialIterator++;
@@ -48,7 +50,15 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
   if (partialIterator == partials.end()) {  // Peak was not matched, must find a free partial
     partialIterator = partials.begin();
     while (partialIterator != partials.end()) { // Find free partial
-      if ((*partialIterator).isLast() || !((*partialIterator).isActive()) ) { // If partial is the last one or inactive, it means it is available
+      if ((*partialIterator).isLast() ) { // If partial is the last one or inactive, it means it is available
+        std::list<RtPartial>::iterator lastIterator = partialIterator;
+        lastIterator++;
+        if (lastIterator != partials.end()) { // Mark next one as last partial
+          (*lastIterator).setLast();
+        }
+        break;
+      }
+      if (!((*partialIterator).isActive()) ) { // If partial is the last one or inactive, it means it is available
         break;
       }
       partialIterator++;
@@ -56,7 +66,7 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
   }
   if (partialIterator != partials.end()) { // If partial is the last one on the list, the finishBuild function ensures the last partial is marked, as this overwrites the mark
     double timeOffset = 0.0;
-    (*partialIterator). newBreakpoint(timeOffset, frameTime, peak->frequency(),
+    (*partialIterator).newBreakpoint(timeOffset, frameTime, peak->frequency(),
                                       peak->amplitude(), 0.0, peak->bandwidth());
   }
   else  {  // No free partials
@@ -86,7 +96,7 @@ void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long
     partialIterator++;
   }
   if (++lastActive != partials.end()) {
-    (*lastActive).setLast(true);
+    (*lastActive).setLast();
   }
 }
 

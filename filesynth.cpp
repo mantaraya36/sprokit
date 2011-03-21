@@ -37,7 +37,7 @@ void FileSynth::setFileProperties(double sampleRate, int numInChnls, int numOutC
 
 int FileSynth::syntheziseFile()
 {
-  time_t startTime = std::time (NULL);
+  clock_t startTime = clock();
 
   int bitFormat = SF_FORMAT_PCM_16;
   switch (m_outBitDepth) {
@@ -64,7 +64,7 @@ int FileSynth::syntheziseFile()
   }
   free(outBufs);
   std::cout << "FileSynth::syntheziseFile() " << m_outputName
-      << " process time:" << std::difftime(std::time(NULL), startTime)
-      << " secs." << std::endl;
+      << " process time:" << (clock() - startTime)/(double) CLOCKS_PER_SEC
+       << " secs." << std::endl;
   return 0;
 }

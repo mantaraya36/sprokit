@@ -101,7 +101,7 @@ int AudioFileSynth::fillPathsFrame(int channel)
 #else
   int j = 0;
   std::list<RtPartial>::iterator it = m_loris->partials().begin();
-  while ( it != m_loris->partials().end() && j < m_numOscillators  ) {
+  while ( !((*it).isLast()) && it != m_loris->partials().end() && j < m_numOscillators  ) {
     RtBreakPoint bp = (*it).next();
     m_amps[j] = bp.amplitude();
     m_freqs[j] = bp.frequency();

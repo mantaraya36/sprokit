@@ -23,7 +23,9 @@ void RtPartial::configure(int sampleRate, int bpBufferSize, int hopSize)
 void RtPartial::newBreakpoint(double timeOffset, unsigned long timeSamples,
                               double frequency, double amplitude, double phase, double bw)
 {
-  assert( (m_bpLastIndex + 1) % m_bp.size() != m_bpReadIndex);
+//  if ( (m_bpLastIndex + 2) % m_bp.size() == m_bpReadIndex) {
+//    std::cerr << "RtPartial::newBreakpoint buffer overflow at " << timeSamples << std::endl;
+//  }
   m_bpLastIndex++;
   if (m_bpLastIndex == m_bp.size()) {
     m_bpLastIndex = 0;
@@ -62,7 +64,7 @@ void RtPartial::reset()
 {
   m_lastIndexSamples = 0;
   m_bpLastIndex = 0;
-  m_bpReadIndex = 1;
+  m_bpReadIndex = 2;
   m_counter = 0;
 }
 

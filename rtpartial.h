@@ -8,7 +8,7 @@
 class RtBreakPoint
 {
 public:
-  RtBreakPoint() {m_offset = 0; m_frequency = -1.0;}
+  RtBreakPoint() {m_offset = 0; m_frequency = -1.0; m_amplitude = 0; m_phase = 0; m_bw = 0;}
   RtBreakPoint(double offset, unsigned long time,
                double frequency, double amplitude, double phase, double bw):
       m_offset(offset), m_time(time), m_frequency(frequency),
@@ -59,7 +59,7 @@ public:
     /// Whether partial is the last partial
     bool isLast();
     /// Mark this partial as the last partial on a list. The previous should be the last active partial.
-    void setLast(bool last);
+    void setLast(bool last = true);
 
 private:
     int m_sampleRate;
