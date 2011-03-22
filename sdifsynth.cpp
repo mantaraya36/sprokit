@@ -253,8 +253,8 @@ int SdifSynth::fillPathsFrame(int channel)
 }
 
 /**
-    \bug Doesn't accept more than one channel per SDIF file.
-    \bug No check if number of tracks in SDIF file is greater than number of oscillators
+    \todo Doesn't accept more than one channel per SDIF file.
+    \todo No check if number of tracks in SDIF file is greater than number of oscillators
 */
 int SdifSynth::readNewSdifFrame(int channel)
 {

@@ -15,7 +15,10 @@ Random Spline Generator
 
 typedef enum {
   CLAMP,
-  SLIDE
+  SLIDE,
+  REDUCE,
+  NONE,
+  NOCHANGE
 }  ConstraintMode;
 
 /** \brief Random spline generator
@@ -41,9 +44,11 @@ class RandomSpline
     * \param limit The bipolar limit for the curve value
     * \param mode Constraint mode (how the constraint value should be avoided)
     */
-    void setConstraints(double limit, ConstraintMode mode) {
+    void setConstraints(double limit, ConstraintMode mode = NOCHANGE) {
       m_limit = limit;
-      m_mode = mode;
+      if (mode != NOCHANGE) {
+        m_mode = mode;
+      }
     }
 
     /** \brief Calculate next sample for the spline

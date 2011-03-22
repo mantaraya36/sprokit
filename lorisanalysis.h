@@ -10,29 +10,30 @@
 #include <cmath>
 #include "Loris/ReassignedSpectrum.h"
 #include "Loris/SpectralPeakSelector.h"
-//#include "Loris/PartialBuilder.h"
 #include "Loris/SpectralPeaks.h"
 #include "rtpartial.h"
 #include "rtpartialbuilder.h"
 
 #define SP_MAX_BREAKPOINTS 16
 
-/// \todo unify breakpoint data structure
-typedef struct {
-  double *amp;
-  double *freq;
-  double *phs;
-  double *offset;
-  double *bw;
-  int numPartials;
-  int sampoffset;
-} BreakPoint;
+//typedef struct {
+//  double *amp;
+//  double *freq;
+//  double *phs;
+//  double *offset;
+//  double *bw;
+//  int numPartials;
+//  int sampoffset;
+//} BreakPoint;
 
-/// \todo Calculate window size and FFT size properly from a value of window width and frequency resolution|
+/**
+ \todo How should phase be handled? Should we try to make sure the phase is matched, or just lock the starting phase?
+ */
 class LorisAnalysis
 {
 public:
-    LorisAnalysis(double resolutionHz = 50, double windowWidthHz = 100, unsigned int maxPartials = 1024);
+    LorisAnalysis(double sampleRate = 44100.0, double resolutionHz = 50,
+                  double windowWidthHz = 100, unsigned int maxPartials = 1024);
     ~LorisAnalysis();
 
     void reset();

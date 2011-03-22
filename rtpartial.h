@@ -2,7 +2,6 @@
 #ifndef RTPARTIAL_H
 #define RTPARTIAL_H
 
-#include "Loris/Partial.h"
 #include <vector>
 
 class RtBreakPoint
@@ -36,7 +35,7 @@ private:
   double m_bw;
 };
 
-class RtPartial : public Loris::Partial
+class RtPartial
 {
 public:
     RtPartial(int sampleRate = -1, int bpBufferSize = 6, int hopSize = 256);

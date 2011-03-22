@@ -19,30 +19,19 @@
 #define IS_ALMOST_DENORMAL(f) (fabs(f) < 3.e-34)
 //#define IS_ALMOST_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) < 0x08000000)
 
-/// \todo What to do with sample rate, should it be here?
-/// \todo hopsize and alpha should be related
-// hop time (in seconds) is the inverse of the
-//  window width....really. Smith and Serra (1990) cite
-//  Allen (1977) saying: a good choice of hop is the window
-//  length divided by the main lobe width in frequency samples,
-//  which turns out to be just the inverse of the width.
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
-/// \todo Chose buffer size correctly for partial breakpoints
-LorisAnalysis::LorisAnalysis(double resolutionHz, double windowWidthHz , unsigned int maxPartials)
+LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double windowWidthHz , unsigned int maxPartials)
 {
-  m_srate = 44100.0;
-//  m_winsize = winsize;
+  m_srate = sampleRate;
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
-//  double resolutionHz = m_srate/m_winsize;
   m_freqFloor = resolutionHz;
-  m_ampFloor = -60.0; // FIXME put back to -90.0
+  m_ampFloor = -80.0;
   m_driftFactor = 0.1;
   m_windowWidth = windowWidthHz;
-  m_sideLobeLevel = 90;  // Inverse value of amp floor
+  m_sideLobeLevel = -m_ampFloor;
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
   m_cropTime = m_hopsize/ m_srate ;
-//  m_freqDrift = 0.5 * resolutionHz;  // FIXME use proper value
 
 #ifdef SP_INTERNAL_ANALYSIS
   m_breakPoints = (BreakPoint *) calloc(SP_MAX_BREAKPOINTS, sizeof(BreakPoint));
@@ -66,9 +55,6 @@ LorisAnalysis::LorisAnalysis(double resolutionHz, double windowWidthHz , unsigne
   if (! (m_winsize % 2 == 0)) {
       ++m_winsize;
   }
-//  m_winsize = 2048;
-//  winshape = 0.3 * M_PI;
-//  m_hopsize = 512;
   m_winBuffer = (double *) calloc (m_winsize, sizeof(double));
   m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
   m_inBufferWrite = 0;

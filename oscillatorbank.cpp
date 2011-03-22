@@ -70,27 +70,27 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
 }
 
 
-int OscillatorBank::fillBuffer(int channel, double *buffer, int nsamps, BreakPoint *breakPoints)
-{
-  double amod;
-  while (nsamps--  > 0) {
-    int numPartials = breakPoints->numPartials;
-    for (unsigned int i = 0; i < numPartials ; i++) {
-      double freq = breakPoints->freq[i];
-      double amp = breakPoints->amp[i];
-      double phmod = breakPoints->phs[i];
-      double bw = breakPoints->bw[i];
-      if (freq < 0) {
-        break;
-      }
-      else if (freq > 0) {
-//        amod = sqrt( 1.0 - bw ) + ( (*ampmod) * sqrt( 2.0 * bw ) );  // sqrt is very expensive!
-//              amod = 1 + *ampmod + (*bw);
-////        out += m_bank[i].next(freq, phmod, amp*amod);
-        *buffer += m_bank[i].next(freq, phmod, amp);
-      }
-    }
-    buffer++;
-  }
-  return 0;
-}
+//int OscillatorBank::fillBuffer(int channel, double *buffer, int nsamps, BreakPoint *breakPoints)
+//{
+//  double amod;
+//  while (nsamps--  > 0) {
+//    int numPartials = breakPoints->numPartials;
+//    for (unsigned int i = 0; i < numPartials ; i++) {
+//      double freq = breakPoints->freq[i];
+//      double amp = breakPoints->amp[i];
+//      double phmod = breakPoints->phs[i];
+//      double bw = breakPoints->bw[i];
+//      if (freq < 0) {
+//        break;
+//      }
+//      else if (freq > 0) {
+////        amod = sqrt( 1.0 - bw ) + ( (*ampmod) * sqrt( 2.0 * bw ) );  // sqrt is very expensive!
+////              amod = 1 + *ampmod + (*bw);
+//////        out += m_bank[i].next(freq, phmod, amp*amod);
+//        *buffer += m_bank[i].next(freq, phmod, amp);
+//      }
+//    }
+//    buffer++;
+//  }
+//  return 0;
+//}

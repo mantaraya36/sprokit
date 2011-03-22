@@ -1,6 +1,3 @@
-/**
-\todo Implement Random Spline Streams
-*/
 
 #include "randomspline.h"
 
@@ -9,6 +6,7 @@ RandomSpline::RandomSpline(int seed)
   m_counter = 0;
   m_value = 0;
   m_limit = 1;
+  m_mode = REDUCE;
   setNumPoints(64);
   if (seed < 0) {
     seed = time(NULL);
@@ -25,7 +23,7 @@ RandomSpline::RandomSpline(int seed)
   newBreakpoint(); // Pre-fill breakpoint history
 }
 
-/// \todo Use spline interpolation instead of linear.
+/// \todo Use spline or quadratic interpolation instead of linear.
 double RandomSpline::next()
 {
   if (m_counter >= m_numPoints) { // Time to generate a new value
@@ -56,6 +54,16 @@ void RandomSpline::newBreakpoint()
     double rangedivtwo = m_range * 0.5;
     double centre = m_value * (1 - rangedivtwo);
     base = centre - rangedivtwo;
+  }
+  else if (m_mode == REDUCE) {
+    if (m_value > 0) { // positive
+      base = m_value - rangedivtwo;
+      m_range = (m_value < 1 - rangedivtwo ? m_range : 1 - m_value + rangedivtwo);
+    }
+    else { // negative
+      base = (m_value > -1 + rangedivtwo ? m_value - rangedivtwo : -1);
+      m_range = (m_value > -1 + rangedivtwo ? m_range : 1 + m_value + rangedivtwo);
+    }
   }
   m_previousBreakpoint = m_startBreakpoint;
   m_startBreakpoint = m_endBreakpoint;
