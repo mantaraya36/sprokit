@@ -71,7 +71,7 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
   }
   m_topology = new Topology(m_numOutChnls);
   for (int i = 0; i < (int) m_oscBanks.size(); i++) {
-      delete m_oscBanks[i];
+    delete m_oscBanks[i];
   }
   m_oscBanks.resize(m_numOutChnls);
   for (unsigned int i = 0; i < m_numOutChnls; i++) {
