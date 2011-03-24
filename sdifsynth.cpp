@@ -110,7 +110,7 @@ SdifSynth::~SdifSynth()
 {
   SdifFClose (m_sdifFile);
   SdifGenKill ();
-  for (unsigned int i = 0; i < m_numOscillators; i ++) {
+  for (unsigned int i = 0; i < m_numInChnls; i ++) {
     free(m_ampDelta[i]);
     free(m_freqDelta[i]);
     free(m_bwDelta[i]);
