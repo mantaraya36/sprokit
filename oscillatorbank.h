@@ -84,7 +84,7 @@ class OscillatorBank
     */
     double next(double *freqs, double *amps, double *bws);
 
-    int fillBuffer(int channel, double *buffer, int nsamps, BreakPoint *breakPoints);
+//    int fillBuffer(int channel, double *buffer, int nsamps, BreakPoint *breakPoints);
 
   private:
     /** @name Parameters

@@ -58,14 +58,11 @@ SOURCES = main.cpp \
     frequencybands.cpp \
     lpfilter.cpp \
     lorisanalysis.cpp \
-    Loris/Analyzer.C \
     Loris/LorisExceptions.C \
     Loris/AssociateBandwidth.C \
     Loris/Notifier.C \
     Loris/Breakpoint.C \
     Loris/BreakpointUtils.C \
-    Loris/Partial.C \
-    Loris/PartialBuilder.C \
     Loris/Envelope.C \
     Loris/LinearEnvelope.C \
     Loris/F0Estimate.C \
@@ -73,7 +70,6 @@ SOURCES = main.cpp \
     Loris/ReassignedSpectrum.C \
     Loris/KaiserWindow.C \
     Loris/SpectralPeakSelector.C \
-    Loris/phasefix.C \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
     rtsynth.cpp \
     audiofilesynth.cpp \
@@ -93,13 +89,11 @@ HEADERS = mainwindow.h \
     frequencybands.h \
     lpfilter.h \
     lorisanalysis.h \
-    Loris/Analyzer.h \
     Loris/LorisExceptions.h \
     Loris/AssociateBandwidth.h \
     Loris/Notifier.h \
     Loris/Breakpoint.h \
     Loris/BreakpointUtils.h \
-    Loris/Partial.h \
     Loris/PartialList.h \
     Loris/Envelope.h \
     Loris/LinearEnvelope.h \
@@ -110,9 +104,8 @@ HEADERS = mainwindow.h \
     Loris/KaiserWindow.h \
     Loris/SpectralPeaks.h \
     Loris/SpectralPeakSelector.h \
-    Loris/PartialBuilder.h \
     Loris/BreakpointEnvelope.h \
-    Loris/phasefix.h \ # trajectorygenerator.h \
+    \ # Loris/phasefix.h # trajectorygenerator.h \
     rtsynth.h \
     audiofilesynth.h \
     rtpartial.h \

@@ -2,13 +2,12 @@
 #ifndef RTPARTIAL_H
 #define RTPARTIAL_H
 
-#include "Loris/Partial.h"
 #include <vector>
 
 class RtBreakPoint
 {
 public:
-  RtBreakPoint() {m_offset = 0; m_frequency = -1.0;}
+  RtBreakPoint() {m_offset = 0; m_frequency = -1.0; m_amplitude = 0; m_phase = 0; m_bw = 0;}
   RtBreakPoint(double offset, unsigned long time,
                double frequency, double amplitude, double phase, double bw):
       m_offset(offset), m_time(time), m_frequency(frequency),
@@ -36,7 +35,7 @@ private:
   double m_bw;
 };
 
-class RtPartial : public Loris::Partial
+class RtPartial
 {
 public:
     RtPartial(int sampleRate = -1, int bpBufferSize = 6, int hopSize = 256);
@@ -46,10 +45,9 @@ public:
     void newBreakpoint(double timeOffset, unsigned long timeSamples,
                        double frequency, double amplitude, double phase, double bw);
     /// Get next value in breakpoint envelope
-    inline double next();
+    RtBreakPoint next();
     /// Mark partial as free and reset internal state
     void reset();
-    void fillBuffer(double *buf, int nsamps);
 
     /// Returns whether partial has a breakpoint at time samples or later.
     bool hasBreakpointAt(unsigned long samples);
@@ -60,15 +58,17 @@ public:
     /// Whether partial is the last partial
     bool isLast();
     /// Mark this partial as the last partial on a list. The previous should be the last active partial.
-    void setLast(bool last);
+    void setLast(bool last = true);
 
 private:
     int m_sampleRate;
     std::vector<RtBreakPoint> m_bp;
+    /// Holds the current interpolated values between current breakpoints
+    RtBreakPoint m_current;
     /// Index of last breakpoint written
     int m_bpLastIndex;
+    /// Index of current starting breakpoint. Interpolation is done towards the next index in the array
     int m_bpReadIndex;
-    int m_bpNextReadIndex;
     double m_ampHeight;
     double m_freqHeight;
     double m_phsHeight;
@@ -78,6 +78,8 @@ private:
     unsigned long m_lastIndexSamples;
     /// Counts ticks to jump to next breakpoint when hopsize is reached
     int m_counter;
+
+    void updateDeltas();
 };
 
 #endif // RTPARTIAL_H

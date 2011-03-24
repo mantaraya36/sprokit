@@ -4,10 +4,11 @@
 #include <cassert>
 #include <iostream>
 
+
+/// \todo Need to sort out fade in for start of partials.
 RtPartial::RtPartial(int sampleRate, int bpBufferSize, int hopSize)
 {
   configure(sampleRate, bpBufferSize, hopSize);
-  reset();
 }
 
 void RtPartial::configure(int sampleRate, int bpBufferSize, int hopSize)
@@ -16,14 +17,15 @@ void RtPartial::configure(int sampleRate, int bpBufferSize, int hopSize)
   m_bp.resize(bpBufferSize);
   m_sampleRate = sampleRate;
   m_hopSize = hopSize;
+  reset();
 }
 
 void RtPartial::newBreakpoint(double timeOffset, unsigned long timeSamples,
                               double frequency, double amplitude, double phase, double bw)
 {
-  if (m_bpLastIndex + 1 == m_bpReadIndex) {
-    std::cerr << "RtPartial::newBreakpoint Error: write breakpoint before finishing read!" << std::endl;
-  }
+//  if ( (m_bpLastIndex + 2) % m_bp.size() == m_bpReadIndex) {
+//    std::cerr << "RtPartial::newBreakpoint buffer overflow at " << timeSamples << std::endl;
+//  }
   m_bpLastIndex++;
   if (m_bpLastIndex == m_bp.size()) {
     m_bpLastIndex = 0;
@@ -33,10 +35,9 @@ void RtPartial::newBreakpoint(double timeOffset, unsigned long timeSamples,
   m_lastIndexSamples = timeSamples;
 }
 
-double RtPartial::next()
+RtBreakPoint RtPartial::next()
 {
-  double value;
-  double width = m_hopSize; // Eventually use the time offsets when issues with breakpoint precedence conflicts are sorted
+//  assert((m_bpReadIndex + 1) % m_bp.size() != m_bpLastIndex);
   // Must first check if there are enough breakpoints accumulated
   m_counter++;
   if (m_counter == m_hopSize) {
@@ -45,41 +46,31 @@ double RtPartial::next()
     if (m_bpReadIndex == m_bp.size()) {
       m_bpReadIndex = 0;
     }
-    m_bpNextReadIndex++;
-    if (m_bpNextReadIndex == m_bp.size()) {
-      m_bpNextReadIndex = 0;
-    }
-   m_ampHeight = m_bp[m_bpNextReadIndex].amplitude()
-                       - m_bp[m_bpReadIndex].amplitude();
-   m_freqHeight = m_bp[m_bpNextReadIndex].frequency()
-                       - m_bp[m_bpReadIndex].frequency();
-   m_phsHeight = m_bp[m_bpNextReadIndex].phase()
-                       - m_bp[m_bpReadIndex].phase();
-   m_bwHeight = m_bp[m_bpNextReadIndex].bw()
-                       - m_bp[m_bpReadIndex].bw();
+    updateDeltas();
+    m_current.setBreakpoint(0,0, m_bp[m_bpReadIndex].frequency(), m_bp[m_bpReadIndex].amplitude(),
+                     m_bp[m_bpReadIndex].phase(), m_bp[m_bpReadIndex].bw());
   }
-  return value;
+  else {
+    m_current.setBreakpoint(0,0,
+                     m_current.frequency() + m_freqHeight,
+                     m_current.amplitude() + m_ampHeight,
+                     m_current.phase() + m_phsHeight,
+                     m_current.bw() + m_bwHeight);
+  }
+  return m_current;
 }
 
 void RtPartial::reset()
 {
   m_lastIndexSamples = 0;
-  m_bpLastIndex = m_bp.size() - 1;
-  m_bpReadIndex = 0;
-  m_bpNextReadIndex = m_bpReadIndex + 1;
+  m_bpLastIndex = 0;
+  m_bpReadIndex = 2;
   m_counter = 0;
-}
-
-void RtPartial::fillBuffer(double *buf, int nsamps)
-{
-  while (nsamps-- > 0) {
-    *buf++ = next();
-  }
 }
 
 bool RtPartial::hasBreakpointAt(unsigned long samples)
 {
-  return samples < m_lastIndexSamples;
+  return samples <= m_lastIndexSamples && m_lastIndexSamples != 0;
 }
 
 double RtPartial::lastFrequency()
@@ -112,4 +103,26 @@ void RtPartial::setLast(bool last)
     m_bp[m_bpLastIndex].setBreakpoint(0.0, m_bp[m_bpLastIndex].time(),
                                       0.0, 0.0, 0.0, 0.0);
   }
+}
+
+void RtPartial::updateDeltas()
+{
+  assert(m_bpReadIndex < m_bp.size());
+  double width = m_hopSize;
+  int nextReadIndex = m_bpReadIndex + 1;
+  if (nextReadIndex == m_bp.size()) {
+    nextReadIndex = 0;
+  }
+  m_ampHeight = (m_bp[nextReadIndex].amplitude()
+                 - m_bp[m_bpReadIndex].amplitude())
+                /width;
+  m_freqHeight = (m_bp[nextReadIndex].frequency()
+                  - m_bp[m_bpReadIndex].frequency())
+                 /width;
+  m_phsHeight = (m_bp[nextReadIndex].phase()
+                 - m_bp[m_bpReadIndex].phase())
+                /width;
+  m_bwHeight = (m_bp[nextReadIndex].bw()
+                - m_bp[m_bpReadIndex].bw())
+               /width;
 }
