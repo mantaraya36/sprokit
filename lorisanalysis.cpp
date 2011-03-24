@@ -14,6 +14,8 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
+#define SP_DIAGNOSTICS
+
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
 #define IS_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) == 0)
 #define IS_ALMOST_DENORMAL(f) (fabs(f) < 3.e-34)
@@ -26,10 +28,10 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double wind
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
   m_freqFloor = resolutionHz;
-  m_ampFloor = -80.0;
+  m_ampFloor = -70.0;
   m_driftFactor = 0.1;
   m_windowWidth = windowWidthHz;
-  m_sideLobeLevel = -m_ampFloor;
+  m_sideLobeLevel = -m_ampFloor + 20.0; // To discard very low peaks
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
   m_cropTime = m_hopsize/ m_srate ;
 
@@ -73,7 +75,6 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double wind
   while (partialIterator != m_partials.end()) {
     (*partialIterator++).configure(m_srate, m_winsize/m_hopsize, m_hopsize);
   }
-//  m_freqResolutionEnv.reset( new Loris::LinearEnvelope(  ) );
 #endif
 }
 
@@ -115,10 +116,9 @@ void LorisAnalysis::reset()
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 {
   assert(nsamps < m_winsize * 2);
-//  std::cerr << "LorisAnalysis::processBuffer (double buffer)" << std::endl;
   double *buf;
   int totalsamps;
-//  double *ringbuf = m_inputBuffer + m_inBufferWrite;
+  //  double *ringbuf = m_inputBuffer + m_inBufferWrite;
   for (int i = 0; i < nsamps; i++) {
     m_inputBuffer[m_inBufferWrite] = *inbuf++;
     m_inBufferWrite++;
@@ -131,6 +131,9 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     totalsamps += m_winsize * 2;
   }
   while (totalsamps >= m_winsize) {
+#ifdef SP_DIAGNOSTICS
+    std::cerr << "--- Analyse Block. Processed samples = " << m_processedSamples <<  std::endl;
+#endif
     const double currentFrameSamples = m_processedSamples + m_winsize/2;
     buf = m_winBuffer;
 #ifdef SP_INTERNAL_ANALYSIS
@@ -140,7 +143,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       *buf++ = (*buft++)  * (*winfn++);
     }
     for (unsigned int i = 0; i < m_winsize - m_tailSize; i++) { /* copy new buffer while transforming to double */
-//      std::cerr << "LorisAnalysis::processBuffer "  << nsamps <<"--"<< m_tailSize << "...---" << *buf <<  std::endl;
+      //      std::cerr << "LorisAnalysis::processBuffer "  << nsamps <<"--"<< m_tailSize << "...---" << *buf <<  std::endl;
       *buf++ = (*bufin++  * *winfn++);
     }
     /* fftwf_  could be used to avoid the conversion to doubles, but this seems fast enough anyway and you get double precision */
@@ -155,15 +158,25 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     }
     m_spectrum->transform(m_winBuffer, m_winBuffer + m_winsize/2, m_winBuffer + m_winsize);
     Loris::Peaks peaks = m_selector->selectPeaks(*m_spectrum, m_freqFloor);
+#ifdef SP_DEEP_DIAGNOSTICS
+    std::cerr << "Peaks detected: " << std::endl;
     Loris::Peaks::iterator it = peaks.begin();
-//    while (it != peaks.end()) {
-//      std::cerr << "Peak " << (*it).frequency() << " Hz - " << (*it).amplitude() << std::endl;
-//      it++;
-//    }
+    while (it != peaks.end()) {
+      std::cerr << "Peak " << (*it).frequency() << " Hz - " << (*it).amplitude() << std::endl;
+      it++;
+    }
+#endif
     Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples/m_srate );
     peaks.erase(rejected, peaks.end());
+#ifdef SP_DEEP_DIAGNOSTICS
+    std::cerr << "Peaks left after rejection testing: " << std::endl;
+    it = peaks.begin();
+    while (it != peaks.end()) {
+      std::cerr << "Peak " << (*it).frequency() << " Hz - " << (*it).amplitude() << std::endl;
+      it++;
+    }
+#endif
     m_builder->buildPartials(peaks, m_partials, currentFrameSamples ); // Time is middle of window
-    // Assign noise band
 #endif
     totalsamps -= m_hopsize;
     m_inBufferRead += m_hopsize;
@@ -191,30 +204,25 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       std::cerr << "LorisAnalysis::processBuffer SP_MAX_BREAKPOINTS exceeded" << std::endl;
     }
 #else
-//    std::list<RtPartial>::iterator it;
-//    int j = 0;
-//    it =m_partials.begin();
-//    while ( it != m_partials.end()) {
-//      if ((*it).frequency() !=)
-//      printf("Partial %i-", j);
-//      int k = 0;
-//      Loris::Breakpoint b = (*it).first();
-//      std::map< double, Loris::Breakpoint > map = (*it)._breakpoints;
-//      std::map< double, Loris::Breakpoint >::iterator it2 = map.begin();
-//      while (it2 != map.end() ) {
-//        printf("BKP %i:\n\tTime: %f\n\tAmp %f\n\tFreq %f\n\tPhase %f\n\tBw %f\n", k ,
-//               it2->first, it2->second.amplitude(), it2->second.frequency(), it2->second.phase(), it2->second.bandwidth());
-//        k++;
-//        it2++;
-//      }
-//      it++;
-//      j++;
-//    }
+
+#ifdef SP_DIAGNOSTICS
+    std::cerr << "Current Partials: ------------------------" <<  std::endl;
+    std::list<RtPartial>::iterator it;
+    it = m_partials.begin();
+    int k = 0;
+    while ( it != m_partials.end() && !((*it).isLast() ) ) {
+      if ((*it).isActive()) {
+        RtBreakPoint b = (*it).getLastBreakPoint();
+        std::cerr << "Partial " << k << ": Amp=" << b.amplitude()
+            << " Freq=" << b.frequency() << " Phs=" << b.phase() << std::endl;
+      }
+      k++;
+      it++;
+    }
+#endif
+
 #endif
   }
-#ifdef SP_INTERNAL_ANALYSIS
-#else
-#endif
 }
 
 #ifdef SP_INTERNAL_ANALYSIS

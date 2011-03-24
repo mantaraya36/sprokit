@@ -51,6 +51,8 @@ public:
 
     /// Returns whether partial has a breakpoint at time samples or later.
     bool hasBreakpointAt(unsigned long samples);
+    /// Returns most recent breakpoint written. Should be used for debugging and testing only
+    RtBreakPoint getLastBreakPoint();
     /// Frequency value for last written breakpoint
     double lastFrequency();
     /// Whether partial has any breakpoints which are not 0 frequency, and partial is not last one

@@ -123,7 +123,7 @@ int SdifSynth::fillPathsFrame(int channel)
   if (!m_sdifFile) {
     return -1;
   }
-  int ret = 1;
+  int ret = 0;
   int oscCounter = 0;
   int trackCounter = 0;
   double *amp = m_amps;
@@ -138,7 +138,7 @@ int SdifSynth::fillPathsFrame(int channel)
     // Apparently it's valid for Loris to produce frames with the same time (Since they can have different offsets
     oldSdifFrame[channel] = newSdifFrame[channel];
     oldSdifFrameTimeSamples[channel] = newSdifFrameTimeSamples[channel];
-    readNewSdifFrame(channel);
+    ret = readNewSdifFrame(channel);
     if (m_offsetIndex == -1) { // No offset, so calculate deltas right away
       double deltaSamples = newSdifFrameTimeSamples[channel]
                              - oldSdifFrameTimeSamples[channel];

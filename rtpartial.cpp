@@ -73,6 +73,11 @@ bool RtPartial::hasBreakpointAt(unsigned long samples)
   return samples <= m_lastIndexSamples && m_lastIndexSamples != 0;
 }
 
+RtBreakPoint RtPartial::getLastBreakPoint()
+{
+  return m_bp[m_bpLastIndex];
+}
+
 double RtPartial::lastFrequency()
 {
   return m_bp[m_bpLastIndex].frequency();
