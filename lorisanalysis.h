@@ -107,11 +107,15 @@ private:
     /// Time derivative Window function for Loris Kaiser class
     std::vector<double> windowDerivative;
     Loris::ReassignedSpectrum *m_spectrum;
-    /// Buffer to hold past spectrums
+    /// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
     std::vector<Loris::FourierTransform> m_ftBuffer;
-    std::vector<Loris::FourierTransform> m_reassingnedBuffer;
+    /// Buffer to hold past reassigned transforms. Used as a circular buffer, using m_specIndex as next write index
+    std::vector<Loris::FourierTransform> m_reassignedBuffer;
+    /// Size of the buffers holding past transforms
     int m_specBufferSize;
+    /// Index for next write to transform buffers m_ftBuffer and m_reassingnedBuffer
     int m_specIndex;
+
     Loris::SpectralPeakSelector *m_selector;
     RtPartialBuilder *m_builder;
     std::list<RtPartial> m_partials;

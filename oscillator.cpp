@@ -48,6 +48,7 @@ int Oscillator::fillBuffer(double *output, int size,
 }
 
 /// \todo Some frequencies are appearing above Nyquist... Why???
+/// \todo implement actual control for amount of phase modulation. Here only 0.01
 double Oscillator::next(double frequency, double phaseOffset, double amplitude)
 {
   assert(frequency > 0 && m_currentPhase >= 0);
@@ -66,14 +67,23 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
   }
   offset = phaseOffset * OSCILLATOR_TABLE_SIZE / (2.0 * M_PI);
   ibase = (int) (m_currentPhase + offset);
-  inext = ibase + 1; // There should always be a guard point for the last value.
   frac = m_currentPhase + offset - ibase;
+  while (ibase >= OSCILLATOR_TABLE_SIZE) {
+    ibase -= OSCILLATOR_TABLE_SIZE;
+  }
+  while (ibase < 0) {
+    ibase += OSCILLATOR_TABLE_SIZE;
+  }
+  inext = ibase + 1; // There should always be a guard point for the last value.
   delta = m_table[inext] - m_table[ibase];
   out = amplitude * (m_table[ibase] + (frac * delta));
 #endif
   m_currentPhase += m_phaseSkip;
-  if (m_currentPhase > OSCILLATOR_TABLE_SIZE) {  // No need to use while because the frequency is garanteed not to exceed Nyquist
+  while (m_currentPhase > OSCILLATOR_TABLE_SIZE) {
     m_currentPhase -= OSCILLATOR_TABLE_SIZE;
+  }
+  while (m_currentPhase < 0) {
+    m_currentPhase += OSCILLATOR_TABLE_SIZE;
   }
   return out;
 }

@@ -50,10 +50,10 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
     return 0.0;
   }
   double out = 0.0;
-  double amod;
+  double amod = 1.0;
   double *freq = freqs;
   double *amp = amps;
-  double *bw = bws;
+//  double *bw = bws;
   double *phmod = m_pmframe;
   double *ampmod = m_amframe;
   double *bwmod = m_bwframe;
@@ -65,13 +65,11 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
     else if (*freq > 0) {
 //      amod = sqrt( 1.0 - (*bw) ) + ( (*ampmod) * sqrt( 2.0 * (*bw ) ) );  // sqrt is very expensive!
 //      amod = 1 + *ampmod + (*bw);
-      amod = 1;
-      *phmod = 0.0;
       out += m_bank[i].next(*freq, (*phmod), (*amp)*amod);
     }
     ++freq;
     ++amp;
-    ++bw;
+//    ++bw;
     ++phmod;
     ++ampmod;
   }

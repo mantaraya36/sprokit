@@ -14,8 +14,8 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
-//#define SP_DIAGNOSTICS
-//#define SP_DEEP_DIAGNOSTICS
+#define SP_DIAGNOSTICS
+#define SP_DEEP_DIAGNOSTICS
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
 #define IS_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) == 0)
@@ -79,7 +79,7 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double wind
   m_specBufferSize = 6;
   m_specIndex = 0;
   m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
-  m_reassingnedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
+  m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 
   m_spectrum = new Loris::ReassignedSpectrum(window, windowDerivative);
   m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTime);
@@ -170,7 +170,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     m_spectrum->transform(m_winBuffer, m_winBuffer + m_winsize/2, m_winBuffer + m_winsize);
     // Store analysis in buffer
     m_ftBuffer[m_specIndex] = m_spectrum->getMagnitudeTransform();
-    m_reassingnedBuffer[m_specIndex++] = m_spectrum->getCorrectionTransform();
+    m_reassignedBuffer[m_specIndex++] = m_spectrum->getCorrectionTransform();
     if (m_specIndex == m_specBufferSize) {
       m_specIndex = 0;
     }

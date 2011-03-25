@@ -59,7 +59,7 @@ int Modulators::fillModulationFrame(int channel, double *pmframe, double *amfram
 {
   double *pm = pmframe;
   double *am = amframe;
-  double *bw = bwframe;
+//  double *bw = bwframe;
   double *freq = frequencies;
   if (m_counter >= m_bufferSize) {
     m_counter = m_counter % m_bufferSize;
@@ -74,11 +74,11 @@ int Modulators::fillModulationFrame(int channel, double *pmframe, double *amfram
       mod = getModulation(channel, *freq);
       *pm = mod.pm;
       *am = mod.am;
-      *bw = mod.bw;
+//      *bw = mod.bw;
     }
     pm++;
     am++;
-    bw++;
+//    bw++;
     freq++;
   }
   m_counter += skip;
@@ -89,14 +89,14 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 {
   Ratios r = m_frequencyBands.getRatios(frequency);
   assert(r.lowerIndex < m_numBands);
-  MODSAMPLE mod;
-  mod.pm = m_PhaseModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
-  mod.pm += m_PhaseModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
-  mod.am = m_AmpModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
-  mod.am += m_AmpModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
-  mod.bw = m_BwModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
-  mod.bw += m_BwModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
-  return mod;
+  MODSAMPLE modul;
+  modul.pm = m_PhaseModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
+  modul.pm += m_PhaseModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
+  modul.am = m_AmpModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
+  modul.am += m_AmpModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
+//  mod.bw = m_BwModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
+//  mod.bw += m_BwModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
+  return modul;
 }
 
 /**
@@ -109,13 +109,18 @@ int Modulators::fillBuffer(int channel, double *frequencies)
     for (int band = 0; band < m_numBands; band++) {
       double *pm = m_PhaseModulationBlocks[chan][band];
       double *am = m_AmpModulationBlocks[chan][band];
-      double *bw = m_BwModulationBlocks[chan][band];
+//      double *bw = m_BwModulationBlocks[chan][band];
       for (int i = 0; i < m_bufferSize; i++) {
         *pm++ = m_pmsplines[chan][band].next();
         *am++ = m_amsplines[chan][band].next();
-        *bw++ = m_bwfilters[chan][band]->next(m_noiseStreams[chan][band].next());
+//        *bw++ = m_bwfilters[chan][band]->next(m_noiseStreams[chan][band].next());
       }
     }
   }
   return 0;
+}
+
+double Modulators::calculateMod(int channel, double frequency)
+{
+  return 0.1;
 }

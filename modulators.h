@@ -53,12 +53,21 @@ public:
     MODSAMPLE getModulation(int channel, double frequency);
     /** \brief Fill the modulation buffers for a particular channel, according to the frequency vector containing the partial frequencies
       \param channel channel to calculate block for
-      \param frequency Input frequency
+      \param frequencies Input frequencies
       \retval returns 0 on success
     */
     int fillBuffer(int channel, double *frequencies);
 
+    /** \brief Determine the amount of modulation (0-1) for a particular speaker and frequency combination
+      \param channel channel to calculate modulation for
+      \param frequency Input frequency
+      \retval the modulation value
+    */
+    double calculateMod(int channel, double frequency);
+
+    /// Number of output channels
     int m_numChannels;
+    /// Number of noise bands
     int m_numBands;
     int m_bufferSize;
     /// Counter to keep track when a new buffer should be processed

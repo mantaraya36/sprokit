@@ -62,7 +62,8 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
                            1170,1370,1600,1850,2150,2500,2900,3400,4000,
                            4800,5800,7000,8500,10500,13500};
   bands.assign(bandFrequencies,bandFrequencies+25);   // assigning from array.
-  m_modulators = new Modulators(m_numOutChnls, m_numControlBands, bufferSize);
+  m_modulators = new Modulators(m_numOutChnls, m_numControlBands,
+                                bufferSize);
   m_modulators->setBands(bands);
   m_modulators->setMode(BAND_LINEAR);
 

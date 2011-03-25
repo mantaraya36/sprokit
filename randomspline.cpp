@@ -9,7 +9,7 @@ RandomSpline::RandomSpline(int seed)
   m_value = 0.0;
   m_limit = 1.0;
   m_range = 0.3;
-  m_mode = REDUCE;
+  m_mode = CLAMP;
   setNumPoints(64);
   if (seed < 0) {
     seed = time(NULL);
@@ -38,8 +38,9 @@ double RandomSpline::next()
 
 void RandomSpline::newBreakpoint()
 {
-  double base;
+  double base, temprange;
   double rangedivtwo = m_range * 0.5;
+  temprange = m_range;
   if (m_mode == CLAMP) {
     if (m_value > 0) { // positive
       base = (m_value < m_limit - rangedivtwo ? m_value - rangedivtwo : m_limit - rangedivtwo);
@@ -54,17 +55,17 @@ void RandomSpline::newBreakpoint()
     base = centre - rangedivtwo;
   }
   else if (m_mode == REDUCE) {
-    if (m_value > 0) { // positive
+    if (m_value >= 0) { // positive
       base = m_value - rangedivtwo;
-      m_range = (m_value < m_limit - rangedivtwo ? m_range : m_limit - m_value + rangedivtwo);
+      temprange = (m_value < m_limit - rangedivtwo ? m_range : m_limit - m_value + rangedivtwo);
     }
     else { // negative
       base = (m_value > -m_limit + rangedivtwo ? m_value - rangedivtwo : -m_limit);
-      m_range = (m_value > -m_limit + rangedivtwo ? m_range : m_limit + m_value + rangedivtwo);
+      temprange = (m_value > -m_limit + rangedivtwo ? m_range : m_limit + m_value + rangedivtwo);
     }
   }
   m_previousBreakpoint = m_startBreakpoint;  // Old history
   m_startBreakpoint = m_endBreakpoint;
   m_endBreakpoint = m_nextBreakpoint;
-  m_nextBreakpoint = base + ( (*m_mt)() * m_range); // Upcoming value
+  m_nextBreakpoint = base + ( (*m_mt)() * temprange); // Upcoming value
 }
