@@ -35,6 +35,11 @@ void RtPartial::newBreakpoint(double timeOffset, unsigned long timeSamples,
   m_lastIndexSamples = timeSamples;
 }
 
+void RtPartial::closePartial(unsigned long timeSamples)
+{
+  newBreakpoint(0,timeSamples,0,0,0,0);
+}
+
 RtBreakPoint RtPartial::next()
 {
 //  assert((m_bpReadIndex + 1) % m_bp.size() != m_bpLastIndex);
@@ -47,8 +52,23 @@ RtBreakPoint RtPartial::next()
       m_bpReadIndex = 0;
     }
     updateDeltas();
-    m_current.setBreakpoint(0,0, m_bp[m_bpReadIndex].frequency(), m_bp[m_bpReadIndex].amplitude(),
-                     m_bp[m_bpReadIndex].phase(), m_bp[m_bpReadIndex].bw());
+    if (m_bp[m_bpReadIndex].frequency() == 0) { // Partial is starting
+      // Or... partial has not died, so bear in mind for hysteresis
+      int nextReadIndex = m_bpReadIndex + 1;
+      if (nextReadIndex == m_bp.size()) {
+        nextReadIndex = 0;
+      }
+      m_current.setBreakpoint(0,0, m_bp[nextReadIndex].frequency(),
+                              m_bp[m_bpReadIndex].amplitude(),
+                              m_bp[m_bpReadIndex].phase(),
+                              m_bp[m_bpReadIndex].bw());
+    }
+    else {
+      m_current.setBreakpoint(0,0, m_bp[m_bpReadIndex].frequency(),
+                              m_bp[m_bpReadIndex].amplitude(),
+                              m_bp[m_bpReadIndex].phase(),
+                              m_bp[m_bpReadIndex].bw());
+    }
   }
   else {
     m_current.setBreakpoint(0,0,

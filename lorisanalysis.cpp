@@ -14,14 +14,23 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
-#define SP_DIAGNOSTICS
+//#define SP_DIAGNOSTICS
+//#define SP_DEEP_DIAGNOSTICS
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
 #define IS_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) == 0)
 #define IS_ALMOST_DENORMAL(f) (fabs(f) < 3.e-34)
 //#define IS_ALMOST_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) < 0x08000000)
 
+// From Loris:
+static unsigned long nextPO2( unsigned long N )
+{
+  return (unsigned long)ceil( log( double(N) ) / log( 2. ) );
+}
+
+
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
+/// \todo Use spectrum buffer to calculate stochastic part.
 LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double windowWidthHz , unsigned int maxPartials)
 {
   m_srate = sampleRate;
@@ -29,11 +38,11 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double wind
   m_processedSamples = 0;
   m_freqFloor = resolutionHz;
   m_ampFloor = -70.0;
-  m_driftFactor = 0.1;
+  m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
-  m_sideLobeLevel = -m_ampFloor + 20.0; // To discard very low peaks
+  m_sideLobeLevel = -m_ampFloor + 25.0; // To discard very low peaks. This value is tuned by trial and error
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
-  m_cropTime = m_hopsize/ m_srate ;
+  m_cropTime = m_hopsize/ m_srate;
 
 #ifdef SP_INTERNAL_ANALYSIS
   m_breakPoints = (BreakPoint *) calloc(SP_MAX_BREAKPOINTS, sizeof(BreakPoint));
@@ -55,7 +64,7 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double wind
   double winshape = Loris::KaiserWindow::computeShape(m_sideLobeLevel );
   m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, winshape );
   if (! (m_winsize % 2 == 0)) {
-      ++m_winsize;
+    ++m_winsize;
   }
   m_winBuffer = (double *) calloc (m_winsize, sizeof(double));
   m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
@@ -65,8 +74,13 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double wind
   windowDerivative.resize(m_winsize);
   Loris::KaiserWindow::buildWindow( window, winshape );
   Loris::KaiserWindow::buildTimeDerivativeWindow( windowDerivative, winshape );
-
   std::cerr << "Kaiser window " << m_winsize << " shape: " << winshape << " Hopsize: " << m_hopsize <<std::endl;
+
+  m_specBufferSize = 6;
+  m_specIndex = 0;
+  m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
+  m_reassingnedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
+
   m_spectrum = new Loris::ReassignedSpectrum(window, windowDerivative);
   m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTime);
   m_builder = new RtPartialBuilder(m_driftFactor);
@@ -131,9 +145,6 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     totalsamps += m_winsize * 2;
   }
   while (totalsamps >= m_winsize) {
-#ifdef SP_DIAGNOSTICS
-    std::cerr << "--- Analyse Block. Processed samples = " << m_processedSamples <<  std::endl;
-#endif
     const double currentFrameSamples = m_processedSamples + m_winsize/2;
     buf = m_winBuffer;
 #ifdef SP_INTERNAL_ANALYSIS
@@ -157,23 +168,35 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       *buf++ = m_inputBuffer[winindex];
     }
     m_spectrum->transform(m_winBuffer, m_winBuffer + m_winsize/2, m_winBuffer + m_winsize);
+    // Store analysis in buffer
+    m_ftBuffer[m_specIndex] = m_spectrum->getMagnitudeTransform();
+    m_reassingnedBuffer[m_specIndex++] = m_spectrum->getCorrectionTransform();
+    if (m_specIndex == m_specBufferSize) {
+      m_specIndex = 0;
+    }
     Loris::Peaks peaks = m_selector->selectPeaks(*m_spectrum, m_freqFloor);
+#ifdef SP_DIAGNOSTICS
+    std::cerr << "--- Analyse Block. Processed samples = " << m_processedSamples <<  std::endl;
+#endif
 #ifdef SP_DEEP_DIAGNOSTICS
+    int c = 0;
+    Loris::Peaks::iterator itp = peaks.begin();
     std::cerr << "Peaks detected: " << std::endl;
-    Loris::Peaks::iterator it = peaks.begin();
-    while (it != peaks.end()) {
-      std::cerr << "Peak " << (*it).frequency() << " Hz - " << (*it).amplitude() << std::endl;
-      it++;
+    while (itp != peaks.end()) {
+      std::cerr << "Peak " << c << ":" << (*itp).frequency() << " Hz - " << (*itp).amplitude() << std::endl;
+      itp++; c++;
     }
 #endif
     Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples/m_srate );
     peaks.erase(rejected, peaks.end());
 #ifdef SP_DEEP_DIAGNOSTICS
     std::cerr << "Peaks left after rejection testing: " << std::endl;
-    it = peaks.begin();
-    while (it != peaks.end()) {
-      std::cerr << "Peak " << (*it).frequency() << " Hz - " << (*it).amplitude() << std::endl;
-      it++;
+    itp = peaks.begin();
+    c = 0;
+    while (itp != peaks.end()) {
+      std::cerr << "Peak filtered " << c << ":" << (*itp).frequency() << " Hz - "
+          << (*itp).amplitude() /*<< " phase:" << (*itp).phase()*/ << std::endl;
+      itp++; c++;
     }
 #endif
     m_builder->buildPartials(peaks, m_partials, currentFrameSamples ); // Time is middle of window
@@ -207,8 +230,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 
 #ifdef SP_DIAGNOSTICS
     std::cerr << "Current Partials: ------------------------" <<  std::endl;
-    std::list<RtPartial>::iterator it;
-    it = m_partials.begin();
+    std::list<RtPartial>::iterator it = m_partials.begin();
     int k = 0;
     while ( it != m_partials.end() && !((*it).isLast() ) ) {
       if ((*it).isActive()) {
@@ -374,14 +396,15 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
   //	in order of louder magnitude:
   std::sort( peaks.begin(), peaks.end(), Loris::SpectralPeak::sort_greater_amplitude );
 
-  //  negative times are not real, but still might represent
-  //  a noisy part of the spectrum...
-  Loris::Peaks::iterator bogusTimes =
-      std::remove_if( peaks.begin(), peaks.end(), negative_time( frameTime ) );
+//  //  negative times are not real, but still might represent
+//  //  a noisy part of the spectrum...
+//  // AC: Negative times can be real! Tested with a single sine wave...
+//  Loris::Peaks::iterator bogusTimes =
+//      std::remove_if( peaks.begin(), peaks.end(), negative_time( frameTime ) );
 
-  //	...get rid of them anyway
-  peaks.erase( bogusTimes, peaks.end() );
-  bogusTimes = peaks.end();
+//  //	...get rid of them anyway
+//  peaks.erase( bogusTimes, peaks.end() );
+//  bogusTimes = peaks.end();
 
   Loris::Peaks::iterator it = peaks.begin();
   Loris::Peaks::iterator beginRejected = it;
@@ -395,11 +418,10 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 
     //	keep this peak if it is loud enough and not
     //	 too near in frequency to a louder one:
-    double lower = pk.frequency() - 30;
-    double upper = pk.frequency() + 30;
-//    double lower = pk.frequency() * (1 - m_driftFactor);
-//    double upper = pk.frequency() *( 1 + m_driftFactor);
-    if ( pk.amplitude() > threshold &&
+    double lower = pk.frequency() * (1 - m_driftFactor);
+    double upper = pk.frequency() *( 1 + m_driftFactor);
+    // AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
+    if ( pk.amplitude() > threshold && pk.frequency() < m_srate*0.5 &&
          beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
     {
       //	this peak is a keeper, fade its

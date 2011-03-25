@@ -217,6 +217,16 @@ ReassignedSpectrum::window( void ) const
     return mWindow; 
 }
 
+const FourierTransform & ReassignedSpectrum::getMagnitudeTransform()
+{
+  return mMagnitudeTransform;
+}
+
+const FourierTransform & ReassignedSpectrum::getCorrectionTransform()
+{
+  return mCorrectionTransform;
+}
+
 // ---------------------------------------------------------------------------
 //	circEvenPartAt - helper
 // ---------------------------------------------------------------------------

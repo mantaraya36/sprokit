@@ -44,6 +44,8 @@ public:
     /// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
     void newBreakpoint(double timeOffset, unsigned long timeSamples,
                        double frequency, double amplitude, double phase, double bw);
+    /// Partial has ended at previous break point. This function also scans for partials that are too short and prunes them
+    void closePartial(unsigned long timeSamples);
     /// Get next value in breakpoint envelope
     RtBreakPoint next();
     /// Mark partial as free and reset internal state

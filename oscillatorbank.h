@@ -117,6 +117,8 @@ class OscillatorBank
     /// pointer to the Modulator object shared with all the other oscillator banks
     Modulators *m_modulators;
     Speaker *m_speaker;
+    /// An array to be passed to oscillators for oscillation waveform. contains guard point for interpolation
+    double *m_table;
 
     /// Preallocated array to hold one frame of Phase modulation (for all oscilators in bank)
     double *m_pmframe;

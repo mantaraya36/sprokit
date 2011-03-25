@@ -27,6 +27,13 @@ OscillatorBank::OscillatorBank(int numOscillators, Modulators *modulators,
   m_pmframe = (double *) calloc(numOscillators, sizeof(double));
   m_amframe = (double *) calloc(numOscillators, sizeof(double));
   m_bwframe = (double *) calloc(numOscillators, sizeof(double));
+  m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
+  for (int i = 0; i < OSCILLATOR_TABLE_SIZE + 1; i++) {
+    m_table[i] = sin(2.0 * M_PI * i / (double) OSCILLATOR_TABLE_SIZE);
+  }
+  for (int i = 0; i < m_bank.size(); i++) {
+    m_bank[i].setTable(m_table);
+  }
 }
 
 OscillatorBank::~OscillatorBank()
@@ -34,6 +41,7 @@ OscillatorBank::~OscillatorBank()
   free(m_pmframe);
   free(m_amframe);
   free(m_bwframe);
+  free(m_table);
 }
 
 double OscillatorBank::next(double *freqs, double *amps, double *bws)
@@ -49,7 +57,7 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
   double *phmod = m_pmframe;
   double *ampmod = m_amframe;
   double *bwmod = m_bwframe;
-//  m_modulators->fillModulationFrame(m_speaker->index, phmod, ampmod, bwmod, freqs);
+  m_modulators->fillModulationFrame(m_speaker->index, phmod, ampmod, bwmod, freqs);
   for (unsigned int i = 0; i < m_bank.size() ; i++) {
     if (*freq == -1) {
       break;
@@ -58,6 +66,7 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
 //      amod = sqrt( 1.0 - (*bw) ) + ( (*ampmod) * sqrt( 2.0 * (*bw ) ) );  // sqrt is very expensive!
 //      amod = 1 + *ampmod + (*bw);
       amod = 1;
+      *phmod = 0.0;
       out += m_bank[i].next(*freq, (*phmod), (*amp)*amod);
     }
     ++freq;

@@ -22,10 +22,14 @@ class Oscillator
     /** \brief Constructor
     * \param sampleRate Audio sampling rate
     * \param initialFreq Oscillator initial frequency
-    * \param initialAmp Oscillator initial amplitude
     */
     Oscillator(double sampleRate = 44100, double initialFreq = 0);
     ~Oscillator();
+
+    /** \brief Sets the table. This must be called before running the oscillator
+      \param table An array containing a table of size OSCILLATOR_TABLE_SIZE + 1
+      */
+    void setTable(double *table);
 
     /** \brief Forces the oscillator to a certain phase value
       \param phase Phase value in radians. Must be between 0 -> 2pi
@@ -62,8 +66,8 @@ class Oscillator
     /// Stores frequency from previous sample to reduce calculation
     double m_lastFrequency;
 
-    /// Size of oscillator table
-    int m_tableSize;
+    /// Array containing the oscillation table, must be allocated to contain OSCILLATOR_TABLE_SIZE + 1 points
+    double *m_table;
 };
 
 #endif // OSCILLATOR_H

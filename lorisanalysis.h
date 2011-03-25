@@ -38,10 +38,12 @@ public:
 
     void reset();
 
+    /// Return a reference to the partials
     std::list<RtPartial> & partials() {return m_partials;}
 
     int windowSize() {return m_winsize;}
 
+    /// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
     void processBuffer(double *inbuf, unsigned int nsamps);
 
 #ifdef SP_INTERNAL_ANALYSIS
@@ -105,10 +107,14 @@ private:
     /// Time derivative Window function for Loris Kaiser class
     std::vector<double> windowDerivative;
     Loris::ReassignedSpectrum *m_spectrum;
+    /// Buffer to hold past spectrums
+    std::vector<Loris::FourierTransform> m_ftBuffer;
+    std::vector<Loris::FourierTransform> m_reassingnedBuffer;
+    int m_specBufferSize;
+    int m_specIndex;
     Loris::SpectralPeakSelector *m_selector;
     RtPartialBuilder *m_builder;
     std::list<RtPartial> m_partials;
-//    std::auto_ptr< Loris::Envelope > m_freqResolutionEnv;
 
     Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime);
 

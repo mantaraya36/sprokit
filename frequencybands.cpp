@@ -13,9 +13,10 @@ FrequencyBands::FrequencyBands()
 {
 }
 
+/// \todo Some frequencies are coming here above Nyquist.Why???!!
 Ratios FrequencyBands::getRatios(double frequency)
 {
-  assert(frequency > 0 && frequency < 22050);
+//  assert(frequency > 0 && frequency < 22050);
   Ratios r;
   for (int i = 1; i < (int) m_bands.size(); i++) {
     if (frequency < m_bands[i]) {

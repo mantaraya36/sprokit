@@ -25,6 +25,7 @@ void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, std::list<RtPartial> 
 }
 
 /// \todo Set time offset and phase if necessary
+/// \todo Match partials to best match, not to first match
 void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks,
                                  std::list<RtPartial> &partials, unsigned long frameTime)
 {
@@ -32,6 +33,7 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
   // We don't want to sort partials, as the order of the partials is the same order as the oscillators for resynthesis
   //std::sort( peaks.begin(), peaks.end(), SpectralPeak::sort_increasing_freq );
   double f2 = peak->frequency();
+  assert(f2 < 22050);
   while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
     if ((*partialIterator).isLast()) { // Last active partial
       partialIterator = partials.end(); // To mark partial as not matched
@@ -91,7 +93,7 @@ void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long
       break;
     }
     if ( !((*partialIterator).hasBreakpointAt(frameTime)) ) { // Partial has not had a breakpoint for this analysis window
-      (*partialIterator).newBreakpoint(0, frameTime, 0.0,0.0, 0.0, 0.0); // So add a breakpoint with 0 as values (inactive)
+      (*partialIterator).closePartial(frameTime);
     }
     partialIterator++;
   }

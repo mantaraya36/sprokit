@@ -104,6 +104,8 @@ public:
 	
 
 //	--- reassigned transform access ---
+        const FourierTransform & getMagnitudeTransform();
+        const FourierTransform & getCorrectionTransform();
         
 	//! Compute and return the convergence indicator, computed from the 
 	//!	mixed partial derivative of spectral phase, optionally used in 
