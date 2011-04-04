@@ -14,8 +14,8 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
-#define SP_DIAGNOSTICS
-#define SP_DEEP_DIAGNOSTICS
+//#define SP_DIAGNOSTICS
+//#define SP_DEEP_DIAGNOSTICS
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
 #define IS_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) == 0)
@@ -433,9 +433,14 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
       }
 
       //	keep retained peaks at the front of the collection:
-      if ( it != beginRejected )
+      if ( it != beginRejected && pk.frequency() > 20)
       {
         std::swap( *it, *beginRejected );
+      }
+      else {
+#ifdef SP_DIAGNOSTICS
+    std::cerr << "LorisAnalysis::thinPeaks peak discarded freq " << pk.frequency << std::endl;
+#endif
       }
       ++beginRejected;
     }

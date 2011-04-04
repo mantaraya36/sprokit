@@ -44,7 +44,7 @@ Modulators::Modulators(int numChannels,int numBands,int bufferSize)
 
 Modulators::~Modulators()
 {
-  for (int i = 0; i < m_numChannels; i++) {
+  for (int i = 0; i < m_numChannels + 1; i++) {
     for (int j = 0; j < m_numBands; j++) {
      free(m_AmpModulationBlocks[i][j]);
      free(m_PhaseModulationBlocks[i][j]);
@@ -111,8 +111,11 @@ int Modulators::fillBuffer(int channel, double *frequencies)
       double *am = m_AmpModulationBlocks[chan][band];
 //      double *bw = m_BwModulationBlocks[chan][band];
       for (int i = 0; i < m_bufferSize; i++) {
-        *pm++ = m_pmsplines[chan][band].next();
-        *am++ = m_amsplines[chan][band].next();
+//        *pm++ = m_pmsplines[chan][band].next();  // This pointer arithmetic's not working!
+//        *am++ = m_amsplines[chan][band].next();
+        pm[i] = m_pmsplines[chan][band].next();
+        am[i] = m_amsplines[chan][band].next();
+//        std::cerr << "Modulators::fillBuffer " << this << " ch " << chan << " band " << band << " pm " << i << "-" << pm[i] << std::endl;
 //        *bw++ = m_bwfilters[chan][band]->next(m_noiseStreams[chan][band].next());
       }
     }

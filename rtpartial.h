@@ -7,27 +7,28 @@
 class RtBreakPoint
 {
 public:
-  RtBreakPoint() {m_offset = 0; m_frequency = -1.0; m_amplitude = 0; m_phase = 0; m_bw = 0;}
-  RtBreakPoint(double offset, unsigned long time,
-               double frequency, double amplitude, double phase, double bw):
-      m_offset(offset), m_time(time), m_frequency(frequency),
-      m_amplitude(amplitude), m_phase(phase), m_bw(bw) {;}
+  RtBreakPoint() {m_offset = 0; m_time = 0;
+    m_frequency = -1.0; m_amplitude = 0; m_phase = 0; m_bw = 0;}
+  RtBreakPoint(unsigned long  offset, unsigned long time,
+               double frequency, double amplitude, double phase, double bw)
+  {setBreakpoint(offset, time, frequency, amplitude, phase, bw);}
 
-  /// Offset in samples for break point
-  double offset() {return m_offset;}
+  unsigned long offset() {return m_offset;}
   unsigned long time() {return m_time;}
   double frequency() {return m_frequency;}
   double amplitude() {return m_amplitude;}
   double phase() {return m_phase;}
   double bw() {return m_bw;}
 
-  void setBreakpoint(double offset, double time,
+  void setBreakpoint(unsigned long offset, unsigned long time,
                      double frequency, double amplitude, double phase, double bw) {
     m_offset = offset; m_time = time;
     m_frequency = frequency; m_amplitude = amplitude; m_phase = phase; m_bw = bw; }
 
 private:
-  double m_offset;
+  /// Offset in samples for break point
+  unsigned long m_offset;
+  /// time in samples for break point frame (without time reassignment offset)
   unsigned long m_time;
   double m_frequency;
   double m_amplitude;
@@ -42,7 +43,7 @@ public:
 
     void configure(int sampleRate, int bpBufferSize, int hopSize);
     /// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
-    void newBreakpoint(double timeOffset, unsigned long timeSamples,
+    void newBreakpoint(double timeOffsetSamples, unsigned long timeSamples,
                        double frequency, double amplitude, double phase, double bw);
     /// Partial has ended at previous break point. This function also scans for partials that are too short and prunes them
     void closePartial(unsigned long timeSamples);

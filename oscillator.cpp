@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cassert>
 #include <cstdlib>
+#include <iostream>
 
 #include "oscillator.h"
 
@@ -48,7 +49,6 @@ int Oscillator::fillBuffer(double *output, int size,
 }
 
 /// \todo Some frequencies are appearing above Nyquist... Why???
-/// \todo implement actual control for amount of phase modulation. Here only 0.01
 double Oscillator::next(double frequency, double phaseOffset, double amplitude)
 {
   assert(frequency > 0 && m_currentPhase >= 0);
@@ -66,6 +66,7 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
     m_lastFrequency = frequency;
   }
   offset = phaseOffset * OSCILLATOR_TABLE_SIZE / (2.0 * M_PI);
+//  std::cerr << "Oscillator::next " << frequency << "--" << offset << std::endl;
   ibase = (int) (m_currentPhase + offset);
   frac = m_currentPhase + offset - ibase;
   while (ibase >= OSCILLATOR_TABLE_SIZE) {

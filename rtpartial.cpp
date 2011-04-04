@@ -20,7 +20,7 @@ void RtPartial::configure(int sampleRate, int bpBufferSize, int hopSize)
   reset();
 }
 
-void RtPartial::newBreakpoint(double timeOffset, unsigned long timeSamples,
+void RtPartial::newBreakpoint(double timeOffsetSamples, unsigned long timeSamples,
                               double frequency, double amplitude, double phase, double bw)
 {
 //  if ( (m_bpLastIndex + 2) % m_bp.size() == m_bpReadIndex) {
@@ -30,7 +30,7 @@ void RtPartial::newBreakpoint(double timeOffset, unsigned long timeSamples,
   if (m_bpLastIndex == m_bp.size()) {
     m_bpLastIndex = 0;
   }
-  m_bp[m_bpLastIndex].setBreakpoint(timeOffset, timeSamples,
+  m_bp[m_bpLastIndex].setBreakpoint(timeOffsetSamples, timeSamples,
                                    frequency, amplitude, phase, bw);
   m_lastIndexSamples = timeSamples;
 }
@@ -45,6 +45,7 @@ RtBreakPoint RtPartial::next()
 //  assert((m_bpReadIndex + 1) % m_bp.size() != m_bpLastIndex);
   // Must first check if there are enough breakpoints accumulated
   m_counter++;
+  int oldIndex = m_bpReadIndex;
   if (m_counter == m_hopSize) {
     m_counter = 0;
     m_bpReadIndex++;
@@ -52,7 +53,8 @@ RtBreakPoint RtPartial::next()
       m_bpReadIndex = 0;
     }
     updateDeltas();
-    if (m_bp[m_bpReadIndex].frequency() == 0) { // Partial is starting
+    if (m_bp[oldIndex].frequency() == 0.0
+        && m_bp[m_bpReadIndex].frequency() != 0.0) { // Partial is starting
       // Or... partial has not died, so bear in mind for hysteresis
       int nextReadIndex = m_bpReadIndex + 1;
       if (nextReadIndex == m_bp.size()) {

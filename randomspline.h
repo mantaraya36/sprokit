@@ -34,10 +34,13 @@ class RandomSpline
     */
     void setNumPoints(int numPoints) {m_numPoints = numPoints;}
 
-    /** \brief Set randomness range
-      \param Size of the range within which a new random value must lie
+    /** \brief Set maximum jump
     */
-    void setRange(double range) {m_range = range;}
+    void setMaxJump(double jump) {m_maxJump = jump;}
+
+    /** \brief Set minimum jump
+    */
+    void setMinJump(double jump) {m_minJump = jump;}
 
 
     /** \brief Set the constraints for spline randomness
@@ -57,7 +60,7 @@ class RandomSpline
     double next();
 
   private:
-    /// Produce a new breakpoint moving previous ones in breakpoint history
+    /// Produce a new breakpoint for variable m_nextBreakpoint moving previous ones in breakpoint history
     void newBreakpoint();
 
     /// Current interpolated value
@@ -72,8 +75,10 @@ class RandomSpline
     double m_nextBreakpoint;
     /// Limit value (bipolar)
     double m_limit;
-    /// Random jump range
-    double m_range;
+    /// Maximum jump
+    double m_maxJump;
+    /// Minimum jump
+    double m_minJump;
     /// Constraint mode
     ConstraintMode m_mode;
     /// Number of points between new breakpoint

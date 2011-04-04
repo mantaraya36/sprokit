@@ -127,4 +127,7 @@
 /build/rtpartial.o
 /SpatialProcessor
 tests/loristest.dSYM/Contents/Info.plist
-tests/loristest.dSYM/Contents/Resources/DWARF/loristest
+tests/loristest.dSYM/Contents/Resources/DWARF/loristest/callgrind.out.11479
+/callgrind.out.11479
+/tests/randomsplinetest.c
+/tests/test.txt

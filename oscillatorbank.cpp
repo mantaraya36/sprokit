@@ -44,6 +44,7 @@ OscillatorBank::~OscillatorBank()
   free(m_table);
 }
 
+/// \todo implement actual control for amount of phase modulation. Here only 0.01
 double OscillatorBank::next(double *freqs, double *amps, double *bws)
 {
   if (!m_speaker->active) {
@@ -58,6 +59,7 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
   double *ampmod = m_amframe;
   double *bwmod = m_bwframe;
   m_modulators->fillModulationFrame(m_speaker->index, phmod, ampmod, bwmod, freqs);
+//  std::cerr << "OscillatorBank::next "<< std::endl;
   for (unsigned int i = 0; i < m_bank.size() ; i++) {
     if (*freq == -1) {
       break;

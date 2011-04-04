@@ -8,11 +8,13 @@ RandomSpline::RandomSpline(int seed)
   m_counter = 0;
   m_value = 0.0;
   m_limit = 1.0;
-  m_range = 0.3;
-  m_mode = CLAMP;
+  m_maxJump = 0.3;
+  m_minJump = 0.1;
+  m_mode = REDUCE;
+//  assert(m_limit > m_range);
   setNumPoints(64);
   if (seed < 0) {
-    seed = time(NULL);
+    seed = time(NULL) + (int) this; // otherwise all splines tend to seed equally as they are created at the same time!
   }
   // variate_generator template is a handy wrapper class that combines
   // an engine and a distribution into a single function object
@@ -20,6 +22,9 @@ RandomSpline::RandomSpline(int seed)
   // the class generates values from a half-open interval
   m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
          ( std::tr1::mt19937(seed), std::tr1::uniform_real<>() );
+  newBreakpoint(); // Pre-fill breakpoint history
+  newBreakpoint(); // Pre-fill breakpoint history
+  newBreakpoint(); // Pre-fill breakpoint history
   newBreakpoint(); // Pre-fill breakpoint history
 }
 
@@ -31,7 +36,7 @@ double RandomSpline::next()
     m_counter = 0;
   }
   m_value = m_startBreakpoint + ( (m_endBreakpoint - m_startBreakpoint)
-                 * (m_counter / m_numPoints) );
+                 * (m_counter / (double) m_numPoints) );
   m_counter++;
   return m_value;
 }
@@ -39,33 +44,35 @@ double RandomSpline::next()
 void RandomSpline::newBreakpoint()
 {
   double base, temprange;
-  double rangedivtwo = m_range * 0.5;
-  temprange = m_range;
+  double newValue = m_nextBreakpoint;
+  temprange = m_maxJump * 2;
   if (m_mode == CLAMP) {
-    if (m_value > 0) { // positive
-      base = (m_value < m_limit - rangedivtwo ? m_value - rangedivtwo : m_limit - rangedivtwo);
+    if (m_nextBreakpoint > 0) { // positive
+      base = (m_nextBreakpoint < m_limit - m_maxJump ? m_nextBreakpoint - m_maxJump : m_limit - temprange);
     }
     else { // negative
-      base = (m_value > -m_limit + rangedivtwo ? m_value - rangedivtwo : -m_limit + rangedivtwo);
+      base = (m_nextBreakpoint > -m_limit + m_maxJump ? m_nextBreakpoint - m_maxJump : -m_limit);
     }
   }
   else if (m_mode == SLIDE) {
-    double rangedivtwo = m_range * 0.5;
-    double centre = m_value * (m_limit - rangedivtwo);
-    base = centre - rangedivtwo;
+//    double centre = m_nextBreakpoint * (m_limit - m_maxJump);
+//    base = centre - m_maxJump;
   }
   else if (m_mode == REDUCE) {
-    if (m_value >= 0) { // positive
-      base = m_value - rangedivtwo;
-      temprange = (m_value < m_limit - rangedivtwo ? m_range : m_limit - m_value + rangedivtwo);
+    if (m_nextBreakpoint >= 0) { // positive
+      base = m_nextBreakpoint - m_maxJump;
+      temprange = (m_nextBreakpoint < m_limit - m_maxJump ? temprange : m_limit - m_nextBreakpoint + m_maxJump);
     }
     else { // negative
-      base = (m_value > -m_limit + rangedivtwo ? m_value - rangedivtwo : -m_limit);
-      temprange = (m_value > -m_limit + rangedivtwo ? m_range : m_limit + m_value + rangedivtwo);
+      base = (m_nextBreakpoint > -m_limit + m_maxJump ? m_nextBreakpoint - m_maxJump : -m_limit);
+      temprange = (m_nextBreakpoint > -m_limit + m_maxJump ? temprange : m_limit + m_nextBreakpoint + m_maxJump);
     }
   }
   m_previousBreakpoint = m_startBreakpoint;  // Old history
   m_startBreakpoint = m_endBreakpoint;
   m_endBreakpoint = m_nextBreakpoint;
-  m_nextBreakpoint = base + ( (*m_mt)() * temprange); // Upcoming value
+  while (fabs(newValue - m_nextBreakpoint) < m_minJump) {
+    newValue = base + ( (*m_mt)() * temprange); // Upcoming value
+  }
+  m_nextBreakpoint = newValue;
 }
