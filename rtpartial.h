@@ -7,14 +7,14 @@
 class RtBreakPoint
 {
 public:
-  RtBreakPoint() {m_offset = 0; m_time = 0;
-    m_frequency = -1.0; m_amplitude = 0; m_phase = 0; m_bw = 0;}
-  RtBreakPoint(unsigned long  offset, unsigned long time,
-               double frequency, double amplitude, double phase, double bw)
+  RtBreakPoint(unsigned long  offset = 0, unsigned long time = - 999999,
+               double frequency = -1.0, double amplitude = 0.0,
+               double phase = 0.0, double bw = 0.0)
   {setBreakpoint(offset, time, frequency, amplitude, phase, bw);}
 
-  unsigned long offset() {return m_offset;}
-  unsigned long time() {return m_time;}
+  long offset() {return m_offsetSamples;}
+  long time() {return m_timeSamples;}
+  long totalTime() {return m_timeSamples + m_offsetSamples;}
   double frequency() {return m_frequency;}
   double amplitude() {return m_amplitude;}
   double phase() {return m_phase;}
@@ -22,37 +22,41 @@ public:
 
   void setBreakpoint(unsigned long offset, unsigned long time,
                      double frequency, double amplitude, double phase, double bw) {
-    m_offset = offset; m_time = time;
+    m_offsetSamples = offset; m_timeSamples = time;
     m_frequency = frequency; m_amplitude = amplitude; m_phase = phase; m_bw = bw; }
 
 private:
   /// Offset in samples for break point
-  unsigned long m_offset;
+  long m_offsetSamples;
   /// time in samples for break point frame (without time reassignment offset)
-  unsigned long m_time;
+  long m_timeSamples;
   double m_frequency;
   double m_amplitude;
   double m_phase;
   double m_bw;
 };
 
+/// \todo take time offset in samples instead of seconds. This needs deeper modification of Loris
 class RtPartial
 {
 public:
-    RtPartial(int sampleRate = -1, int bpBufferSize = 6, int hopSize = 256);
+    RtPartial(int sampleRate = -1, int bpBufferSize = 16, int hopSize = 256);
 
     void configure(int sampleRate, int bpBufferSize, int hopSize);
     /// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
-    void newBreakpoint(double timeOffsetSamples, unsigned long timeSamples,
+    /// timeOffset is in seconds while timeSamples is in samples (to avoid deeper changes in Loris for now
+    void newBreakpoint(double timeOffset, long timeSamples,
                        double frequency, double amplitude, double phase, double bw);
+    void startTrack(double timeOffset, long timeSamples,
+                    double frequency, double amplitude, double phase, double bw);
     /// Partial has ended at previous break point. This function also scans for partials that are too short and prunes them
-    void closePartial(unsigned long timeSamples);
+    void closeTrack(long timeSamples);
     /// Get next value in breakpoint envelope
     RtBreakPoint next();
     /// Mark partial as free and reset internal state
     void reset();
 
-    /// Returns whether partial has a breakpoint at time samples or later.
+    /// Returns whether partial has a breakpoint at time samples, independently of offset from that time.
     bool hasBreakpointAt(unsigned long samples);
     /// Returns most recent breakpoint written. Should be used for debugging and testing only
     RtBreakPoint getLastBreakPoint();
@@ -78,11 +82,10 @@ private:
     double m_freqHeight;
     double m_phsHeight;
     double m_bwHeight;
-    int m_hopSize;
-    /// Time stamp in samples for last breakpoint written
-    unsigned long m_lastIndexSamples;
+
     /// Counts ticks to jump to next breakpoint when hopsize is reached
-    int m_counter;
+    long m_counter;
+    int m_hopSize;
 
     void updateDeltas();
 };

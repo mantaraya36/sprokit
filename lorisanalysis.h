@@ -32,8 +32,8 @@
 class LorisAnalysis
 {
 public:
-    LorisAnalysis(double sampleRate = 44100.0, double resolutionHz = 50,
-                  double windowWidthHz = 100, unsigned int maxPartials = 1024);
+    LorisAnalysis(double sampleRate = 44100.0, double minFrequency = 30,
+                  double windowWidthHz = 300, unsigned int maxPartials = 512);
     ~LorisAnalysis();
 
     void reset();

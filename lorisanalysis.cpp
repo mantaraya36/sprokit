@@ -31,12 +31,12 @@ static unsigned long nextPO2( unsigned long N )
 
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
 /// \todo Use spectrum buffer to calculate stochastic part.
-LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double windowWidthHz , unsigned int maxPartials)
+LorisAnalysis::LorisAnalysis(double sampleRate, double minFrequency, double windowWidthHz , unsigned int maxPartials)
 {
   m_srate = sampleRate;
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
-  m_freqFloor = resolutionHz;
+  m_freqFloor = minFrequency;
   m_ampFloor = -70.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
@@ -87,7 +87,8 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double resolutionHz, double wind
   m_partials.resize(m_maxPartials);
   std::list<RtPartial>::iterator partialIterator = m_partials.begin();
   while (partialIterator != m_partials.end()) {
-    (*partialIterator++).configure(m_srate, m_winsize/m_hopsize, m_hopsize);
+    (*partialIterator++).configure(m_srate, 16, m_hopsize);
+//    (*partialIterator++).configure(m_srate, m_winsize/m_hopsize, m_hopsize);
   }
 #endif
 }
@@ -145,7 +146,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     totalsamps += m_winsize * 2;
   }
   while (totalsamps >= m_winsize) {
-    const double currentFrameSamples = m_processedSamples + m_winsize/2;
+//    const double currentFrameSamples = m_processedSamples + m_winsize/2;
     buf = m_winBuffer;
 #ifdef SP_INTERNAL_ANALYSIS
     double *winfn;
@@ -199,7 +200,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       itp++; c++;
     }
 #endif
-    m_builder->buildPartials(peaks, m_partials, currentFrameSamples ); // Time is middle of window
+    m_builder->buildPartials(peaks, m_partials, m_processedSamples ); // Time is middle of window
 #endif
     totalsamps -= m_hopsize;
     m_inBufferRead += m_hopsize;
@@ -433,7 +434,7 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
       }
 
       //	keep retained peaks at the front of the collection:
-      if ( it != beginRejected && pk.frequency() > 20)
+      if ( it != beginRejected )
       {
         std::swap( *it, *beginRejected );
       }

@@ -33,6 +33,7 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
   // We don't want to sort partials, as the order of the partials is the same order as the oscillators for resynthesis
   //std::sort( peaks.begin(), peaks.end(), SpectralPeak::sort_increasing_freq );
   double f2 = peak->frequency();
+  bool isNewTrack = false;
   assert(f2 < 22050);
   while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
     if ((*partialIterator).isLast()) { // Last active partial
@@ -50,6 +51,7 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
     partialIterator++;
   }
   if (partialIterator == partials.end()) {  // Peak was not matched, must find a free partial
+    isNewTrack = true;
     partialIterator = partials.begin();
     while (partialIterator != partials.end()) { // Find free partial
       if ((*partialIterator).isLast() ) { // If partial is the last one or inactive, it means it is available
@@ -66,10 +68,15 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
       partialIterator++;
     }
   }
-  if (partialIterator != partials.end()) { // If partial is the last one on the list, the finishBuild function ensures the last partial is marked, as this overwrites the mark
-    double timeOffset = 0.0;
-    (*partialIterator).newBreakpoint(timeOffset, frameTime, peak->frequency(),
-                                      peak->amplitude(), 0.0, peak->bandwidth());
+  if (partialIterator != partials.end()) { // If partial was the last active one on the list, the finishBuild function ensures the last partial is marked, as the marker (-1) will be overwritten here
+    if (isNewTrack) {
+      (*partialIterator).startTrack(peak->time(),frameTime, peak->frequency(),
+                                    peak->amplitude(), 0.0, peak->bandwidth());
+    }
+    else {
+      (*partialIterator).newBreakpoint(peak->time(),frameTime, peak->frequency(),
+                                       peak->amplitude(), 0.0, peak->bandwidth());
+    }
   }
   else  {  // No free partials
     std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
@@ -93,7 +100,7 @@ void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long
       break;
     }
     if ( !((*partialIterator).hasBreakpointAt(frameTime)) ) { // Partial has not had a breakpoint for this analysis window
-      (*partialIterator).closePartial(frameTime);
+      (*partialIterator).closeTrack(frameTime);
     }
     partialIterator++;
   }
