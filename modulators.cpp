@@ -54,7 +54,7 @@ Modulators::~Modulators()
   }
 }
 
-int Modulators::fillModulationFrame(int channel, double *pmframe, double *amframe, double *bwframe,
+int Modulators::fillModulationFrame(int channel, double *pmframe, double *amframe,
                                     double *frequencies, int skip)
 {
   double *pm = pmframe;

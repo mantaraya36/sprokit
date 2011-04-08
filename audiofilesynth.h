@@ -17,17 +17,17 @@ public:
                    int numControlBands = 24);
     ~AudioFileSynth();
 
+
+protected:
+    virtual int fillPathsFrame(int channel);
+
+private:
     /** \brief Set properties of input and output files
     */
     void setFileProperties(double sampleRate,
                            int numInChnls, int numOutChnls,
                            std::string inputName, std::string outputName,
                            int outBitDepth, int numOscillators, int bufferSize);
-
-protected:
-    virtual int fillPathsFrame(int channel);
-
-private:
     /// Input file name
     std::string m_inputName;
     /// Pre allocated buffer to hold interleaved data from the audio file reading

@@ -3,7 +3,7 @@
 #include "rtpartial.h"
 #include <cassert>
 #include <iostream>
-#include <cmath>
+#include <math.h>
 
 
 /// \todo Need to sort out fade in for start of partials.
@@ -22,7 +22,8 @@ void RtPartial::configure(int sampleRate, int bpBufferSize, int hopSize)
 }
 
 void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
-                              double frequency, double amplitude, double phase, double bw)
+                              double frequency, double amplitude,
+                              double phase, double bw)
 {
 //  if ( (m_bpLastIndex + 2) % m_bp.size() == m_bpReadIndex) {
 //    std::cerr << "RtPartial::newBreakpoint buffer overflow at " << timeSamples << std::endl;
@@ -67,24 +68,29 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
 
 /// \todo Partial attack time is currently half the hopsize. Is this a good choice?
 void RtPartial::startTrack(double timeOffset, long timeSamples,
-                           double frequency, double amplitude, double phase, double bw)
+                           double frequency, double amplitude,
+                           double phase, double bw)
 {
-  newBreakpoint(m_hopSize*0.5/(double)m_sampleRate, timeSamples-m_hopSize,
+  newBreakpoint(timeOffset-m_hopSize*0.5/(double)m_sampleRate, timeSamples,
                 frequency, 0.0, phase, bw);
   newBreakpoint(timeOffset, timeSamples,
                 frequency, amplitude, phase, bw);
 }
 
-void RtPartial::closeTrack(long timeSamples)
+/// \todo Scan for breakpoints that are too short and prune them
+void RtPartial::closeTrack()
 {
-  newBreakpoint(0,timeSamples,m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
+  double lastFreq = m_bp[m_bpLastIndex].frequency();
+  if (lastFreq != 0) {
+    newBreakpoint((m_bp[m_bpLastIndex].offset()+m_hopSize*0.5)/(double)m_sampleRate,
+                  m_bp[m_bpLastIndex].time(),m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
+  }
 }
 
 /// \todo phase is currently not being counted here, as it starts at 0 always
 RtBreakPoint RtPartial::next(long timeSamples)
 {
 //  assert((m_bpReadIndex + 1) % m_bp.size() != m_bpLastIndex);
-
   assert(m_bp[m_bpReadIndex].totalTime() <
          m_bp[(m_bpReadIndex + 1) % m_bp.size()].totalTime() ||
          m_bp[m_bpReadIndex].totalTime() < 0 ||
@@ -94,7 +100,8 @@ RtBreakPoint RtPartial::next(long timeSamples)
   if (nextReadIndex == m_bp.size()) {
     nextReadIndex = 0;
   }
-  while (timeSamples >= m_bp[nextReadIndex].totalTime() && nextReadIndex != m_bpLastIndex) {
+  while (timeSamples >= m_bp[nextReadIndex].totalTime()
+    && nextReadIndex != m_bpLastIndex) {
     m_bpReadIndex++;
     if (m_bpReadIndex == m_bp.size()) {
       m_bpReadIndex = 0;
@@ -137,9 +144,9 @@ void RtPartial::reset()
   m_bp.resize(bpBufferSize);  // To reset all breakpoint data
 }
 
-bool RtPartial::hasBreakpointAt(unsigned long samples)
+bool RtPartial::lastBreakpointAt(long samples)
 {
-  return samples <= m_bp[m_bpLastIndex].time() && m_bp[m_bpLastIndex].frequency() != -1.0;
+  return samples == m_bp[m_bpLastIndex].time() && m_bp[m_bpLastIndex].frequency() != -1.0;
 }
 
 RtBreakPoint RtPartial::getLastBreakPoint()

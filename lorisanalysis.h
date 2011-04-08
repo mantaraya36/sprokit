@@ -23,7 +23,7 @@ class LorisAnalysis
 {
 public:
     LorisAnalysis(double sampleRate = 44100.0, double minFrequency = 30,
-                  double windowWidthHz = 100, unsigned int maxPartials = 512);
+                  double windowWidthHz = 180, unsigned int maxPartials = 512);
     ~LorisAnalysis();
 
     void reset();
@@ -60,6 +60,8 @@ private:
     int m_inBufferRead;
     /// Total number of samples processed
     long m_processedSamples;
+    /// It appears that sidelobes tend to have high bw from the time-frequency reassignment, so check for high bw in this range above m_ampFloor to discard harmonics
+    double m_sideLobeHysteresis;
 
     // Loris-specific parameters
     /// Maximum drift factor in frequency when associating peaks

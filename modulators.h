@@ -34,13 +34,12 @@ public:
       \param channel index of channel to calculate modulation for
       \param pmframe array where the phase modulation will be stored
       \param amframe array where the amp modulation will be stored
-      \param bwframe array where the bw modulation will be stored
       \param frequencies array containing the frequencies for the current frame, to calculate the modulation amount from the modulator streams
       \param skip Number of samples to skip
       \retval a negative number on error, a 0 if all is well
     */
     int fillModulationFrame(int channel, double *pmframe, double *amframe,
-                            double *bwframe, double *frequencies, int skip = 1);
+                            double *frequencies, int skip = 1);
     void setBands(std::vector<double> &bands) {m_frequencyBands.setBands(bands);}
     void setMode(BandMode mode) {m_frequencyBands.setMode(mode);}
 

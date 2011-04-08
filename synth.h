@@ -50,6 +50,14 @@ class Synth
       */
     int fillOutputBufferInterleaved(double *outBufs);
 
+    /** \brief Set Am modulation amount percentage for all channels (global depth)
+      */
+    void setAmModulationDepth(double amDepth);
+
+    /** \brief Set Pm modulation amount percentage for all channels (global depth)
+      */
+    void setPmModulationDepth(double pmDepth);
+
 protected:
   /** \brief Get the frequency, amplitude and bandwidth vectors for a single sample frame.
     This pure virtual method is reimplemented in child classes and will fill the internal buffers
@@ -81,9 +89,14 @@ protected:
     std::vector<OscillatorBank *> m_oscBanks;
 
 private:
-    Modulators *m_modulators;
+    /// Depth of phase modulation
+    double m_pmDepth;
+    /// Depth of amplitude modulation
+    double m_amDepth;
     /// Number of control bands in the frequency spectrum (presumable Barks scale or similar)
     int m_numControlBands;
+
+    Modulators *m_modulators;
     Topology *m_topology;
 };
 

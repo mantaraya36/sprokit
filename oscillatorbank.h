@@ -44,12 +44,10 @@ class OscillatorBank
     void setParameters(double &globalAmCC,
                        double &neighborAmCC,
                        double &globalPmCC,
-                       double &neighborPmCC) {
-      m_globalAmCc = globalAmCC;
-      m_neighborAmCc = neighborAmCC;
-      m_globalPmCc = globalPmCC;
-      m_neighborPmCc = neighborPmCC;
-    }
+                       double &neighborPmCC);
+
+    void setAmModulationDepth(double amDepth);
+    void setPmModulationDepth(double pmDepth);
 
     /** \brief Set the amount of Phase Modulation for each frequency band for a particular channel
       \param channel Channel to set PM amount for
@@ -82,7 +80,8 @@ class OscillatorBank
     * \param bws vector containing the oscillator bank bandwidths
     * \return output sample
     */
-    double next(double *freqs, double *amps, double *bws);
+    double next(double *freqs, double *amps, double *bws,
+                double pmDepth, double amDepth);
 
 //    int fillBuffer(int channel, double *buffer, int nsamps, BreakPoint *breakPoints);
 
@@ -95,12 +94,10 @@ class OscillatorBank
     double m_globalAmCc;
     /// Global Cross-correlation control for frequency modulation. Controls CC between all speakers.
     double m_globalPmCc;
-    double m_globalNoiseCc;
     /// Neighbor Cross-correlation control for amplitude modulation. Controls CC between neighbors.
     double m_neighborAmCc;
     /// Neighbor Cross-correlation control for frequency modulation. Controls CC between neighbors.
     double m_neighborPmCc;
-    double m_neighborNoiseCc;
     /// Vectors containing the amount of phase modulation per frequency band for each oscillator/speaker
     std::vector<std::vector<double> > m_pmAmount;
     /// Vectors containing the amount of amplitude modulation per frequency band for each oscillator/speaker
@@ -124,8 +121,6 @@ class OscillatorBank
     double *m_pmframe;
     /// Preallocated array to hold one frame of Phase modulation (for all oscilators in bank)
     double *m_amframe;
-    /// Preallocated array to hold one frame of Bw modulation (for all oscilators in bank)
-    double *m_bwframe;
     //@}
 
 };

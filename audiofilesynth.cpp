@@ -24,8 +24,8 @@ AudioFileSynth::AudioFileSynth(double sampleRate,
   setFileProperties(sampleRate, numInChnls, numOutChnls,
                                    inputName, outputName,
                                    outBitDepth, numOscillators, bufferSize);
-  m_loris = new LorisAnalysis();
-  m_extraLatency = m_loris->windowSize();
+  m_loris = new LorisAnalysis(sampleRate);
+  m_extraLatency = m_loris->windowSize() * 2; // Probably should be winsize + hopsize
 }
 
 AudioFileSynth::~AudioFileSynth()

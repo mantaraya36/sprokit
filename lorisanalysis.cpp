@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <iomanip>
 #include <algorithm>
 #include <list>
 
@@ -37,10 +38,11 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double minFrequency, double wind
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
   m_freqFloor = minFrequency;
-  m_ampFloor = -60.0;
+  m_ampFloor = -90.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
-  m_sideLobeLevel = -m_ampFloor + 25.0; // To discard very low peaks. This value is tuned by trial and error
+  m_sideLobeLevel = -m_ampFloor +20;
+  m_sideLobeHysteresis = 30.0;
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
   m_cropTime = m_hopsize/ m_srate;
 
@@ -230,14 +232,14 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 #else
 
 #ifdef SP_DIAGNOSTICS
-    std::cerr << "Current Partials: ------------------------" <<  std::endl;
     std::list<RtPartial>::iterator it = m_partials.begin();
     int k = 0;
     while ( it != m_partials.end() && !((*it).isLast() ) ) {
       if ((*it).isActive()) {
         RtBreakPoint b = (*it).getLastBreakPoint();
-        std::cerr << "Partial " << k << ": Amp=" << b.amplitude()
-            << " Freq=" << b.frequency() << " Phs=" << b.phase()  << " Time=" << b.totalTime()<< std::endl;
+        std::cerr << std::setprecision(10) << k << " " << b.totalTime() << " " << b.amplitude()
+            << " " << b.frequency() << " " << b.phase()
+            << " " << b.bw() << std::endl;
       }
       k++;
       it++;
@@ -422,8 +424,12 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
     double lower = pk.frequency() * (1 - m_driftFactor);
     double upper = pk.frequency() *( 1 + m_driftFactor);
     // AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
-    if ( pk.amplitude() > threshold && pk.frequency() < m_srate*0.5 &&
-         beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
+    if ( ( pk.frequency() < m_srate*0.5
+         && beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
+      && (pk.amplitude() > threshold + m_sideLobeHysteresis
+          || (pk.amplitude() > threshold && (pk.bandwidth() < 0.85 && pk.bandwidth() != 0.0) )
+          )
+      )
     {
       //	this peak is a keeper, fade its
       //	amplitude if it is too quiet:

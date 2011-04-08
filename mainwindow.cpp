@@ -6,9 +6,12 @@
 #include "mainwindow.h"
 #include "sdifsynth.h"
 #include "audiofilesynth.h"
-#include "rtsynth.h"
 #include "testfilesynth.h"
 #include "ui_mainwindow.h"
+
+#ifdef SP_USE_JACK
+#include "rtsynth.h"
+#endif
 
 
 MainWindow::MainWindow(QWidget *parent) :
@@ -25,7 +28,11 @@ MainWindow::MainWindow(QWidget *parent) :
   connect(ui->runRtButton, SIGNAL(toggled(bool)),
           this, SLOT(runRt(bool)));
   readSettings();
+#ifdef SP_USEJACK
   m_rtsynth = 0;
+#else
+  ui->runRtButton->hide();
+#endif
 }
 
 MainWindow::~MainWindow()
@@ -43,10 +50,12 @@ void MainWindow::process()
   int bufferSize = 128;
   QString inputName = ui->inputLineEdit->text();
   QString outputName = ui->outputLineEdit->text();
+  double modAmount = ui->modAmountSpinBox->value();
   if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
     SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
+    synth.setPmModulationDepth(ui->modAmountSpinBox->value()/100.0);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }
@@ -54,6 +63,7 @@ void MainWindow::process()
     AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
+    synth.setPmModulationDepth(ui->modAmountSpinBox->value()/100.0);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }
@@ -92,7 +102,7 @@ void MainWindow::browseInput()
   QString fileName = QFileDialog::getOpenFileName
                      (this,
                       tr("Select Input File"), ui->inputLineEdit->text(),
-                      tr("SDIF Files (*.sdif *.SDIF);;Wav files (*.wav)"));
+                      tr("Known files (*.sdif *.SDIF *.wav *.aif *.aiff);;SDIF Files (*.sdif *.SDIF);;Wav files (*.wav);;Aif files (*.aif)"));
   if (!fileName.isEmpty()) {
     ui->inputLineEdit->setText(fileName);
   }
@@ -111,6 +121,7 @@ void MainWindow::browseOutput()
 void MainWindow::runRt(bool run)
 {
 //  qDebug() << "MainWindow::runRt " << run;
+#ifdef SP_USEJACK
   if (run) {
     if (m_rtsynth == 0) {
       ui->runRtButton->setText("Stop Realtime");
@@ -125,4 +136,5 @@ void MainWindow::runRt(bool run)
       m_rtsynth = 0;
     }
   }
+#endif
 }

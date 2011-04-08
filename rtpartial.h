@@ -7,7 +7,7 @@
 class RtBreakPoint
 {
 public:
-  RtBreakPoint(unsigned long  offset = 0, unsigned long time = - 999999,
+  RtBreakPoint(long  offset = 0, long time = - 999999,
                double frequency = -1.0, double amplitude = 0.0,
                double phase = 0.0, double bw = 0.0)
   {setBreakpoint(offset, time, frequency, amplitude, phase, bw);}
@@ -20,7 +20,7 @@ public:
   double phase() {return m_phase;}
   double bw() {return m_bw;}
 
-  void setBreakpoint(unsigned long offset, unsigned long time,
+  void setBreakpoint(long offset, long time,
                      double frequency, double amplitude, double phase, double bw) {
     m_offsetSamples = offset; m_timeSamples = time;
     m_frequency = frequency; m_amplitude = amplitude; m_phase = phase; m_bw = bw; }
@@ -49,15 +49,15 @@ public:
                        double frequency, double amplitude, double phase, double bw);
     void startTrack(double timeOffset, long timeSamples,
                     double frequency, double amplitude, double phase, double bw);
-    /// Partial has ended at previous break point. This function also scans for partials that are too short and prunes them
-    void closeTrack(long timeSamples);
+    /// Partial has ended at last break point.
+    void closeTrack();
     /// Get next value in breakpoint envelope. Must be called every sample when partial is active, like a ticker.
     RtBreakPoint next(long timeSamples);
     /// Mark partial as free and reset internal state
     void reset();
 
-    /// Returns whether partial has a breakpoint at time samples, independently of offset from that time.
-    bool hasBreakpointAt(unsigned long samples);
+    /// Returns whether partial's last breakpoint occured at samples, without considering the offset.
+    bool lastBreakpointAt(long samples);
     /// Returns most recent breakpoint written. Should be used for debugging and testing only
     RtBreakPoint getLastBreakPoint();
     /// Frequency value for last written breakpoint

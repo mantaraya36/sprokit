@@ -91,7 +91,8 @@ int Synth::fillOutputBuffer(double *outBufs)
   for (unsigned int i = 0; i < m_numOutChnls; i++) {
     for (unsigned int j = 0; j < m_bufferSize; j++) {
       fillPathsFrame(0);
-      curBufPos[j*m_numOutChnls + i] = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
+      curBufPos[j*m_numOutChnls + i] = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
+                                                           m_pmDepth, m_amDepth);
       m_elapsedSamples++;
     }
     if (i != m_numOutChnls - 1) { // Reset elapsed samples for each channel except the last one
@@ -109,10 +110,21 @@ int Synth::fillOutputBufferInterleaved(double *outBufs)
   for (unsigned int j = 0; j < m_bufferSize; j++) {
     ret = fillPathsFrame(0);
     for (unsigned int i = 0; i < m_numOutChnls; i++) {
-      *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
+      *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
+                                       m_pmDepth, m_amDepth);
       curBufPos++;
     }
     m_elapsedSamples++;
   }
   return ret;
+}
+
+void Synth::setAmModulationDepth(double amDepth)
+{
+  m_amDepth = amDepth;
+}
+
+void Synth::setPmModulationDepth(double pmDepth)
+{
+  m_pmDepth = pmDepth;
 }

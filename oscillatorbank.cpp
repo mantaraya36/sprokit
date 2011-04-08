@@ -26,7 +26,7 @@ OscillatorBank::OscillatorBank(int numOscillators, Modulators *modulators,
   }
   m_pmframe = (double *) calloc(numOscillators, sizeof(double));
   m_amframe = (double *) calloc(numOscillators, sizeof(double));
-  m_bwframe = (double *) calloc(numOscillators, sizeof(double));
+//  m_bwframe = (double *) calloc(numOscillators, sizeof(double));
   m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
   for (int i = 0; i < OSCILLATOR_TABLE_SIZE + 1; i++) {
     m_table[i] = sin(2.0 * M_PI * i / (double) OSCILLATOR_TABLE_SIZE);
@@ -40,12 +40,23 @@ OscillatorBank::~OscillatorBank()
 {
   free(m_pmframe);
   free(m_amframe);
-  free(m_bwframe);
+//  free(m_bwframe);
   free(m_table);
 }
 
+void OscillatorBank::setParameters(double &globalAmCC,
+                   double &neighborAmCC,
+                   double &globalPmCC,
+                   double &neighborPmCC) {
+  m_globalAmCc = globalAmCC;
+  m_neighborAmCc = neighborAmCC;
+  m_globalPmCc = globalPmCC;
+  m_neighborPmCc = neighborPmCC;
+}
+
 /// \todo implement actual control for amount of phase modulation. Here only 0.01
-double OscillatorBank::next(double *freqs, double *amps, double *bws)
+double OscillatorBank::next(double *freqs, double *amps, double *bws,
+                            double pmDepth, double amDepth)
 {
   if (!m_speaker->active) {
     return 0.0;
@@ -57,8 +68,8 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
 //  double *bw = bws;
   double *phmod = m_pmframe;
   double *ampmod = m_amframe;
-  double *bwmod = m_bwframe;
-  m_modulators->fillModulationFrame(m_speaker->index, phmod, ampmod, bwmod, freqs);
+//  double *bwmod = m_bwframe;
+  m_modulators->fillModulationFrame(m_speaker->index, phmod, ampmod, freqs);
 //  std::cerr << "OscillatorBank::next "<< std::endl;
   for (unsigned int i = 0; i < m_bank.size() ; i++) {
     if (*freq == -1) {
@@ -67,7 +78,7 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws)
     else if (*freq > 0) {
 //      amod = sqrt( 1.0 - (*bw) ) + ( (*ampmod) * sqrt( 2.0 * (*bw ) ) );  // sqrt is very expensive!
 //      amod = 1 + *ampmod + (*bw);
-      out += m_bank[i].next(*freq, (*phmod), (*amp)*amod);
+      out += m_bank[i].next(*freq, (*phmod)*pmDepth, (*amp)*amod);
     }
     ++freq;
     ++amp;

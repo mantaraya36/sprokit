@@ -40,7 +40,7 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
       partialIterator = partials.end(); // To mark partial as not matched
       break;
     }
-    if (!((*partialIterator).hasBreakpointAt(frameTime)) ) { // Only check if partial doesn't already have a breakpoint
+    if (!((*partialIterator).lastBreakpointAt(frameTime)) ) { // Only check if partial doesn't already have a breakpoint
       double f1 = (*partialIterator).lastFrequency();
       if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) ) { // Peak falls within acceptable range
         if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
@@ -85,12 +85,12 @@ void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks
 
 void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long frameTime)
 {
-  // Make sure that no partials have a frequency of -1 if they occur before an active one and make sure the partial after the last one active does have a frequency of -1
+  // Make sure the partial after the last one active does have a frequency of -1
   // This is done so that you have to scan the partial list only once here and save on the processing of inactive partials.
   // This can be inefficient. It might be better to keep a count of active partials.
   std::list<RtPartial>::iterator partialIterator = partials.begin();
   std::list<RtPartial>::iterator lastActive = partials.begin();
-  while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
+  while (partialIterator != partials.end()) {
     if ( ! ((*partialIterator).isLast())) {
       if ((*partialIterator).isActive() ) {
         lastActive = partialIterator;
@@ -99,8 +99,8 @@ void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long
     else { // If last partial then break, there should be nothing beyond it
       break;
     }
-    if ( !((*partialIterator).hasBreakpointAt(frameTime)) ) { // Partial has not had a breakpoint for this analysis window
-      (*partialIterator).closeTrack(frameTime);
+    if ( !((*partialIterator).lastBreakpointAt(frameTime)) ) { // Partial has not had a breakpoint for this analysis window
+      (*partialIterator).closeTrack();
     }
     partialIterator++;
   }
