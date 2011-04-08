@@ -41,8 +41,8 @@ private:
 
     /// Loris analyser
     LorisAnalysis *m_loris;
-//    /// Number of points for the Loris analysis window
-//    int m_windowSize;
+    /// Additional samples of latency to accomodate partial tracking.
+    long m_extraLatency;
 
     /** \brief De-interleave channels from m_inbuf to m_chanbufs, used after reading samples from file
     */

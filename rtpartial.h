@@ -51,8 +51,8 @@ public:
                     double frequency, double amplitude, double phase, double bw);
     /// Partial has ended at previous break point. This function also scans for partials that are too short and prunes them
     void closeTrack(long timeSamples);
-    /// Get next value in breakpoint envelope
-    RtBreakPoint next();
+    /// Get next value in breakpoint envelope. Must be called every sample when partial is active, like a ticker.
+    RtBreakPoint next(long timeSamples);
     /// Mark partial as free and reset internal state
     void reset();
 
@@ -83,8 +83,6 @@ private:
     double m_phsHeight;
     double m_bwHeight;
 
-    /// Counts ticks to jump to next breakpoint when hopsize is reached
-    long m_counter;
     int m_hopSize;
 
     void updateDeltas();

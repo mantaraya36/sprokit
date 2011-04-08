@@ -112,7 +112,7 @@ int Synth::fillOutputBufferInterleaved(double *outBufs)
       *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws);
       curBufPos++;
     }
-    m_elapsedSamples ++;
+    m_elapsedSamples++;
   }
   return ret;
 }

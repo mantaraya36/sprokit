@@ -3,6 +3,7 @@
 #include "rtpartial.h"
 #include <cassert>
 #include <iostream>
+#include <cmath>
 
 
 /// \todo Need to sort out fade in for start of partials.
@@ -16,7 +17,6 @@ void RtPartial::configure(int sampleRate, int bpBufferSize, int hopSize)
   assert(bpBufferSize > 2);
   m_bp.resize(bpBufferSize);
   m_sampleRate = sampleRate;
-  m_counter = - 3 * hopSize;
   m_hopSize = hopSize;
   reset();
 }
@@ -27,6 +27,7 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
 //  if ( (m_bpLastIndex + 2) % m_bp.size() == m_bpReadIndex) {
 //    std::cerr << "RtPartial::newBreakpoint buffer overflow at " << timeSamples << std::endl;
 //  }
+  assert(frequency >= 0);
   int index = m_bpLastIndex;
   long timeOffsetSamples = (long) (timeOffset * m_sampleRate);
   long newTotalTime = timeSamples + timeOffsetSamples;
@@ -53,6 +54,9 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
       nextIndex = 0;
     }
   }
+  if (m_bp[index].totalTime() == newTotalTime) { // It can happen that offsets can cause breakpoints to be in the same sample
+    timeOffsetSamples++; // Do it only once and hope that no two consecutive frames have the same problem!
+  }
   m_bp[nextIndex].setBreakpoint(timeOffsetSamples, timeSamples,
                                    frequency, amplitude, phase, bw);
   m_bpLastIndex++;
@@ -65,7 +69,7 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
 void RtPartial::startTrack(double timeOffset, long timeSamples,
                            double frequency, double amplitude, double phase, double bw)
 {
-  newBreakpoint(-m_hopSize*0.5/(double)m_sampleRate, timeSamples,
+  newBreakpoint(m_hopSize*0.5/(double)m_sampleRate, timeSamples-m_hopSize,
                 frequency, 0.0, phase, bw);
   newBreakpoint(timeOffset, timeSamples,
                 frequency, amplitude, phase, bw);
@@ -73,23 +77,24 @@ void RtPartial::startTrack(double timeOffset, long timeSamples,
 
 void RtPartial::closeTrack(long timeSamples)
 {
-  newBreakpoint(0,timeSamples,m_current.frequency(),0,0,0); // Must retain frequency while fading out
+  newBreakpoint(0,timeSamples,m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
 }
 
 /// \todo phase is currently not being counted here, as it starts at 0 always
-RtBreakPoint RtPartial::next()
+RtBreakPoint RtPartial::next(long timeSamples)
 {
 //  assert((m_bpReadIndex + 1) % m_bp.size() != m_bpLastIndex);
 
   assert(m_bp[m_bpReadIndex].totalTime() <
          m_bp[(m_bpReadIndex + 1) % m_bp.size()].totalTime() ||
-         m_bp[m_bpReadIndex].totalTime() < 0);
+         m_bp[m_bpReadIndex].totalTime() < 0 ||
+         m_bp[(m_bpReadIndex + 1) % m_bp.size()].totalTime() < 0);
   bool needsUpdate = false;
   int nextReadIndex = m_bpReadIndex + 1;
   if (nextReadIndex == m_bp.size()) {
     nextReadIndex = 0;
   }
-  while (m_counter > m_bp[m_bpReadIndex].totalTime() && nextReadIndex != m_bpLastIndex) {
+  while (timeSamples >= m_bp[nextReadIndex].totalTime() && nextReadIndex != m_bpLastIndex) {
     m_bpReadIndex++;
     if (m_bpReadIndex == m_bp.size()) {
       m_bpReadIndex = 0;
@@ -102,15 +107,15 @@ RtBreakPoint RtPartial::next()
   }
   if (needsUpdate) {
     updateDeltas();
-    if (m_bp[m_bpReadIndex].frequency() <= 0.0
-        && m_bp[nextReadIndex].frequency() > 0.0) { // Partial is starting
-      // Or... partial has not died, so bear in mind for hysteresis
+    if (m_bp[m_bpReadIndex].amplitude() == 0.0
+        && m_bp[nextReadIndex].amplitude() > 0.0) { // Partial is starting
+      // Or... partial is silent but may not have died, so bear in mind for hysteresis
       m_current.setBreakpoint(0,0, m_bp[nextReadIndex].frequency(),
                               m_bp[m_bpReadIndex].amplitude(),
                               m_bp[m_bpReadIndex].phase(),
                               m_bp[m_bpReadIndex].bw());
       m_freqHeight = 0.0;
-      m_counter++;
+      assert(m_current.frequency() < 22050 && m_current.frequency() > -2 && !isnan(m_current.amplitude()));
       return m_current;
     }
   }
@@ -119,7 +124,7 @@ RtBreakPoint RtPartial::next()
                           m_current.amplitude() + m_ampHeight,
                           m_current.phase() + m_phsHeight,
                           m_current.bw() + m_bwHeight);
-  m_counter++;
+  assert(m_current.frequency() < 22050 && m_current.frequency() > -2 && !isnan(m_current.amplitude()));
   return m_current;
 }
 
@@ -181,17 +186,24 @@ void RtPartial::updateDeltas()
   if (nextReadIndex == m_bp.size()) {
     nextReadIndex = 0;
   }
-  long width = m_bp[nextReadIndex].totalTime() - m_bp[m_bpReadIndex].totalTime();
-  m_ampHeight = (m_bp[nextReadIndex].amplitude()
-                 - m_bp[m_bpReadIndex].amplitude())
-                /(double) width;
-  m_freqHeight = (m_bp[nextReadIndex].frequency()
-                  - m_bp[m_bpReadIndex].frequency())
+  if (m_bp[m_bpReadIndex].frequency() == -1) {
+    m_ampHeight = 0.0;
+    m_freqHeight = 0.0;
+  }
+  else {
+    long width = m_bp[nextReadIndex].totalTime() - m_bp[m_bpReadIndex].totalTime();
+    assert(width != 0);
+    m_ampHeight = (m_bp[nextReadIndex].amplitude()
+                   - m_bp[m_bpReadIndex].amplitude())
+                  /(double) width;
+    m_freqHeight = (m_bp[nextReadIndex].frequency()
+                    - m_bp[m_bpReadIndex].frequency())
+                   /(double) width;
+    m_phsHeight = (m_bp[nextReadIndex].phase()
+                   - m_bp[m_bpReadIndex].phase())
+                  /(double) width;
+    m_bwHeight = (m_bp[nextReadIndex].bw()
+                  - m_bp[m_bpReadIndex].bw())
                  /(double) width;
-  m_phsHeight = (m_bp[nextReadIndex].phase()
-                 - m_bp[m_bpReadIndex].phase())
-                /(double) width;
-  m_bwHeight = (m_bp[nextReadIndex].bw()
-                - m_bp[m_bpReadIndex].bw())
-               /(double) width;
+  }
 }

@@ -25,6 +25,7 @@ AudioFileSynth::AudioFileSynth(double sampleRate,
                                    inputName, outputName,
                                    outBitDepth, numOscillators, bufferSize);
   m_loris = new LorisAnalysis();
+  m_extraLatency = m_loris->windowSize();
 }
 
 AudioFileSynth::~AudioFileSynth()
@@ -102,7 +103,7 @@ int AudioFileSynth::fillPathsFrame(int channel)
   int j = 0;
   std::list<RtPartial>::iterator it = m_loris->partials().begin();
   while ( !((*it).isLast()) && it != m_loris->partials().end() && j < m_numOscillators  ) {
-    RtBreakPoint bp = (*it).next();
+    RtBreakPoint bp = (*it).next(m_elapsedSamples - m_extraLatency);
     m_amps[j] = bp.amplitude();
     m_freqs[j] = bp.frequency();
     m_phs[j] = bp.phase();

@@ -16,16 +16,6 @@
 
 #define SP_MAX_BREAKPOINTS 16
 
-//typedef struct {
-//  double *amp;
-//  double *freq;
-//  double *phs;
-//  double *offset;
-//  double *bw;
-//  int numPartials;
-//  int sampoffset;
-//} BreakPoint;
-
 /**
  \todo How should phase be handled? Should we try to make sure the phase is matched, or just lock the starting phase?
  */
@@ -33,7 +23,7 @@ class LorisAnalysis
 {
 public:
     LorisAnalysis(double sampleRate = 44100.0, double minFrequency = 30,
-                  double windowWidthHz = 300, unsigned int maxPartials = 512);
+                  double windowWidthHz = 100, unsigned int maxPartials = 512);
     ~LorisAnalysis();
 
     void reset();

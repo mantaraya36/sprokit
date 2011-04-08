@@ -14,7 +14,7 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
-//#define SP_DIAGNOSTICS
+#define SP_DIAGNOSTICS
 //#define SP_DEEP_DIAGNOSTICS
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
@@ -37,7 +37,7 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double minFrequency, double wind
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
   m_freqFloor = minFrequency;
-  m_ampFloor = -70.0;
+  m_ampFloor = -60.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
   m_sideLobeLevel = -m_ampFloor + 25.0; // To discard very low peaks. This value is tuned by trial and error
@@ -237,7 +237,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       if ((*it).isActive()) {
         RtBreakPoint b = (*it).getLastBreakPoint();
         std::cerr << "Partial " << k << ": Amp=" << b.amplitude()
-            << " Freq=" << b.frequency() << " Phs=" << b.phase() << std::endl;
+            << " Freq=" << b.frequency() << " Phs=" << b.phase()  << " Time=" << b.totalTime()<< std::endl;
       }
       k++;
       it++;
@@ -437,11 +437,6 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
       if ( it != beginRejected )
       {
         std::swap( *it, *beginRejected );
-      }
-      else {
-#ifdef SP_DIAGNOSTICS
-    std::cerr << "LorisAnalysis::thinPeaks peak discarded freq " << pk.frequency << std::endl;
-#endif
       }
       ++beginRejected;
     }
