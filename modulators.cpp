@@ -6,12 +6,12 @@
 #include <iostream>
 #include "modulators.h"
 
-Modulators::Modulators(int numChannels,int numBands,int bufferSize)
+Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize)
 {
   m_numChannels = numChannels;
-  m_numBands = numBands;
   m_bufferSize = bufferSize;
   m_counter = m_bufferSize; // to force filling of random buffers on first actual audio buffer
+  setBands(bands);
 
   // Plus one to allow for the global stream which is used
   // to control global CC
@@ -19,9 +19,9 @@ Modulators::Modulators(int numChannels,int numBands,int bufferSize)
   m_amsplines.resize(m_numChannels + 1);
   m_noiseStreams.resize(m_numChannels + 1);
   for (int i = 0; i < m_numChannels + 1; i++) {
-    m_amsplines[i].resize(numBands);
-    m_pmsplines[i].resize(numBands);
-    m_noiseStreams[i].resize(numBands);
+    m_amsplines[i].resize(m_numBands);
+    m_pmsplines[i].resize(m_numBands);
+    m_noiseStreams[i].resize(m_numBands);
   }
 
   m_PhaseModulationBlocks.resize(m_numChannels + 1);
@@ -63,7 +63,7 @@ int Modulators::fillModulationFrame(int channel, double *pmframe, double *amfram
   double *freq = frequencies;
   if (m_counter >= m_bufferSize) {
     m_counter = m_counter % m_bufferSize;
-    fillBuffer(channel, frequencies);
+    fillModBuffer(channel);
   }
   MODSAMPLE mod;
   for (int j = 0; j < m_numBands; j++) {
@@ -72,8 +72,8 @@ int Modulators::fillModulationFrame(int channel, double *pmframe, double *amfram
     }
     else if (*freq > 0) {  // Should the getModulation function be called even if the channel is currently disbaled (e.g. to maintain some kind of coherence or incoherence between the random streams?)
       mod = getModulation(channel, *freq);
-      *pm = mod.pm;
-      *am = mod.am;
+      *pm = mod.pm * m_pmAmount.getAmountAt(*freq);
+      *am = mod.am * m_amAmount.getAmountAt(*freq);
 //      *bw = mod.bw;
     }
     pm++;
@@ -83,6 +83,16 @@ int Modulators::fillModulationFrame(int channel, double *pmframe, double *amfram
   }
   m_counter += skip;
   return 0;
+}
+
+void Modulators::setAmAmount(std::vector<ModBreakPoint> breakpoints)
+{
+  m_amAmount = ModAmount(breakpoints);
+}
+
+void Modulators::setPmAmount(std::vector<ModBreakPoint> breakpoints)
+{
+  m_pmAmount = ModAmount(breakpoints);
 }
 
 MODSAMPLE Modulators::getModulation(int channel, double frequency)
@@ -102,28 +112,22 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 /**
   \todo implement moving to next modulator block
   */
-int Modulators::fillBuffer(int channel, double *frequencies)
+int Modulators::fillModBuffer(int channel)
 {
   m_counter = 0;
-  for (int chan = 0; chan < m_numChannels + 1; chan++) {
-    for (int band = 0; band < m_numBands; band++) {
-      double *pm = m_PhaseModulationBlocks[chan][band];
-      double *am = m_AmpModulationBlocks[chan][band];
-//      double *bw = m_BwModulationBlocks[chan][band];
-      for (int i = 0; i < m_bufferSize; i++) {
-//        *pm++ = m_pmsplines[chan][band].next();  // This pointer arithmetic's not working!
-//        *am++ = m_amsplines[chan][band].next();
-        pm[i] = m_pmsplines[chan][band].next();
-        am[i] = m_amsplines[chan][band].next();
-//        std::cerr << "Modulators::fillBuffer " << this << " ch " << chan << " band " << band << " pm " << i << "-" << pm[i] << std::endl;
-//        *bw++ = m_bwfilters[chan][band]->next(m_noiseStreams[chan][band].next());
-      }
+  for (int band = 0; band < m_numBands; band++) {
+    double *pm = m_PhaseModulationBlocks[channel][band];
+    double *am = m_AmpModulationBlocks[channel][band];
+    //      double *bw = m_BwModulationBlocks[chan][band];
+    for (int i = 0; i < m_bufferSize; i++) {
+      //        *pm++ = m_pmsplines[chan][band].next();  // This pointer arithmetic's not working!
+      //        *am++ = m_amsplines[chan][band].next();
+      pm[i] = m_pmsplines[channel][band].next();
+      am[i] = m_amsplines[channel][band].next();
+      //        std::cerr << "Modulators::fillBuffer " << this << " ch " << chan << " band " << band << " pm " << i << "-" << pm[i] << std::endl;
+      //        *bw++ = m_bwfilters[chan][band]->next(m_noiseStreams[chan][band].next());
     }
   }
   return 0;
 }
 
-double Modulators::calculateMod(int channel, double frequency)
-{
-  return 0.1;
-}

@@ -31,7 +31,7 @@ OscillatorBank::OscillatorBank(int numOscillators, Modulators *modulators,
   for (int i = 0; i < OSCILLATOR_TABLE_SIZE + 1; i++) {
     m_table[i] = sin(2.0 * M_PI * i / (double) OSCILLATOR_TABLE_SIZE);
   }
-  for (int i = 0; i < m_bank.size(); i++) {
+  for (unsigned int i = 0; i < m_bank.size(); i++) {
     m_bank[i].setTable(m_table);
   }
 }
@@ -54,7 +54,7 @@ void OscillatorBank::setParameters(double &globalAmCC,
   m_neighborPmCc = neighborPmCC;
 }
 
-/// \todo implement actual control for amount of phase modulation. Here only 0.01
+/// \todo implement amplitude modulation
 double OscillatorBank::next(double *freqs, double *amps, double *bws,
                             double pmDepth, double amDepth)
 {
@@ -65,7 +65,7 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws,
   double amod = 1.0;
   double *freq = freqs;
   double *amp = amps;
-//  double *bw = bws;
+  double *bw = bws;
   double *phmod = m_pmframe;
   double *ampmod = m_amframe;
 //  double *bwmod = m_bwframe;
@@ -82,7 +82,7 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws,
     }
     ++freq;
     ++amp;
-//    ++bw;
+    ++bw;
     ++phmod;
     ++ampmod;
   }

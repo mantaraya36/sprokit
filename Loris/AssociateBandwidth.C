@@ -161,7 +161,7 @@ static void distribute( double fractionalBin, double x, std::vector<double> & re
 	
 	double alpha = computeAlpha( fractionalBin, regions.size() );
 	
-	if ( posAbove < regions.size() )
+        if ( posAbove < (int) regions.size() )
 		regions[posAbove] += alpha * x;
 	
 	if ( posBelow >= 0 )
@@ -206,7 +206,7 @@ AssociateBandwidth::computeNoiseEnergy( double freq, double amp )
 		noise += _surplus[posBelow] * (1. - alpha) / _weights[posBelow];
 	*/
 	//	new idea, weight Partials by amplitude:	
-	if ( posAbove < _surplus.size() && alpha != 0. && posAbove >= LowestRegion )
+        if ( posAbove < (int) _surplus.size() && alpha != 0. && posAbove >= LowestRegion )
 		noise += _surplus[posAbove] * alpha * amp / _weights[posAbove];
 	
 	if ( posBelow >= LowestRegion )

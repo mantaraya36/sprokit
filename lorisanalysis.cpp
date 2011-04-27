@@ -132,11 +132,11 @@ void LorisAnalysis::reset()
 */
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 {
-  assert(nsamps < m_winsize * 2);
+  assert(nsamps < (unsigned int) m_winsize * 2);
   double *buf;
   int totalsamps;
   //  double *ringbuf = m_inputBuffer + m_inBufferWrite;
-  for (int i = 0; i < nsamps; i++) {
+  for (unsigned int i = 0; i < nsamps; i++) {
     m_inputBuffer[m_inBufferWrite] = *inbuf++;
     m_inBufferWrite++;
     if (m_inBufferWrite == m_winsize * 2) {

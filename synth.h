@@ -68,9 +68,9 @@ protected:
   */
     virtual int fillPathsFrame(int channel) = 0;
 
-    unsigned int m_numOutChnls;
-    unsigned int m_numOscillators;
-    unsigned int m_bufferSize;
+    int m_numOutChnls;
+    int m_numOscillators;
+    int m_bufferSize;
     /// Number of samples that have been processed. Calculated at the end of each buffer.
     unsigned long m_elapsedSamples;
 

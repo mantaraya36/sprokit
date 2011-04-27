@@ -45,11 +45,11 @@ private:
     /// Sample Rate
     double m_srate;
     /// Size of the FFT window
-    unsigned int m_winsize;
+    int m_winsize;
     /// Number of samples to hop between FFT windows
-    unsigned int m_hopsize;
+    int m_hopsize;
     /// Maximum number of partials to generate
-    unsigned int m_maxPartials;
+    int m_maxPartials;
     /// Buffer for processing, must accomodate old tail and new buffer
     double *m_winBuffer;
     /// Ring buffer to store input samples

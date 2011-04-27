@@ -9,6 +9,7 @@
 #define MODULATORS_H
 
 #include <vector>
+#include <cassert>
 #include "randomspline.h"
 #include "randomstream.h"
 #include "frequencybands.h"
@@ -20,15 +21,59 @@ typedef struct {
   double bw;
 } MODSAMPLE;
 
+class ModBreakPoint{
+public:
+  ModBreakPoint(double freq = 0.0, double am = 1.0) {
+    m_frequency = freq; m_amount = am;
+  }
+  double frequency() {return m_frequency;}
+  double amount() {return m_amount;}
+private:
+  double m_frequency;
+  double m_amount;
+};
+
+/// \todo Should all these classes be on their own files?
+class ModAmount {
+public:
+  ModAmount() { m_amounts.clear(); m_amounts.push_back(ModBreakPoint());}
+  ModAmount(std::vector<ModBreakPoint> amounts) {
+    assert(amounts.size() > 0);
+    assert(amounts[0].frequency() == 0); // First breakpoint must always be at 0
+    setBreakPoints(amounts);
+  }
+
+  void setBreakPoints(std::vector<ModBreakPoint> amounts) {m_amounts = amounts;}
+  double getAmountAt(double frequency) {
+    assert(frequency > 0 && frequency < 22010);
+    std::vector<ModBreakPoint>::iterator previt;
+    std::vector<ModBreakPoint>::iterator it = m_amounts.begin();
+    while( it != m_amounts.end() && (*it).frequency() < frequency) {
+      previt = it;
+      it++;
+    }
+    if (it == m_amounts.end()) { // Beyond the last breakpoint, so use last
+      return m_amounts.back().amount();
+    }
+    double amount = frequency - (*previt).frequency() /
+                    ( (*it).frequency() - (*previt).frequency() );
+    amount *= (*it).amount() - (*previt).amount();
+    return amount;
+  }
+
+private:
+  std::vector<ModBreakPoint> m_amounts;
+};
+
 class Modulators
 {
 public:
   /** \brief Constructor
       \param numChannels Number of output channels
-      \param numBands Number of control bands per output channel
+      \param bands Vector containing the control band centre frequency
       \param bufferSize Processing buffer size
     */
-    Modulators(int numChannels, int numBands, int bufferSize);
+    Modulators(int numChannels, std::vector<double> &bands, int bufferSize);
     ~Modulators();
     /** \brief Fill preallocated C arrays with one frame of modulation for a certain channel
       \param channel index of channel to calculate modulation for
@@ -40,8 +85,13 @@ public:
     */
     int fillModulationFrame(int channel, double *pmframe, double *amframe,
                             double *frequencies, int skip = 1);
-    void setBands(std::vector<double> &bands) {m_frequencyBands.setBands(bands);}
     void setMode(BandMode mode) {m_frequencyBands.setMode(mode);}
+    /** \brief Set breakpoints describing the amount of amplitude modulation amount as a function of frequency
+    */
+    void setAmAmount(std::vector<ModBreakPoint> breakpoints);
+    /** \brief Set breakpoints describing the amount of phase modulation amount as a function of frequency
+    */
+    void setPmAmount(std::vector<ModBreakPoint> breakpoints);
 
   private:
     /** \brief Interpolate the amp and phase modulation value from two streams according to the control band frequencies and the input frequency
@@ -50,19 +100,13 @@ public:
       \retval returns a MODSAMPLE structure which contains the phase modulation, the amplitude modulation and the bandwidth modulation value for the current sample
     */
     MODSAMPLE getModulation(int channel, double frequency);
-    /** \brief Fill the modulation buffers for a particular channel, according to the frequency vector containing the partial frequencies
+    /** \brief Fill the modulation buffers for a particular channel for all the frequency bands of that channel.
       \param channel channel to calculate block for
-      \param frequencies Input frequencies
       \retval returns 0 on success
     */
-    int fillBuffer(int channel, double *frequencies);
+    int fillModBuffer(int channel);
 
-    /** \brief Determine the amount of modulation (0-1) for a particular speaker and frequency combination
-      \param channel channel to calculate modulation for
-      \param frequency Input frequency
-      \retval the modulation value
-    */
-    double calculateMod(int channel, double frequency);
+    void setBands(std::vector<double> &bands) {m_frequencyBands.setBands(bands);m_numBands = bands.size();}
 
     /// Number of output channels
     int m_numChannels;
@@ -80,6 +124,8 @@ public:
     /// vector containing the filter classes for all control bands of all channels used for bw modulation
     std::vector<std::vector<LPFilter *> > m_bwfilters;
 
+    ModAmount m_amAmount;
+    ModAmount m_pmAmount;
     FrequencyBands m_frequencyBands;
     /// Vector containing the phase modulation block for all the channels and all of the bands within each, as an array of size m_bufferSize
     std::vector<std::vector<double *> > m_PhaseModulationBlocks;

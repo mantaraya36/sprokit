@@ -36,7 +36,7 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
   if (prevIndex == -1) {
     prevIndex = m_bp.size();
   }
-  int nextIndex = index + 1;
+  unsigned int nextIndex = index + 1;
   if (nextIndex == m_bp.size()) {
     nextIndex = 0;
   }
@@ -61,7 +61,7 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
   m_bp[nextIndex].setBreakpoint(timeOffsetSamples, timeSamples,
                                    frequency, amplitude, phase, bw);
   m_bpLastIndex++;
-  if (m_bpLastIndex == m_bp.size()) {
+  if (m_bpLastIndex == (int) m_bp.size()) {
     m_bpLastIndex = 0;
   }
 }
@@ -96,14 +96,14 @@ RtBreakPoint RtPartial::next(long timeSamples)
          m_bp[m_bpReadIndex].totalTime() < 0 ||
          m_bp[(m_bpReadIndex + 1) % m_bp.size()].totalTime() < 0);
   bool needsUpdate = false;
-  int nextReadIndex = m_bpReadIndex + 1;
+  unsigned int nextReadIndex = m_bpReadIndex + 1;
   if (nextReadIndex == m_bp.size()) {
     nextReadIndex = 0;
   }
   while (timeSamples >= m_bp[nextReadIndex].totalTime()
-    && nextReadIndex != m_bpLastIndex) {
+    && nextReadIndex != (unsigned int) m_bpLastIndex) {
     m_bpReadIndex++;
-    if (m_bpReadIndex == m_bp.size()) {
+    if (m_bpReadIndex == (int) m_bp.size()) {
       m_bpReadIndex = 0;
     }
     nextReadIndex = m_bpReadIndex + 1;
@@ -161,7 +161,7 @@ double RtPartial::lastFrequency()
 
 bool RtPartial::isActive()
 {
-  for (int i = 0; i < m_bp.size(); i++) {
+  for (unsigned int i = 0; i < m_bp.size(); i++) {
     if (m_bp[i].frequency() > 0.0) {
       return true;
     }
@@ -188,8 +188,8 @@ void RtPartial::setLast(bool last)
 
 void RtPartial::updateDeltas()
 {
-  assert(m_bpReadIndex < m_bp.size());
-  int nextReadIndex = m_bpReadIndex + 1;
+  assert(m_bpReadIndex < (int) m_bp.size());
+  unsigned int nextReadIndex = m_bpReadIndex + 1;
   if (nextReadIndex == m_bp.size()) {
     nextReadIndex = 0;
   }

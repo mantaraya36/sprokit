@@ -17,7 +17,7 @@ void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, std::list<RtPartial> 
                                      unsigned long frameTime)
 {
   // Scan all peaks
-  for (int p = 0; p < peaks.size(); p++) {
+  for (unsigned int p = 0; p < peaks.size(); p++) {
     Loris::SpectralPeak *peak = &peaks[p];
     findMatch(peak, peaks, partials, frameTime);
   }
@@ -112,7 +112,7 @@ void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long
 /// \todo It would be more efficient to resolve conflicts rather than checking each time if a conflict exists.
 bool RtPartialBuilder::hasBetterMatch(double peakFrequency, double partialFrequency, Loris::Peaks & peaks)
 {
-  for (int p = 0; p < peaks.size(); p++) {
+  for (unsigned int p = 0; p < peaks.size(); p++) {
     double otherFrequency = peaks[p].frequency();
     if (fabs(partialFrequency - otherFrequency) < fabs(partialFrequency - peakFrequency)) {
       return true;

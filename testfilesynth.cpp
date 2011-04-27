@@ -7,11 +7,11 @@ TestFileSynth::TestFileSynth(std::string outputName) :
   m_counter = 0;
 }
 
-int TestFileSynth::fillPathsFrame(int channel)
+int TestFileSynth::fillPathsFrame(int /*channel*/)
 {
   int ret = 0;
   m_counter++;
-  for (unsigned int i = 0; i < m_numOscillators - 1; i++) {
+  for (int i = 0; i < m_numOscillators - 1; i++) {
       m_amps[i] = 0.01 * (m_numOscillators - i)/(double) m_numOscillators;
       m_freqs[i] = (double) ((i + 1) * (m_sampleRate))/(double) ( 2 * m_numOscillators);
       m_bws[i] = 0.2;

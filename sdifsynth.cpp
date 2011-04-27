@@ -44,7 +44,7 @@ SdifSynth::SdifSynth(double sampleRate, int numInChnls,
     m_ampDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
     m_freqDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
     m_bwDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
-    for (unsigned int j = 0; j < m_numOscillators; j++) {
+    for (int j = 0; j < m_numOscillators; j++) {
       m_trackActive[i][j] = false;
       newSdifFrame[i][j].resize(MAX_SDIF_COLS);
       oldSdifFrame[i][j].resize(MAX_SDIF_COLS);
@@ -110,7 +110,7 @@ SdifSynth::~SdifSynth()
 {
   SdifFClose (m_sdifFile);
   SdifGenKill ();
-  for (unsigned int i = 0; i < m_numInChnls; i ++) {
+  for (int i = 0; i < m_numInChnls; i ++) {
     free(m_ampDelta[i]);
     free(m_freqDelta[i]);
     free(m_bwDelta[i]);
@@ -143,7 +143,7 @@ int SdifSynth::fillPathsFrame(int channel)
       double deltaSamples = newSdifFrameTimeSamples[channel]
                              - oldSdifFrameTimeSamples[channel];
       int j = 0; // track counter for no offset
-      for (unsigned int i = 0; i < m_numOscillators; i++) {  // Calculate deltas for all oscillators
+      for (int i = 0; i < m_numOscillators; i++) {  // Calculate deltas for all oscillators
         if (oldSdifFrame[channel][j][m_trackIndex] < 0) { // No more tracks
           break;
         }

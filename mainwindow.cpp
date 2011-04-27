@@ -50,12 +50,12 @@ void MainWindow::process()
   int bufferSize = 128;
   QString inputName = ui->inputLineEdit->text();
   QString outputName = ui->outputLineEdit->text();
-  double modAmount = ui->modAmountSpinBox->value();
+  double modAmount = ui->modAmountSpinBox->value()/100.0;
   if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
     SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
-    synth.setPmModulationDepth(ui->modAmountSpinBox->value()/100.0);
+    synth.setPmModulationDepth(modAmount);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }
@@ -63,7 +63,7 @@ void MainWindow::process()
     AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
-    synth.setPmModulationDepth(ui->modAmountSpinBox->value()/100.0);
+    synth.setPmModulationDepth(modAmount);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }

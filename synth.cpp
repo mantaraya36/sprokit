@@ -60,11 +60,10 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
   // Values from:  https://ccrma.stanford.edu/~jos/bbt/Bark_Frequency_Scale.html
   double bandFrequencies[] = {0,50,150,250,350,450,570,700,840,1000,
                            1170,1370,1600,1850,2150,2500,2900,3400,4000,
-                           4800,5800,7000,8500,10500,13500};
-  bands.assign(bandFrequencies,bandFrequencies+25);   // assigning from array.
-  m_modulators = new Modulators(m_numOutChnls, m_numControlBands,
+                           4800,5800,7000,8500,10500,13500, 22050};
+  bands.assign(bandFrequencies,bandFrequencies+26);   // assigning from array.
+  m_modulators = new Modulators(m_numOutChnls, bands,
                                 bufferSize);
-  m_modulators->setBands(bands);
   m_modulators->setMode(BAND_LINEAR);
 
   if (m_topology != 0) {
@@ -75,7 +74,7 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
     delete m_oscBanks[i];
   }
   m_oscBanks.resize(m_numOutChnls);
-  for (unsigned int i = 0; i < m_numOutChnls; i++) {
+  for (int i = 0; i < m_numOutChnls; i++) {
     m_oscBanks[i] = new OscillatorBank(numOscillators, m_modulators,
                                        bufferSize, m_topology->getSpeaker(i),
                                        m_numControlBands);
@@ -88,8 +87,8 @@ int Synth::fillOutputBuffer(double *outBufs)
 {
   double *curBufPos = outBufs;
   int ret = 0;
-  for (unsigned int i = 0; i < m_numOutChnls; i++) {
-    for (unsigned int j = 0; j < m_bufferSize; j++) {
+  for (int i = 0; i < m_numOutChnls; i++) {
+    for (int j = 0; j < m_bufferSize; j++) {
       fillPathsFrame(0);
       curBufPos[j*m_numOutChnls + i] = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
                                                            m_pmDepth, m_amDepth);
@@ -107,9 +106,9 @@ int Synth::fillOutputBufferInterleaved(double *outBufs)
 {
   int ret = 0;
   double *curBufPos = outBufs;
-  for (unsigned int j = 0; j < m_bufferSize; j++) {
+  for (int j = 0; j < m_bufferSize; j++) {
     ret = fillPathsFrame(0);
-    for (unsigned int i = 0; i < m_numOutChnls; i++) {
+    for (int i = 0; i < m_numOutChnls; i++) {
       *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
                                        m_pmDepth, m_amDepth);
       curBufPos++;
