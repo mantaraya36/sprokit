@@ -87,9 +87,12 @@ int Synth::fillOutputBuffer(double *outBufs)
 {
   double *curBufPos = outBufs;
   int ret = 0;
+  m_modulators->fillModBuffer();
   for (int i = 0; i < m_numOutChnls; i++) {
     for (int j = 0; j < m_bufferSize; j++) {
-      fillPathsFrame(0);
+      if (i == 0) {
+        ret = fillPathsFrame(0); // Paths from input channel 0 only once per buffer
+      }
       curBufPos[j*m_numOutChnls + i] = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
                                                            m_pmDepth, m_amDepth);
       m_elapsedSamples++;
@@ -106,8 +109,9 @@ int Synth::fillOutputBufferInterleaved(double *outBufs)
 {
   int ret = 0;
   double *curBufPos = outBufs;
+  m_modulators->fillModBuffer();
   for (int j = 0; j < m_bufferSize; j++) {
-    ret = fillPathsFrame(0);
+    ret = fillPathsFrame(0); // Paths from input channel 0
     for (int i = 0; i < m_numOutChnls; i++) {
       *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
                                        m_pmDepth, m_amDepth);

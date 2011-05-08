@@ -63,6 +63,8 @@ class RandomSpline
     /// Produce a new breakpoint for variable m_nextBreakpoint moving previous ones in breakpoint history
     void newBreakpoint();
 
+    double splineInterpolation(double fraction);
+
     /// Current interpolated value
     double m_value;
     /// Previous Breakpoint
@@ -73,6 +75,8 @@ class RandomSpline
     double m_endBreakpoint;
     /// Next Breakpoint
     double m_nextBreakpoint;
+    /// Coefficients for cubic spline interpolation
+    double m_P, m_Q, m_R, m_S;
     /// Limit value (bipolar)
     double m_limit;
     /// Maximum jump

@@ -49,7 +49,7 @@ class Oscillator
                    double frequency, double phaseOffset, double amplitude);
     /** \brief Produces next sample
     * \param frequency The frequency of the oscillator
-    * \param phaseOffset The amount of phaseOffset for the oscillator. In radians.
+    * \param phaseOffset The amount of phaseOffset for the oscillator. In the range -1 to 1.
     * \param amplitude The amplitude of the next sample
     * \return The oscillator sample
     */

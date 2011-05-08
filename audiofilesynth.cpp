@@ -5,6 +5,7 @@
 #include "audiofilesynth.h"
 #include <iostream>
 #include <cstdlib>
+#include <cassert>
 #include "sndfile.h"
 
 AudioFileSynth::AudioFileSynth(double sampleRate,
@@ -75,6 +76,7 @@ void AudioFileSynth::setFileProperties(double sampleRate,
 /// \todo Implement mutichannel processing
 int AudioFileSynth::fillPathsFrame(int channel)
 {
+//  assert(channel == 0); // Multichannel not supported yet!
   sf_count_t framesRead = 0;
   if (m_bufferPosition == m_bufferSize) {
     if ((framesRead = sf_readf_double(m_inputFile, m_inbuf, m_bufferSize)) < m_bufferSize) {

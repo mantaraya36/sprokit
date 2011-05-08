@@ -17,17 +17,17 @@ FrequencyBands::FrequencyBands()
 Ratios FrequencyBands::getRatios(double frequency)
 {
   assert(frequency > 0 && frequency < 22050);
-  Ratios r;
+  Ratios rat;
   int i = 0;
   while (i < (int) m_bands.size()) {
     i++;
     if (frequency < m_bands[i]) { break;}
   }
-  r.lowerIndex = i-2;
+  rat.lowerIndex = i-1;
   if (m_mode == BAND_LINEAR) {
-    double separation = m_bands[r.lowerIndex + 1] - m_bands[r.lowerIndex];
-    r.upperCoefficient = (frequency - m_bands[r.lowerIndex])/separation;
-    r.lowerCoefficient = 1 - r.upperCoefficient;
+    double separation = m_bands[rat.lowerIndex + 1] - m_bands[rat.lowerIndex];
+    rat.upperCoefficient = (frequency - m_bands[rat.lowerIndex])/separation;
+    rat.lowerCoefficient = 1 - rat.upperCoefficient;
   }
   else if (m_mode == BAND_EXPONENTIAL) {
     /** \todo Implement BAND_EXPONENTIAL mode
@@ -37,5 +37,5 @@ Ratios FrequencyBands::getRatios(double frequency)
     /** \todo Implement BAND_GAUSSIAN mode
           */
   }
-  return r;
+  return rat;
 }

@@ -75,7 +75,11 @@ public:
     */
     Modulators(int numChannels, std::vector<double> &bands, int bufferSize);
     ~Modulators();
-    /** \brief Fill preallocated C arrays with one frame of modulation for a certain channel
+    /** \brief Fill the modulation buffers for all channels for all the frequency bands of each channel. These buffers hold the random curves for modulation for each frequency band.
+      \retval returns 0 on success
+    */
+    int fillModBuffer();
+    /** \brief Fill preallocated C arrays with one frame of modulation data for a particular channel
       \param channel index of channel to calculate modulation for
       \param pmframe array where the phase modulation will be stored
       \param amframe array where the amp modulation will be stored
@@ -100,11 +104,6 @@ public:
       \retval returns a MODSAMPLE structure which contains the phase modulation, the amplitude modulation and the bandwidth modulation value for the current sample
     */
     MODSAMPLE getModulation(int channel, double frequency);
-    /** \brief Fill the modulation buffers for a particular channel for all the frequency bands of that channel.
-      \param channel channel to calculate block for
-      \retval returns 0 on success
-    */
-    int fillModBuffer(int channel);
 
     void setBands(std::vector<double> &bands) {m_frequencyBands.setBands(bands);m_numBands = bands.size();}
 
@@ -119,8 +118,8 @@ public:
     std::vector<std::vector<RandomSpline > > m_amsplines;
     /// vector containing a random jitter splines for phase modulation for all control bands of all channels
     std::vector<std::vector<RandomSpline > > m_pmsplines;
-    /// vector containing random noise streams for all control bands of all channels used for bw modulation
-    std::vector<std::vector<RandomStream > > m_noiseStreams;
+//    /// vector containing random noise streams for all control bands of all channels used for bw modulation
+//    std::vector<std::vector<RandomStream > > m_noiseStreams;
     /// vector containing the filter classes for all control bands of all channels used for bw modulation
     std::vector<std::vector<LPFilter *> > m_bwfilters;
 
