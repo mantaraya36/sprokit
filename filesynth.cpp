@@ -58,6 +58,7 @@ int FileSynth::syntheziseFile()
   double * outBufs;  // Interleaved multichannel buffer
   outBufs = (double *) calloc(m_bufferSize*m_numOutChnls, sizeof(double));
   int ret = fillOutputBufferInterleaved(outBufs);
+//  int ret = fillOutputBuffer(outBufs);
   while (ret == 0) {
     outfile.writef(outBufs,m_bufferSize);
     ret = fillOutputBufferInterleaved(outBufs);

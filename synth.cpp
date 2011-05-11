@@ -95,6 +95,9 @@ int Synth::fillOutputBuffer(double *outBufs)
       }
       curBufPos[j*m_numOutChnls + i] = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
                                                            m_pmDepth, m_amDepth);
+      if (i == m_numOutChnls - 1) { // Only after last channel
+        m_modulators->nextPosition();
+      }
       m_elapsedSamples++;
     }
     if (i != m_numOutChnls - 1) { // Reset elapsed samples for each channel except the last one
@@ -117,6 +120,7 @@ int Synth::fillOutputBufferInterleaved(double *outBufs)
                                        m_pmDepth, m_amDepth);
       curBufPos++;
     }
+    m_modulators->nextPosition();
     m_elapsedSamples++;
   }
   return ret;

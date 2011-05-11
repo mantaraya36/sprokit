@@ -88,7 +88,7 @@ public:
       \retval a negative number on error, a 0 if all is well
     */
     int fillModulationFrame(int channel, double *pmframe, double *amframe,
-                            double *frequencies, int skip = 1);
+                            double *frequencies/*, int skip = 1*/);
     void setMode(BandMode mode) {m_frequencyBands.setMode(mode);}
     /** \brief Set breakpoints describing the amount of amplitude modulation amount as a function of frequency
     */
@@ -96,6 +96,9 @@ public:
     /** \brief Set breakpoints describing the amount of phase modulation amount as a function of frequency
     */
     void setPmAmount(std::vector<ModBreakPoint> breakpoints);
+    /** \brief Increment read position counter. Must be called after processing all channels with thier modulators, before going into the next sample
+      */
+    void nextPosition();
 
   private:
     /** \brief Interpolate the amp and phase modulation value from two streams according to the control band frequencies and the input frequency
@@ -112,8 +115,8 @@ public:
     /// Number of noise bands
     int m_numBands;
     int m_bufferSize;
-    /// Counter to keep track when a new buffer should be processed
-    int m_counter;
+    /// Position to read in curves buffer
+    int m_position;
     /// vector containing a random jitter splines for amplitude modulation for all control bands of all channels
     std::vector<std::vector<RandomSpline > > m_amsplines;
     /// vector containing a random jitter splines for phase modulation for all control bands of all channels

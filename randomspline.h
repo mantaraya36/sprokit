@@ -27,7 +27,7 @@ typedef enum {
 class RandomSpline
 {
   public:
-    RandomSpline(int seed = 0);
+    RandomSpline(int seed = -1);
 
     /** \brief Set number of points between random breakpoints
     * \param numPoints number of points
@@ -63,7 +63,7 @@ class RandomSpline
     /// Produce a new breakpoint for variable m_nextBreakpoint moving previous ones in breakpoint history
     void newBreakpoint();
 
-    double splineInterpolation(double fraction);
+    double cubicInterpolation(double fraction);
 
     /// Current interpolated value
     double m_value;

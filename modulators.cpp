@@ -10,7 +10,7 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize
 {
   m_numChannels = numChannels;
   m_bufferSize = bufferSize;
-  m_counter = 0; // to force filling of random buffers on first actual audio buffer
+  m_position = 0;
   setBands(bands);
 
   // Plus one to allow for the global stream which is used
@@ -56,7 +56,7 @@ Modulators::~Modulators()
 
 /// \todo Should phase mod be multiplied by 2 pi ?
 int Modulators::fillModulationFrame(int channel, double *pmframe, double *amframe,
-                                    double *frequencies, int skip)
+                                    double *frequencies/*, int skip*/)
 {
   double *pm = pmframe;
   double *am = amframe;
@@ -69,16 +69,16 @@ int Modulators::fillModulationFrame(int channel, double *pmframe, double *amfram
     }
     else if (*freq > 0) {  // Should the getModulation function be called even if the channel is currently disbaled (e.g. to maintain some kind of coherence or incoherence between the random streams?)
       mod = getModulation(channel, *freq);
-      *pm = mod.pm * m_pmAmount.getAmountAt(*freq);
-      *am = mod.am * m_amAmount.getAmountAt(*freq);
+      pm[j] = mod.pm * m_pmAmount.getAmountAt(*freq);
+      am[j] = mod.am * m_amAmount.getAmountAt(*freq);
 //      *bw = mod.bw;
     }
-    pm++;
-    am++;
+//    pm++;
+//    am++;
 //    bw++;
     freq++;
   }
-  m_counter += skip;
+//  m_counter += skip;
   return 0;
 }
 
@@ -92,15 +92,21 @@ void Modulators::setPmAmount(std::vector<ModBreakPoint> breakpoints)
   m_pmAmount = ModAmount(breakpoints);
 }
 
+void Modulators::nextPosition()
+{
+  m_position++;
+  assert(m_position <= m_bufferSize);
+}
+
 MODSAMPLE Modulators::getModulation(int channel, double frequency)
 {
   Ratios r = m_frequencyBands.getRatios(frequency);
   assert(r.lowerIndex < m_numBands);
   MODSAMPLE modul;
-  modul.pm = m_PhaseModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
-  modul.pm += m_PhaseModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
-  modul.am = m_AmpModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
-  modul.am += m_AmpModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
+  modul.pm = m_PhaseModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient;
+  modul.pm += m_PhaseModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+  modul.am = m_AmpModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient;
+  modul.am += m_AmpModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient;
 //  mod.bw = m_BwModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
 //  mod.bw += m_BwModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
   return modul;
@@ -108,7 +114,7 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 
 int Modulators::fillModBuffer()
 {
-  m_counter = 0;
+  m_position = 0;
   for (int channel = 0; channel < m_numChannels; channel++) {
     for (int band = 0; band < m_numBands; band++) {
       double *pm = m_PhaseModulationBlocks[channel][band];

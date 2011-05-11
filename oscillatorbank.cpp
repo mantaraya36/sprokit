@@ -66,7 +66,7 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws,
   double *freq = freqs;
   double *amp = amps;
   double *bw = bws;
-  double *phmod = m_pmframe;
+  double *phmod = m_pmframe;  // This is where the frame will be stored
   double *ampmod = m_amframe;
 //  double *bwmod = m_bwframe;
   m_modulators->fillModulationFrame(m_speaker->index, phmod, ampmod, freqs);
@@ -78,12 +78,13 @@ double OscillatorBank::next(double *freqs, double *amps, double *bws,
     else if (*freq > 0) {
 //      amod = sqrt( 1.0 - (*bw) ) + ( (*ampmod) * sqrt( 2.0 * (*bw ) ) );  // sqrt is very expensive!
 //      amod = 1 + *ampmod + (*bw);
-      out += m_bank[i].next(*freq, (*phmod)*pmDepth, (*amp)*amod);
+      out += m_bank[i].next(*freq, phmod[i]*pmDepth, (*amp)*amod);
+//      out += m_bank[i].next(*freq, (*phmod)*pmDepth, (*amp)*amod);
     }
     ++freq;
     ++amp;
     ++bw;
-    ++phmod;
+//    ++phmod;
     ++ampmod;
   }
   return out;

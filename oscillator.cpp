@@ -52,7 +52,7 @@ int Oscillator::fillBuffer(double *output, int size,
 double Oscillator::next(double frequency, double phaseOffset, double amplitude)
 {
   assert(frequency > 0 && frequency < 1.0/(m_samplePeriod * 2.0) && m_currentPhase >= 0);
-  assert(phaseOffset == 0);
+//  assert(phaseOffset == 0);
   double out;
 #ifdef OSC_SINE_FUNC
   out = amplitude * sin(m_currentPhase + (phaseOffset * 2 * 3.14159);
@@ -66,7 +66,7 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
     m_lastFrequency = frequency;
   }
   offset = phaseOffset * OSCILLATOR_TABLE_SIZE;
-  std::cerr << "Oscillator::next " << frequency << "--" << offset << std::endl;
+//  std::cerr << "Oscillator::next " << frequency << "--" << offset << std::endl;
   ibase = (int) (m_currentPhase + offset);
   frac = m_currentPhase + offset - ibase;
   while (ibase >= OSCILLATOR_TABLE_SIZE) {
@@ -86,5 +86,6 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
   while (m_currentPhase < 0) {
     m_currentPhase += OSCILLATOR_TABLE_SIZE;
   }
+  out = phaseOffset;
   return out;
 }

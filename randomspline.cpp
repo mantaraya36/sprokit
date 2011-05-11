@@ -2,6 +2,7 @@
 #include "randomspline.h"
 #include <iostream>
 #include <cassert>
+#include <sys/time.h>
 
 /// \todo Make range configurable
 RandomSpline::RandomSpline(int seed)
@@ -15,7 +16,10 @@ RandomSpline::RandomSpline(int seed)
 //  assert(m_limit > m_range);
   setNumPoints(64);
   if (seed < 0) {
-    seed = time(NULL) + (int) this; // otherwise all splines will seed equally as they are created at the same time!
+    timeval tim;
+    gettimeofday(&tim, NULL);
+    seed = tim.tv_usec;
+    std::cerr << "RandomSpline seed = " << seed << std::endl;
   }
   // variate_generator template is a handy wrapper class that combines
   // an engine and a distribution into a single function object
@@ -31,7 +35,6 @@ RandomSpline::RandomSpline(int seed)
   newBreakpoint(); // Pre-fill breakpoint history
 }
 
-/// \todo Use spline or quadratic interpolation instead of linear.
 double RandomSpline::next()
 {
   if (m_counter >= m_numPoints) { // Time to generate a new value
@@ -40,7 +43,7 @@ double RandomSpline::next()
   }
 //  m_value = m_startBreakpoint + ( (m_endBreakpoint - m_startBreakpoint)
 //                 * (m_counter / (double) m_numPoints) );
-  m_value = splineInterpolation(m_counter / (double) m_numPoints);
+  m_value = cubicInterpolation(m_counter / (double) m_numPoints);
   m_counter++;
   return m_value;
 }
@@ -87,7 +90,7 @@ void RandomSpline::newBreakpoint()
   m_S = m_startBreakpoint;
 }
 
-double RandomSpline::splineInterpolation(double fraction)
+double RandomSpline::cubicInterpolation(double fraction)
 {
   return m_P * fraction *fraction*fraction
       + m_Q * fraction * fraction + m_R* fraction + m_S;
