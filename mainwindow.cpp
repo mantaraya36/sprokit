@@ -3,21 +3,43 @@
 #include <QDebug>
 #include <QFileDialog>
 
+#include <iostream>
+
 #include "mainwindow.h"
 #include "sdifsynth.h"
 #include "audiofilesynth.h"
 #include "testfilesynth.h"
 #include "ui_mainwindow.h"
-
 #ifdef SP_USE_JACK
 #include "rtsynth.h"
 #endif
-
 
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow)
 {
+  QStringList args = qApp->arguments();
+  if (args.size() == 2) { // Single argument, so treat as path
+    QString samplePath = "/../Signals/";
+    if (QDir(args.at(1)).exists()) {
+      samplePath = args.at(1);
+    }
+    QStringList nameFilters;
+    nameFilters << "*.wav";
+    QString path = QDir::currentPath();
+    QStringList files = QDir(path + samplePath).entryList(nameFilters,QDir::Files);
+    foreach(QString file, files) {
+      int numChnls = 2;
+      double modAmount = 0.0;
+      qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2").arg(numChnls).arg(modAmount);
+      processFile(path + samplePath + file, path + QDir::separator() + file,
+                  2, 0.0);
+
+    }
+  }
+  else {
+    qWarning() << "Command line argument error. Unrecognized arguments.";
+  }
   ui->setupUi(this);
   connect(ui->processButton, SIGNAL(released()),
           this, SLOT(process()));
@@ -43,31 +65,12 @@ MainWindow::~MainWindow()
 
 void MainWindow::process()
 {
-  qDebug() << "MainWindow::process()";
-  int sampleRate = 44100;
   int numChnls = ui->outputChannelsSpinBox->value();
-  int numOscillators = 1024;
-  int bufferSize = 128;
   QString inputName = ui->inputLineEdit->text();
   QString outputName = ui->outputLineEdit->text();
   double modAmount = ui->modAmountSpinBox->value()/100.0;
-  if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
-    SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
-                    outputName.toStdString(), numOscillators,
-                    1, bufferSize);
-    synth.setPmModulationDepth(modAmount);
-    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
-    synth.syntheziseFile();
-  }
-  else { // Try to open as soundfile
-    AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
-                    outputName.toStdString(), numOscillators,
-                    1, bufferSize);
-    synth.setPmModulationDepth(modAmount);
-    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
-    synth.syntheziseFile();
-  }
-  qDebug() << "MainWindow::process() finished.";
+  processFile(inputName, outputName,
+              numChnls, modAmount);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -95,6 +98,34 @@ void MainWindow::writeSettings()
   QSettings s("Cabrera", "SpatialProcessor");
   s.setValue("input", ui->inputLineEdit->text());
   s.setValue("output", ui->outputLineEdit->text());
+}
+
+/// \todo set sample rate from input file
+void MainWindow::processFile(QString inputName, QString outputName,
+                             int numChnls, double modAmount)
+{
+//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
+//       <<  outputName << " " << numChnls << modAmount;
+  int sampleRate = 44100;
+  int numOscillators = 1024;
+  int bufferSize = 128;
+  if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
+    SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
+                    outputName.toStdString(), numOscillators,
+                    1, bufferSize);
+    synth.setPmModulationDepth(modAmount);
+    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+    synth.syntheziseFile();
+  }
+  else { // Try to open as soundfile
+    AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
+                    outputName.toStdString(), numOscillators,
+                    1, bufferSize);
+    synth.setPmModulationDepth(modAmount);
+    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+    synth.syntheziseFile();
+  }
+//  qDebug() << "MainWindow::process() finished.";
 }
 
 void MainWindow::browseInput()

@@ -86,6 +86,5 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
   while (m_currentPhase < 0) {
     m_currentPhase += OSCILLATOR_TABLE_SIZE;
   }
-  out = phaseOffset;
   return out;
 }

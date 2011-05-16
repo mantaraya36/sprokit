@@ -11,7 +11,11 @@ Random Spline Generator
 #ifndef RANDOMSPLINE_H
 #define RANDOMSPLINE_H
 
+#define USE_MERSENNE_TWISTER
+
+#ifdef USE_MERSENNE_TWISTER
 #include <tr1/random>
+#endif
 
 typedef enum {
   CLAMP,
@@ -87,9 +91,10 @@ class RandomSpline
     ConstraintMode m_mode;
     /// Number of points between new breakpoint
     int m_numPoints;
+#ifdef USE_MERSENNE_TWISTER
     /// Mersenne Twister generator
     std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt;
-
+#endif
     /// Number of samples generated since last breakpoint
     int m_counter;
 };

@@ -15,7 +15,7 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
-#define SP_DIAGNOSTICS
+//#define SP_DIAGNOSTICS
 //#define SP_DEEP_DIAGNOSTICS
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
@@ -237,9 +237,9 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
     while ( it != m_partials.end() && !((*it).isLast() ) ) {
       if ((*it).isActive()) {
         RtBreakPoint b = (*it).getLastBreakPoint();
-        std::cerr << std::setprecision(10) << k << " " << b.totalTime() << " " << b.amplitude()
-            << " " << b.frequency() << " " << b.phase()
-            << " " << b.bw() << std::endl;
+//        std::cerr << std::setprecision(10) << k << " " << b.totalTime() << " " << b.amplitude()
+//            << " " << b.frequency() << " " << b.phase()
+//            << " " << b.bw() << std::endl;
       }
       k++;
       it++;

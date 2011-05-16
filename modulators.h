@@ -18,7 +18,7 @@
 typedef struct {
   double am;
   double pm;
-  double bw;
+//  double bw;
 } MODSAMPLE;
 
 class ModBreakPoint{
@@ -96,6 +96,9 @@ public:
     /** \brief Set breakpoints describing the amount of phase modulation amount as a function of frequency
     */
     void setPmAmount(std::vector<ModBreakPoint> breakpoints);
+    /** \brief Set the channel matrix m_channelMatrix
+      */
+    void setChannelMatrix(std::vector<std::vector<double> > &matrix);
     /** \brief Increment read position counter. Must be called after processing all channels with thier modulators, before going into the next sample
       */
     void nextPosition();
@@ -126,7 +129,14 @@ public:
     /// vector containing the filter classes for all control bands of all channels used for bw modulation
     std::vector<std::vector<LPFilter *> > m_bwfilters;
 
+    /// 2D Matrix to store coefficients to relate modulators to channels
+    /// Each row of the vector corresponds to a channel and contains the amount of each modulator to add into the total channel modulation
+    /// Is a unity matrix by default (except for the global modulator which is 0, the matrix is not symmetrical...)
+    std::vector<std::vector<double> > m_channelMatrix;
+
+    /// Global amount/depth of amplitude modulation (0-1)
     ModAmount m_amAmount;
+    /// Global amount/depth of phase modulation (0-1)
     ModAmount m_pmAmount;
     FrequencyBands m_frequencyBands;
     /// Vector containing the phase modulation block for all the channels and all of the bands within each, as an array of size m_bufferSize

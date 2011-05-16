@@ -27,6 +27,8 @@ private:
 
     void readSettings();
     void writeSettings();
+    void processFile(QString inputName, QString outputName,
+                     int numChnls, double modAmount);
 
   private slots:
     void browseInput();

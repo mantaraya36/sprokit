@@ -21,7 +21,11 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize
   for (int i = 0; i < m_numChannels + 1; i++) {
     m_amsplines[i].resize(m_numBands);
     m_pmsplines[i].resize(m_numBands);
-//    m_noiseStreams[i].resize(m_numBands);
+    for (int j = 0; j < m_numBands; j++) {
+      m_pmsplines[i][j].setNumPoints(512);
+      m_pmsplines[i][j].setMaxJump(0.3);
+      m_pmsplines[i][j].setMinJump(0.05);
+    }
   }
 
   m_PhaseModulationBlocks.resize(m_numChannels + 1);
@@ -40,6 +44,18 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize
       m_bwfilters[i][j] = new LPFilter();
     }
   }
+  m_channelMatrix.resize(m_numChannels);
+  for (int i = 0; i < m_numChannels; i++) {
+    m_channelMatrix[i].resize(m_numBands);
+    for (int j = 0; j < m_numBands; j++) {
+      if (i == j) {
+        m_channelMatrix[i][j] = 1.0;
+      }
+      else {
+        m_channelMatrix[i][j] = 0.0;
+      }
+    }
+  }
 }
 
 Modulators::~Modulators()
@@ -54,7 +70,6 @@ Modulators::~Modulators()
   }
 }
 
-/// \todo Should phase mod be multiplied by 2 pi ?
 int Modulators::fillModulationFrame(int channel, double *pmframe, double *amframe,
                                     double *frequencies/*, int skip*/)
 {
@@ -92,6 +107,11 @@ void Modulators::setPmAmount(std::vector<ModBreakPoint> breakpoints)
   m_pmAmount = ModAmount(breakpoints);
 }
 
+void Modulators::setChannelMatrix(std::vector<std::vector<double> > &matrix)
+{
+  m_channelMatrix = matrix;
+}
+
 void Modulators::nextPosition()
 {
   m_position++;
@@ -103,12 +123,19 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
   Ratios r = m_frequencyBands.getRatios(frequency);
   assert(r.lowerIndex < m_numBands);
   MODSAMPLE modul;
-  modul.pm = m_PhaseModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient;
-  modul.pm += m_PhaseModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient;
-  modul.am = m_AmpModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient;
-  modul.am += m_AmpModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient;
-//  mod.bw = m_BwModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
-//  mod.bw += m_BwModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
+  modul.pm = 0.0;
+  modul.am = 0.0;
+  for (int i = 0; i < m_numBands; i++) {
+    double amount = m_channelMatrix[channel][i];
+    if (amount != 0) {
+      modul.pm = m_PhaseModulationBlocks[i][r.lowerIndex][m_position] * r.lowerCoefficient;
+      modul.pm += m_PhaseModulationBlocks[i][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+      modul.am = m_AmpModulationBlocks[i][r.lowerIndex][m_position] * r.lowerCoefficient;
+      modul.am += m_AmpModulationBlocks[i][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+      //  mod.bw = m_BwModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
+      //  mod.bw += m_BwModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
+    }
+  }
   return modul;
 }
 
