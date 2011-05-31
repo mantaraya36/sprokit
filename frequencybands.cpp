@@ -3,12 +3,6 @@
 
 #include <cassert>
 
-//template <class T>
-//std::vector<T>& operator<<(std::vector<T>& vec, const T& x) {
-//    vec.push_back(x);
-//    return vec;
-//}
-
 FrequencyBands::FrequencyBands()
 {
 }

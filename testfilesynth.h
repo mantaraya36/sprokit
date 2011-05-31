@@ -13,7 +13,7 @@ class TestFileSynth : public FileSynth
     TestFileSynth(std::string outputName);
 
   protected:
-    virtual int fillPathsFrame(int channel);
+//    virtual int fillPathsFrame(int channel);
 
   private:
     int m_counter;

@@ -2,6 +2,7 @@
 #include <QSettings>
 #include <QDebug>
 #include <QFileDialog>
+#include <QMessageBox>
 
 #include <iostream>
 
@@ -20,20 +21,21 @@ MainWindow::MainWindow(QWidget *parent) :
 {
   QStringList args = qApp->arguments();
   if (args.size() == 2) { // Single argument, so treat as path
-    QString samplePath = "/../Signals/";
+    QString samplePath = "../Signals/";
     if (QDir(args.at(1)).exists()) {
       samplePath = args.at(1);
     }
     QStringList nameFilters;
     nameFilters << "*.wav";
     QString path = QDir::currentPath();
-    QStringList files = QDir(path + samplePath).entryList(nameFilters,QDir::Files);
+    QStringList files = QDir(path  + QDir::separator() + samplePath).entryList(nameFilters,QDir::Files);
     foreach(QString file, files) {
       int numChnls = 2;
       double modAmount = 0.0;
-      qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2").arg(numChnls).arg(modAmount);
-      processFile(path + samplePath + file, path + QDir::separator() + file,
-                  2, 0.0);
+      double mix = 1.0;
+      qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
+      processFile(path + QDir::separator() + samplePath + file, path + QDir::separator() + file,
+                  2, modAmount, mix);
 
     }
   }
@@ -69,8 +71,9 @@ void MainWindow::process()
   QString inputName = ui->inputLineEdit->text();
   QString outputName = ui->outputLineEdit->text();
   double modAmount = ui->modAmountSpinBox->value()/100.0;
+  double mix = ui->mixSpinBox->value()/100.0;
   processFile(inputName, outputName,
-              numChnls, modAmount);
+              numChnls, modAmount, mix);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -102,18 +105,25 @@ void MainWindow::writeSettings()
 
 /// \todo set sample rate from input file
 void MainWindow::processFile(QString inputName, QString outputName,
-                             int numChnls, double modAmount)
+                             int numChnls, double modAmount,
+                             double mix)
 {
 //  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 //       <<  outputName << " " << numChnls << modAmount;
-  int sampleRate = 44100;
   int numOscillators = 1024;
-  int bufferSize = 128;
+  int bufferSize = 512;
+  double sampleRate = 44100;
+  if (!QFile::exists(inputName)) {
+    QMessageBox::critical(this, "Error",
+                          "Could not find file.");
+    return;
+  }
   if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
     SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
     synth.setPmModulationDepth(modAmount);
+    synth.setMix(mix);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }
@@ -122,6 +132,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
     synth.setPmModulationDepth(modAmount);
+    synth.setMix(mix);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }

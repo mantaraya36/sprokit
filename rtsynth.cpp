@@ -3,7 +3,6 @@
 #include <cstdlib>
 #include <iostream>
 #include <string.h>
-#include "oscillatorbank.h"
 
 #define MAX_OUTPUTS 64
 
@@ -140,21 +139,3 @@ int RtSynth::jack_process (jack_nframes_t nframes, void *arg)
 #endif
   return 0;
 }
-
-//#ifdef SP_INTERNAL_ANALYSIS
-//int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, BreakPoint *breakPoints)
-//{
-//  float *curBufPos = outBuf;
-//  m_oscBanks[channel]->fillBuffer(channel, (double *)outBuf, m_bufferSize, breakPoints);
-//  return 0;
-//}
-//#else
-//int RtSynth::fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, std::list<RtPartial> & partials)
-//{
-//  float *curBufPos = outBuf;
-//  double *freqs, *amps,  *bws;
-//  m_oscBanks[channel]->next(freqs, amps, bws);
-//  return 0;
-//}
-//
-//#endif

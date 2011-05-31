@@ -1,10 +1,9 @@
-
-#include "sdifsynth.h"
-
-
 #include <vector>
 #include <iostream>
 #include <cassert>
+
+#include "rtpartial.h"
+#include "sdifsynth.h"
 
 #define MAX_SDIF_COLS 8
 
@@ -29,36 +28,33 @@ SdifSynth::SdifSynth(double sampleRate, int numInChnls,
   m_sdifFile = SdifFOpen (inputName.c_str(), eReadFile);
 
   // Pre-allocate vectors (to avoid having to reallocate memory during run)
-  newSdifFrame.resize(m_numInChnls);
-  newSdifFrameTimeSamples.resize(m_numInChnls);
-  oldSdifFrame.resize(m_numInChnls);
-  oldSdifFrameTimeSamples.resize(m_numInChnls);
-  m_ampDelta.resize(m_numInChnls);
-  m_freqDelta.resize(m_numInChnls);
-  m_bwDelta.resize(m_numInChnls);
-  m_trackActive.resize(m_numInChnls);
+  // The sizes of these should actually be determined by the number of channels in the SDIF file, but currently only one channel is supported
+  m_sdifFrame.resize(m_numInChnls);
+  m_sdifFrameTimeSamples.resize(m_numInChnls);
+//  m_ampDelta.resize(m_numInChnls);
+//  m_freqDelta.resize(m_numInChnls);
+//  m_bwDelta.resize(m_numInChnls);
+//  m_trackActive.resize(m_numInChnls);
   for (int i = 0; i < m_numInChnls; i++) {
-    newSdifFrame[i].resize(m_numOscillators);
-    oldSdifFrame[i].resize(m_numOscillators);
-    m_trackActive[i] = (bool *) calloc(m_numOscillators, sizeof(bool));
-    m_ampDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
-    m_freqDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
-    m_bwDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
+    m_sdifFrame[i].resize(m_numOscillators);
+//    m_trackActive[i] = (bool *) calloc(m_numOscillators, sizeof(bool));
+//    m_ampDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
+//    m_freqDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
+//    m_bwDelta[i] = (double *) calloc(m_numOscillators, sizeof(double));
     for (int j = 0; j < m_numOscillators; j++) {
-      m_trackActive[i][j] = false;
-      newSdifFrame[i][j].resize(MAX_SDIF_COLS);
-      oldSdifFrame[i][j].resize(MAX_SDIF_COLS);
+//      m_trackActive[i][j] = false;
+      m_sdifFrame[i][j].resize(MAX_SDIF_COLS);
     }
   }
   SdifFReadGeneralHeader(m_sdifFile); /* Read file header */
   SdifFReadAllASCIIChunks (m_sdifFile); /* Read ASCII header info, such as name-value tables */
   // Assume 8-col Loris file
-  m_trackIndex = 0;
-  m_freqIndex = 1;
-  m_ampIndex = 2;
-  m_phsIndex = 3;
-  m_bwIndex = 4;
-  m_offsetIndex = 6;
+  SDIF_INDEX = 0;
+  SDIF_FREQ = 1;
+  SDIF_AMP = 2;
+  SDIF_PHS = 3;
+  SDIF_BW = 4;
+  SDIF_OFFSET = 6;
 
 //  5th column: noise
 //
@@ -101,156 +97,252 @@ SdifSynth::SdifSynth(double sampleRate, int numInChnls,
 //  active.
   // Always read first frame
   readNewSdifFrame(0);
-  for (int i = 0; i < m_numInChnls; i++) { // Initialize all oscillators off
-    oldSdifFrame[i][0][m_trackIndex] = -1;
-  }
 }
 
 SdifSynth::~SdifSynth()
 {
   SdifFClose (m_sdifFile);
   SdifGenKill ();
-  for (int i = 0; i < m_numInChnls; i ++) {
-    free(m_ampDelta[i]);
-    free(m_freqDelta[i]);
-    free(m_bwDelta[i]);
-    free(m_trackActive[i]);
-  }
 }
 
-int SdifSynth::fillPathsFrame(int channel)
+/// \todo implement reading multiple channels from SDIF file
+int SdifSynth::processInputBuffer()
 {
-  if (!m_sdifFile) {
-    return -1;
-  }
-  int ret = 0;
-  int oscCounter = 0;
-  int trackCounter = 0;
-  double *amp = m_amps;
-  double *freq = m_freqs;
-  double *phs = m_phs;
-  double *bws = m_bws;
-  double *ampDelta = m_ampDelta[channel];
-  double *freqDelta = m_freqDelta[channel];
-  double *bwDelta = m_bwDelta[channel];
-  bool *active = m_trackActive[channel];
-  while (m_elapsedSamples >= newSdifFrameTimeSamples[channel]) {  // First check if current SDIF frame has finished, if so, read a new one
-    // Apparently it's valid for Loris to produce frames with the same time (Since they can have different offsets
-    oldSdifFrame[channel] = newSdifFrame[channel];
-    oldSdifFrameTimeSamples[channel] = newSdifFrameTimeSamples[channel];
-    ret = readNewSdifFrame(channel);
-    if (m_offsetIndex == -1) { // No offset, so calculate deltas right away
-      double deltaSamples = newSdifFrameTimeSamples[channel]
-                             - oldSdifFrameTimeSamples[channel];
-      int j = 0; // track counter for no offset
-      for (int i = 0; i < m_numOscillators; i++) {  // Calculate deltas for all oscillators
-        if (oldSdifFrame[channel][j][m_trackIndex] < 0) { // No more tracks
-          break;
-        }
-        if (i == (oldSdifFrame[channel][j][m_trackIndex]) ) { // Assumes partials are sorted in sdif matrix
-          m_ampDelta[channel][i] = (newSdifFrame[channel][j][m_ampIndex]
-                          - oldSdifFrame[channel][j][m_ampIndex])
-              / deltaSamples;
-          m_freqDelta[channel][i] = (newSdifFrame[channel][j][m_freqIndex]
-                          - oldSdifFrame[channel][j][m_freqIndex])
-              / deltaSamples;
-          m_bwDelta[channel][i] = (newSdifFrame[channel][j][m_bwIndex]
-                        - oldSdifFrame[channel][j][m_bwIndex])
-              / deltaSamples;
-          j++;
-        }
+  int ret;
+  while (m_elapsedSamples + m_bufferSize >= m_sdifFrameTimeSamples[0]) {  // First check if current SDIF frame has finished, if so, read a new one
+    // Apparently it's valid for Loris to produce frames with the same time (Since they can have different offsets)
+    ret = readNewSdifFrame(0);
+//    if (m_offsetIndex == -1) { // No offset, so calculate deltas right away
+//      double deltaSamples = newSdifFrameTimeSamples[channel]
+//                            - oldSdifFrameTimeSamples[channel];
+//      int j = 0; // track counter for no offset
+//      for (int i = 0; i < m_numOscillators; i++) {  // Calculate deltas for all oscillators
+//        if (oldSdifFrame[channel][j][m_trackIndex] < 0) { // No more tracks
+//          break;
+//        }
+//        if (i == (oldSdifFrame[channel][j][m_trackIndex]) ) { // Assumes partials are sorted in sdif matrix
+//          m_ampDelta[channel][i] = (newSdifFrame[channel][j][m_ampIndex]
+//                                    - oldSdifFrame[channel][j][m_ampIndex])
+//              / deltaSamples;
+//          m_freqDelta[channel][i] = (newSdifFrame[channel][j][m_freqIndex]
+//                                     - oldSdifFrame[channel][j][m_freqIndex])
+//              / deltaSamples;
+//          m_bwDelta[channel][i] = (newSdifFrame[channel][j][m_bwIndex]
+//                                   - oldSdifFrame[channel][j][m_bwIndex])
+//              / deltaSamples;
+//          j++;
+//        }
+//      }
+//    }
+    //    std::cout << "Time: " << (double) curElapsed/(double) m_sampleRate << std::endl;
+    int channel  = 0; // implement for multiple channels of SDIF file
+    PartialNode *p = m_partialCollection->partialsHead;
+    for (int i = 0; i < m_sdifFrame[channel].size(); i++) {
+      if (m_sdifFrame[channel][i][SDIF_INDEX] == p->number) {
+
       }
     }
-//    std::cout << "Time: " << (double) curElapsed/(double) m_sampleRate << std::endl;
-  }
-  while (oscCounter < m_numOscillators) {  // Now traverse oscillators
-    if (oldSdifFrame[channel][trackCounter][m_trackIndex] < 0) { // No more tracks
-      *amp = 0;
-      *freq = -1; // Mark as last track
-      break;
-    }
-    if (*active == true) { // Track is an active track
-      *amp = *amp + *ampDelta;
-      *freq = *freq + *freqDelta;
-      if (m_bwIndex > 0) {
-        *bws = *bws + *bwDelta;
-      } else {
-        *bws = 0;
-      }
-    }
-    if (oscCounter == (oldSdifFrame[channel][trackCounter][m_trackIndex]) ) { // Track present in SDIF file. Assumes partials are sorted in sdif matrix
-      if (m_offsetIndex > 0 &&
-          m_elapsedSamples - oldSdifFrameTimeSamples[channel]
-          == (unsigned int) (oldSdifFrame[channel][trackCounter][m_offsetIndex]*m_sampleRate)) { // Offset reached, process track breakpoint.
-        int newTrackIndex = 0;
-        while (true) { // Find index of track in new sdif frame
-          if (newTrackIndex >= m_numOscillators
-              || newSdifFrame[channel][newTrackIndex][m_freqIndex] == 1) { // Last track in sdif frame
-            newTrackIndex = -1;
-            break;
-          }
-          if (oscCounter == (newSdifFrame[channel][newTrackIndex][m_trackIndex])) {
-            break;
-          }
-          newTrackIndex++;
-        }
-        if (*active == false) { // Start of a track
-          *active = true;
-        }
-        if (newTrackIndex >= 0) { // if track is present on new frame
-          *amp = oldSdifFrame[channel][trackCounter][m_ampIndex];
-          *freq = oldSdifFrame[channel][trackCounter][m_freqIndex];
-          if (m_phsIndex > 0) {
-            *phs = oldSdifFrame[channel][trackCounter][m_phsIndex];
-          } else {
-            *phs = 0;
-          }
-          if (m_bwIndex > 0) {
-            *bws = oldSdifFrame[channel][trackCounter][m_bwIndex];
-          } else {
-            *bws = 0;
-          }
-          double deltaSamples = newSdifFrameTimeSamples[channel]
-                                - oldSdifFrameTimeSamples[channel]
-                                +  ( (newSdifFrame[channel][newTrackIndex][m_offsetIndex]
-                                      - oldSdifFrame[channel][trackCounter][m_offsetIndex])
-                                     * m_sampleRate );
-          *ampDelta = (newSdifFrame[channel][newTrackIndex][m_ampIndex]
-                         - oldSdifFrame[channel][trackCounter][m_ampIndex])
-             / deltaSamples;
-          *freqDelta = (newSdifFrame[channel][newTrackIndex][m_freqIndex]
-                          - oldSdifFrame[channel][trackCounter][m_freqIndex])
-              / deltaSamples;
-  //        std::cout << "m_freqDelta[channel] " << m_freqDelta[channel] + oscCounter << " freqDelta " << freqDelta << std::endl;
-          *bwDelta = (newSdifFrame[channel][newTrackIndex][m_bwIndex]
-                        - oldSdifFrame[channel][trackCounter][m_bwIndex])
-              / deltaSamples;
-        }
-        else { // Track not present in new frame, flush to 0
-          *amp = 0;
-          *freq = 0;  // Must set to zero in case there is a -1 here
-          *active = false;
-        }
-      }
-      trackCounter++;
-    }
-    else { // Track is not present in SDIF file
-      *amp = 0;
-      *freq = 0;  // Must set to zero in case there is a -1 here
-      *active = false;
-    }
-    amp++;
-    freq++;
-    phs++;
-    bws++;
-    active++;
-    ampDelta++;
-    freqDelta++;
-    bwDelta++;
-    oscCounter++;
+
+//      while (p != 0) {  // Now traverse oscillators
+//        if (oldSdifFrame[channel][trackCounter][SDIF_INDEX] < 0) { // No more tracks
+//          *amp = 0;
+//          *freq = -1; // Mark as last track
+//          break;
+//        }
+//        if (*active == true) { // Track is an active track
+//          *amp = *amp + *ampDelta;
+//          *freq = *freq + *freqDelta;
+//          if (m_bwIndex > 0) {
+//            *bws = *bws + *bwDelta;
+//          } else {
+//            *bws = 0;
+//          }
+//        }
+//        if (oscCounter == (oldSdifFrame[channel][trackCounter][SDIF_OFFSET]) ) { // Track present in SDIF file. Assumes partials are sorted in sdif matrix
+//          if (m_offsetIndex > 0 &&
+//              m_elapsedSamples - oldSdifFrameTimeSamples[channel]
+//              == (unsigned int) (oldSdifFrame[channel][trackCounter][SDIF_OFFSET]*m_sampleRate)) { // Offset reached, process track breakpoint.
+//            int newTrackIndex = 0;
+//            while (true) { // Find index of track in new sdif frame
+//              if (newTrackIndex >= m_numOscillators
+//                  || newSdifFrame[channel][newTrackIndex][SDIF_FREQ] == 1) { // Last track in sdif frame
+//                newTrackIndex = -1;
+//                break;
+//              }
+//              if (oscCounter == (newSdifFrame[channel][newTrackIndex][SDIF_OFFSET])) {
+//                break;
+//              }
+//              newTrackIndex++;
+//            }
+//            if (*active == false) { // Start of a track
+//              *active = true;
+//            }
+//            if (newTrackIndex >= 0) { // if track is present on new frame
+//              *amp = oldSdifFrame[channel][trackCounter][SDIF_AMP];
+//              *freq = oldSdifFrame[channel][trackCounter][SDIF_FREQ];
+//              if (SDIF_PHS > 0) {
+//                *phs = oldSdifFrame[channel][trackCounter][SDIF_PHS];
+//              } else {
+//                *phs = 0;
+//              }
+//              if (SDIF_BW > 0) {
+//                *bws = oldSdifFrame[channel][trackCounter][SDIF_BW];
+//              } else {
+//                *bws = 0;
+//              }
+//              double deltaSamples = newSdifFrameTimeSamples[channel]
+//                                    - oldSdifFrameTimeSamples[channel]
+//                                    +  ( (newSdifFrame[channel][newTrackIndex][SDIF_OFFSET]
+//                                          - oldSdifFrame[channel][trackCounter][SDIF_OFFSET])
+//                                         * m_sampleRate );
+//              *ampDelta = (newSdifFrame[channel][newTrackIndex][SDIF_AMP]
+//                             - oldSdifFrame[channel][trackCounter][SDIF_AMP])
+//                 / deltaSamples;
+//              *freqDelta = (newSdifFrame[channel][newTrackIndex][SDIF_FREQ]
+//                              - oldSdifFrame[channel][trackCounter][SDIF_FREQ])
+//                  / deltaSamples;
+//      //        std::cout << "m_freqDelta[channel] " << m_freqDelta[channel] + oscCounter << " freqDelta " << freqDelta << std::endl;
+//              *bwDelta = (newSdifFrame[channel][newTrackIndex][SDIF_BW]
+//                            - oldSdifFrame[channel][trackCounter][SDIF_BW])
+//                  / deltaSamples;
+//            }
+//            else { // Track not present in new frame, flush to 0
+//              *amp = 0;
+//              *freq = 0;  // Must set to zero in case there is a -1 here
+//              *active = false;
+//            }
+//          }
+//          trackCounter++;
+//        }
+//        else { // Track is not present in SDIF file
+//          *amp = 0;
+//          *freq = 0;  // Must set to zero in case there is a -1 here
+//          *active = false;
+//        }
+//        amp++;
+//        freq++;
+//        phs++;
+//        bws++;
+//        active++;
+//        ampDelta++;
+//        freqDelta++;
+//        bwDelta++;
+//        oscCounter++;
+//      }
+//
+//
+//
+//  }
   }
   return ret;
 }
+
+//int SdifSynth::fillPathsFrame(int channel)
+//{
+//  if (!m_sdifFile) {
+//    return -1;
+//  }
+//  int ret = 0;
+//  int oscCounter = 0;
+//  int trackCounter = 0;
+////  double *amp = m_amps;
+////  double *freq = m_freqs;
+////  double *phs = m_phs;
+////  double *bws = m_bws;
+//  double *ampDelta = m_ampDelta[channel];
+//  double *freqDelta = m_freqDelta[channel];
+//  double *bwDelta = m_bwDelta[channel];
+//  bool *active = m_trackActive[channel];
+
+
+//  while (oscCounter < m_numOscillators) {  // Now traverse oscillators
+//    if (oldSdifFrame[channel][trackCounter][m_trackIndex] < 0) { // No more tracks
+//      *amp = 0;
+//      *freq = -1; // Mark as last track
+//      break;
+//    }
+//    if (*active == true) { // Track is an active track
+//      *amp = *amp + *ampDelta;
+//      *freq = *freq + *freqDelta;
+//      if (m_bwIndex > 0) {
+//        *bws = *bws + *bwDelta;
+//      } else {
+//        *bws = 0;
+//      }
+//    }
+//    if (oscCounter == (oldSdifFrame[channel][trackCounter][m_trackIndex]) ) { // Track present in SDIF file. Assumes partials are sorted in sdif matrix
+//      if (m_offsetIndex > 0 &&
+//          m_elapsedSamples - oldSdifFrameTimeSamples[channel]
+//          == (unsigned int) (oldSdifFrame[channel][trackCounter][m_offsetIndex]*m_sampleRate)) { // Offset reached, process track breakpoint.
+//        int newTrackIndex = 0;
+//        while (true) { // Find index of track in new sdif frame
+//          if (newTrackIndex >= m_numOscillators
+//              || newSdifFrame[channel][newTrackIndex][m_freqIndex] == 1) { // Last track in sdif frame
+//            newTrackIndex = -1;
+//            break;
+//          }
+//          if (oscCounter == (newSdifFrame[channel][newTrackIndex][m_trackIndex])) {
+//            break;
+//          }
+//          newTrackIndex++;
+//        }
+//        if (*active == false) { // Start of a track
+//          *active = true;
+//        }
+//        if (newTrackIndex >= 0) { // if track is present on new frame
+//          *amp = oldSdifFrame[channel][trackCounter][m_ampIndex];
+//          *freq = oldSdifFrame[channel][trackCounter][m_freqIndex];
+//          if (m_phsIndex > 0) {
+//            *phs = oldSdifFrame[channel][trackCounter][m_phsIndex];
+//          } else {
+//            *phs = 0;
+//          }
+//          if (m_bwIndex > 0) {
+//            *bws = oldSdifFrame[channel][trackCounter][m_bwIndex];
+//          } else {
+//            *bws = 0;
+//          }
+//          double deltaSamples = newSdifFrameTimeSamples[channel]
+//                                - oldSdifFrameTimeSamples[channel]
+//                                +  ( (newSdifFrame[channel][newTrackIndex][m_offsetIndex]
+//                                      - oldSdifFrame[channel][trackCounter][m_offsetIndex])
+//                                     * m_sampleRate );
+//          *ampDelta = (newSdifFrame[channel][newTrackIndex][m_ampIndex]
+//                         - oldSdifFrame[channel][trackCounter][m_ampIndex])
+//             / deltaSamples;
+//          *freqDelta = (newSdifFrame[channel][newTrackIndex][m_freqIndex]
+//                          - oldSdifFrame[channel][trackCounter][m_freqIndex])
+//              / deltaSamples;
+//  //        std::cout << "m_freqDelta[channel] " << m_freqDelta[channel] + oscCounter << " freqDelta " << freqDelta << std::endl;
+//          *bwDelta = (newSdifFrame[channel][newTrackIndex][m_bwIndex]
+//                        - oldSdifFrame[channel][trackCounter][m_bwIndex])
+//              / deltaSamples;
+//        }
+//        else { // Track not present in new frame, flush to 0
+//          *amp = 0;
+//          *freq = 0;  // Must set to zero in case there is a -1 here
+//          *active = false;
+//        }
+//      }
+//      trackCounter++;
+//    }
+//    else { // Track is not present in SDIF file
+//      *amp = 0;
+//      *freq = 0;  // Must set to zero in case there is a -1 here
+//      *active = false;
+//    }
+//    amp++;
+//    freq++;
+//    phs++;
+//    bws++;
+//    active++;
+//    ampDelta++;
+//    freqDelta++;
+//    bwDelta++;
+//    oscCounter++;
+//  }
+//  return ret;
+//}
 
 /**
     \todo Doesn't accept more than one channel per SDIF file.
@@ -258,7 +350,7 @@ int SdifSynth::fillPathsFrame(int channel)
 */
 int SdifSynth::readNewSdifFrame(int channel)
 {
-  assert(channel < m_numInChnls);
+  assert(channel = 0); // Only one channel is currently supported
   SdifSignature mysig  = SdifSignatureConst ('1','T','R','C');
   size_t  bytesread = 0;
   int	eof = 0;	/* End-of-file flag */
@@ -278,11 +370,11 @@ int SdifSynth::readNewSdifFrame(int channel)
     }
     if (!eof)
     {    /* Access frame header information */
-      newSdifFrameTimeSamples[channel]     = (unsigned long) (SdifFCurrTime (m_sdifFile)*m_sampleRate);
+      m_sdifFrameTimeSamples[channel]     = (unsigned long) (SdifFCurrTime (m_sdifFile)*m_sampleRate);
       SdifSignature   sig      = SdifFCurrFrameSignature (m_sdifFile);
       SdifUInt4       streamid = SdifFCurrID (m_sdifFile);
       std::cout << "Frame sig: " << sig << " Frame streamid: " << streamid
-          << " Time: " << (double)newSdifFrameTimeSamples[channel]/(double) m_sampleRate << std::endl;
+          << " Time: " << (double)m_sdifFrameTimeSamples[channel]/(double) m_sampleRate << std::endl;
       SdifUInt4       nmatrix  = SdifFCurrNbMatrix (m_sdifFile);
       unsigned int m;
 
@@ -307,10 +399,10 @@ int SdifSynth::readNewSdifFrame(int channel)
             for (col = 1; col <= ncols; col++)
             {
               value = SdifFCurrOneRowCol (m_sdifFile, col);
-              newSdifFrame[channel][row][col - 1] = value;
+              m_sdifFrame[channel][row][col - 1] = value;
             }
           }
-          newSdifFrame[channel][row][0] = -1; // Mark last row
+          m_sdifFrame[channel][row][0] = -1; // Mark last row
         }
         else
         {

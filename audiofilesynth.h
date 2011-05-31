@@ -19,7 +19,8 @@ public:
 
 
 protected:
-    virtual int fillPathsFrame(int channel);
+//    virtual int fillPathsFrame(int channel);
+    virtual int processInputBuffer();
 
 private:
     /** \brief Set properties of input and output files

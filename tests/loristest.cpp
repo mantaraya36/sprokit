@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 
-void printPartials(LorisAnalysis &l);
+// void printPartials(LorisAnalysis &l);
 void printBreakPoints(LorisAnalysis &l);
 
 int main(int argc, char *argv[])
@@ -22,7 +22,7 @@ int main(int argc, char *argv[])
   l.processBuffer(buf + nsamps*3/4 , nsamps/4);
   //  printBreakPoints(l);
   printPartials(l);
-  Loris::PartialList::iterator it;
+  std::list<RtPartial>::iterator it;
   int j = 0;
   it = l.partials().begin();
   while ( it != l.partials().end()) {
@@ -36,27 +36,27 @@ int main(int argc, char *argv[])
   free(buf);
 }
 
-void printPartials(LorisAnalysis &l)
-{
-  Loris::PartialList::iterator it;
-  int j = 0;
-  it = l.partials().begin();
-  while ( it != l.partials().end()) {
-    printf("Partial %i-", j);
-    int k = 0;
-    Loris::Breakpoint b = (*it).first();
-    std::map< double, Loris::Breakpoint > map = (*it).getBreakpointMap();
-    std::map< double, Loris::Breakpoint >::iterator it2 = map.begin();
-    while (it2 != map.end() ) {
-      printf("BKP %i:\n\tTime: %f\n\tAmp %f\n\tFreq %f\n\tPhase %f\n\tBw %f\n", k ,
-             it2->first, it2->second.amplitude(), it2->second.frequency(), it2->second.phase(), it2->second.bandwidth());
-      k++;
-      it2++;
-    }
-    it++;
-    j++;
-  }
-}
+// void printPartials(LorisAnalysis &l)
+// {
+//   std::list<RtPartial>::iterator it;
+//   int j = 0;
+//   it = l.partials().begin();
+//   while ( it != l.partials().end()) {
+//     printf("Partial %i-", j);
+//     int k = 0;
+//     Loris::Breakpoint b = (*it).first();
+//     std::map< double, Loris::Breakpoint > map = (*it).getBreakpointMap();
+//     std::map< double, Loris::Breakpoint >::iterator it2 = map.begin();
+//     while (it2 != map.end() ) {
+//       printf("BKP %i:\n\tTime: %f\n\tAmp %f\n\tFreq %f\n\tPhase %f\n\tBw %f\n", k ,
+//              it2->first, it2->second.amplitude(), it2->second.frequency(), it2->second.phase(), it2->second.bandwidth());
+//       k++;
+//       it2++;
+//     }
+//     it++;
+//     j++;
+//   }
+// }
 
 void printBreakPoints(LorisAnalysis &l)
 {

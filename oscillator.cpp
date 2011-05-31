@@ -17,6 +17,7 @@ Oscillator::Oscillator(double sampleRate, double initialFreq)
   m_currentPhase = 0.0;
   m_phaseSkip = 2 * M_PI * m_samplePeriod * initialFreq;
   m_table = 0;
+  m_old = 0.0;
 }
 
 Oscillator::~Oscillator()
@@ -61,10 +62,8 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
   assert(m_table != 0);
   double frac, delta, offset;
   int ibase,inext;
-  if (frequency != m_lastFrequency) {  // Maybe this occurs too often to make this check inefficient?
-    m_phaseSkip = OSCILLATOR_TABLE_SIZE * frequency * m_samplePeriod;
-    m_lastFrequency = frequency;
-  }
+  m_phaseSkip = OSCILLATOR_TABLE_SIZE * frequency * m_samplePeriod;
+  m_lastFrequency = frequency;
   offset = phaseOffset * OSCILLATOR_TABLE_SIZE;
 //  std::cerr << "Oscillator::next " << frequency << "--" << offset << std::endl;
   ibase = (int) (m_currentPhase + offset);
@@ -86,5 +85,7 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
   while (m_currentPhase < 0) {
     m_currentPhase += OSCILLATOR_TABLE_SIZE;
   }
+//  assert (fabs(m_old-out) < 0.1);
+  m_old = out;
   return out;
 }

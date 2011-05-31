@@ -27,7 +27,7 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize
       m_pmsplines[i][j].setMinJump(0.05);
     }
   }
-
+  // Number of streams is number of channels + 1
   m_PhaseModulationBlocks.resize(m_numChannels + 1);
   m_AmpModulationBlocks.resize(m_numChannels + 1);
   m_BwModulationBlocks.resize(m_numChannels + 1);
@@ -44,15 +44,15 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize
       m_bwfilters[i][j] = new LPFilter();
     }
   }
-  m_channelMatrix.resize(m_numChannels);
+  m_streamMatrix.resize(m_numChannels);
   for (int i = 0; i < m_numChannels; i++) {
-    m_channelMatrix[i].resize(m_numBands);
-    for (int j = 0; j < m_numBands; j++) {
+    m_streamMatrix[i].resize(m_numChannels + 1);
+    for (int j = 0; j < m_numChannels + 1; j++) {
       if (i == j) {
-        m_channelMatrix[i][j] = 1.0;
+        m_streamMatrix[i][j] = 1.0;
       }
       else {
-        m_channelMatrix[i][j] = 0.0;
+        m_streamMatrix[i][j] = 0.0;
       }
     }
   }
@@ -70,33 +70,6 @@ Modulators::~Modulators()
   }
 }
 
-int Modulators::fillModulationFrame(int channel, double *pmframe, double *amframe,
-                                    double *frequencies/*, int skip*/)
-{
-  double *pm = pmframe;
-  double *am = amframe;
-//  double *bw = bwframe;
-  double *freq = frequencies;
-  MODSAMPLE mod;
-  for (int j = 0; j < m_numBands; j++) {
-    if (*freq == -1) {
-      break;
-    }
-    else if (*freq > 0) {  // Should the getModulation function be called even if the channel is currently disbaled (e.g. to maintain some kind of coherence or incoherence between the random streams?)
-      mod = getModulation(channel, *freq);
-      pm[j] = mod.pm * m_pmAmount.getAmountAt(*freq);
-      am[j] = mod.am * m_amAmount.getAmountAt(*freq);
-//      *bw = mod.bw;
-    }
-//    pm++;
-//    am++;
-//    bw++;
-    freq++;
-  }
-//  m_counter += skip;
-  return 0;
-}
-
 void Modulators::setAmAmount(std::vector<ModBreakPoint> breakpoints)
 {
   m_amAmount = ModAmount(breakpoints);
@@ -107,9 +80,14 @@ void Modulators::setPmAmount(std::vector<ModBreakPoint> breakpoints)
   m_pmAmount = ModAmount(breakpoints);
 }
 
-void Modulators::setChannelMatrix(std::vector<std::vector<double> > &matrix)
+void Modulators::setStreamMatrix(std::vector<std::vector<double> > &matrix)
 {
-  m_channelMatrix = matrix;
+  m_streamMatrix = matrix;
+}
+
+void Modulators::resetPosition()
+{
+  m_position = 0;
 }
 
 void Modulators::nextPosition()
@@ -125,15 +103,17 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
   MODSAMPLE modul;
   modul.pm = 0.0;
   modul.am = 0.0;
-  for (int i = 0; i < m_numBands; i++) {
-    double amount = m_channelMatrix[channel][i];
+  for (int stream = 0; stream < m_numChannels + 1; stream++) {
+    double amount = m_streamMatrix[channel][stream];
     if (amount != 0) {
-      modul.pm = m_PhaseModulationBlocks[i][r.lowerIndex][m_position] * r.lowerCoefficient;
-      modul.pm += m_PhaseModulationBlocks[i][r.lowerIndex + 1][m_position] * r.upperCoefficient;
-      modul.am = m_AmpModulationBlocks[i][r.lowerIndex][m_position] * r.lowerCoefficient;
-      modul.am += m_AmpModulationBlocks[i][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+      modul.pm = m_PhaseModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
+      modul.pm += m_PhaseModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+      modul.am = m_AmpModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
+      modul.am += m_AmpModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
       //  mod.bw = m_BwModulationBlocks[channel][r.lowerIndex][m_counter] * r.lowerCoefficient;
       //  mod.bw += m_BwModulationBlocks[channel][r.lowerIndex + 1][m_counter] * r.upperCoefficient;
+      modul.pm *= amount;
+      modul.am *= amount;
     }
   }
   return modul;
@@ -142,18 +122,15 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 int Modulators::fillModBuffer()
 {
   m_position = 0;
-  for (int channel = 0; channel < m_numChannels; channel++) {
+  for (int stream = 0; stream < m_numChannels + 1; stream++) {
     for (int band = 0; band < m_numBands; band++) {
-      double *pm = m_PhaseModulationBlocks[channel][band];
-      double *am = m_AmpModulationBlocks[channel][band];
+      double *pm = m_PhaseModulationBlocks[stream][band];
+      double *am = m_AmpModulationBlocks[stream][band];
       //      double *bw = m_BwModulationBlocks[chan][band];
       for (int i = 0; i < m_bufferSize; i++) {
-        //        *pm++ = m_pmsplines[chan][band].next();  // This pointer arithmetic's not working!
-        //        *am++ = m_amsplines[chan][band].next();
-        double nextPmMod = m_pmsplines[channel][band].next();
+        double nextPmMod = m_pmsplines[stream][band].next();
         pm[i] = nextPmMod;
-        am[i] = m_amsplines[channel][band].next();
-        //        std::cerr << "Modulators::fillBuffer " << this << " ch " << chan << " band " << band << " pm " << i << "-" << pm[i] << std::endl;
+        am[i] = m_amsplines[stream][band].next();
         //        *bw++ = m_bwfilters[chan][band]->next(m_noiseStreams[chan][band].next());
       }
     }

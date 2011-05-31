@@ -7,8 +7,7 @@ OBJECTS_DIR = build
 MOC_DIR = build/moc
 UI_DIR = build/ui
 
-#CONFIG+= SP_USE_JACK
-
+# CONFIG+= SP_USE_JACK
 # TEMPLATE = app
 # Dependencies
 LIBSDIFPATH = /usr/local/lib
@@ -48,7 +47,6 @@ INCLUDEPATH += Loris/
 SOURCES = main.cpp \
     mainwindow.cpp \
     oscillator.cpp \
-    oscillatorbank.cpp \
     randomspline.cpp \
     randomstream.cpp \
     sdifsynth.cpp \
@@ -76,10 +74,8 @@ SOURCES = main.cpp \
     audiofilesynth.cpp \
     rtpartial.cpp \
     rtpartialbuilder.cpp
-
 HEADERS = mainwindow.h \
     oscillator.h \
-    oscillatorbank.h \
     randomspline.h \
     randomstream.h \
     sdifsynth.h \
@@ -106,15 +102,13 @@ HEADERS = mainwindow.h \
     Loris/KaiserWindow.h \
     Loris/SpectralPeaks.h \
     Loris/SpectralPeakSelector.h \
-    Loris/BreakpointEnvelope.h \
-    \ # Loris/phasefix.h # trajectorygenerator.h \
+    Loris/BreakpointEnvelope.h \ # Loris/phasefix.h # trajectorygenerator.h \
     audiofilesynth.h \
     rtpartial.h \
     rtpartialbuilder.h
 FORMS = mainwindow.ui
-
-SP_USE_JACK {
-SOURCES += rtsynth.cpp
-HEADERS += rtsynth.h
-DEFINES += SP_USE_JACK
+SP_USE_JACK { 
+    SOURCES += rtsynth.cpp
+    HEADERS += rtsynth.h
+    DEFINES += SP_USE_JACK
 }

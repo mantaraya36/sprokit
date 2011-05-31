@@ -68,6 +68,9 @@ class Oscillator
 
     /// Array containing the oscillation table, must be allocated to contain OSCILLATOR_TABLE_SIZE + 1 points
     double *m_table;
-};
+
+    // Debug
+    double m_old;
+  };
 
 #endif // OSCILLATOR_H

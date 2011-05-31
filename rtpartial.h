@@ -4,25 +4,44 @@
 
 #include <vector>
 
+#include "oscillator.h"
+
+class RtPartial;
+
+class PartialNode {
+public:
+  RtPartial *partial;
+  int number;
+  PartialNode *next;
+};
+
+/// \todo a PartialNode set could be included here to avoid having to do dynamic allocation when a new partial is created
+class PartialCollection
+{
+public:
+  std::vector<RtPartial> partialSet;
+  PartialNode *partialsHead;
+};
+
 class RtBreakPoint
 {
 public:
-  RtBreakPoint(long  offset = 0, long time = - 999999,
+  RtBreakPoint(long  offsetSamples = 0, long time = - 999999,
                double frequency = -1.0, double amplitude = 0.0,
                double phase = 0.0, double bw = 0.0)
-  {setBreakpoint(offset, time, frequency, amplitude, phase, bw);}
+  {setBreakpoint(offsetSamples, time, frequency, amplitude, phase, bw);}
 
-  long offset() {return m_offsetSamples;}
-  long time() {return m_timeSamples;}
+  long offsetSamples() {return m_offsetSamples;}
+  long timeSamples() {return m_timeSamples;}
   long totalTime() {return m_timeSamples + m_offsetSamples;}
   double frequency() {return m_frequency;}
   double amplitude() {return m_amplitude;}
   double phase() {return m_phase;}
   double bw() {return m_bw;}
 
-  void setBreakpoint(long offset, long time,
+  void setBreakpoint(long offsetSamples, long time,
                      double frequency, double amplitude, double phase, double bw) {
-    m_offsetSamples = offset; m_timeSamples = time;
+    m_offsetSamples = offsetSamples; m_timeSamples = time;
     m_frequency = frequency; m_amplitude = amplitude; m_phase = phase; m_bw = bw; }
 
 private:
@@ -41,8 +60,9 @@ class RtPartial
 {
 public:
     RtPartial(int sampleRate = -1, int bpBufferSize = 16, int hopSize = 256);
+    ~RtPartial();
 
-    void configure(int sampleRate, int bpBufferSize, int hopSize);
+    void configure(int sampleRate, int bpBufferSize, double attTime);
     /// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
     /// timeOffset is in seconds while timeSamples is in samples (to avoid deeper changes in Loris for now
     void newBreakpoint(double timeOffset, long timeSamples,
@@ -51,6 +71,8 @@ public:
                     double frequency, double amplitude, double phase, double bw);
     /// Partial has ended at last break point.
     void closeTrack();
+    /// True if partial has closed and it has reached an amplitude of 0 for the current value.
+    bool hasFinished();
     /// Get next value in breakpoint envelope. Must be called every sample when partial is active, like a ticker.
     RtBreakPoint next(long timeSamples);
     /// Mark partial as free and reset internal state
@@ -58,18 +80,15 @@ public:
 
     /// Returns whether partial's last breakpoint occured at samples, without considering the offset.
     bool lastBreakpointAt(long samples);
-    /// Returns most recent breakpoint written. Should be used for debugging and testing only
+    /// Returns most recent breakpoint written.
     RtBreakPoint getLastBreakPoint();
-    /// Frequency value for last written breakpoint
-    double lastFrequency();
     /// Whether partial has any breakpoints which are not 0 frequency, and partial is not last one
     bool isActive();
-    /// Whether partial is the last partial
-    bool isLast();
-    /// Mark this partial as the last partial on a list. The previous should be the last active partial.
-    void setLast(bool last = true);
+    /// C Array containing the oscillators associated with this partial. Must be allocated and initialized externally
+    Oscillator *m_oscillators;
 
 private:
+
     int m_sampleRate;
     std::vector<RtBreakPoint> m_bp;
     /// Holds the current interpolated values between current breakpoints
@@ -83,7 +102,8 @@ private:
     double m_phsHeight;
     double m_bwHeight;
 
-    int m_hopSize;
+    /// Attack time for new partials. Currently used for time to close partials too
+    double m_attTime;
 
     void updateDeltas();
 };
