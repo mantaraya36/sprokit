@@ -95,7 +95,7 @@ ReassignedSpectrum::ReassignedSpectrum( double *cwindow, double * cwindowDerivat
   std::vector<double> window, windowDerivative;
   window.assign(cwindow,cwindow+size);
   windowDerivative.assign(cwindowDerivative,cwindowDerivative+size);
-  ReassignedSpectrum::ReassignedSpectrum(window, windowDerivative);
+  ReassignedSpectrum(window, windowDerivative);
 }
 
 // ---------------------------------------------------------------------------
