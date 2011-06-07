@@ -145,7 +145,7 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
       p = p->next;
       continue;
     }
-    p->partial->printDebug();
+//    p->partial->printDebug();
     m_modulators->resetPosition();
     for (int j = 0; j < m_bufferSize; j++) {
       RtBreakPoint bp = p->partial->next(m_elapsedSamples + j);

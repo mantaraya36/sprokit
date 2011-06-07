@@ -32,8 +32,14 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
     nextIndex = 0;
   }
   assert(m_bp[nextIndex].frequency() == -1);
-  m_bp[nextIndex].setBreakpoint(newOffset, timeSamples,
-                                frequency, amplitude, phase, bw);
+  if (m_bp[m_bpLastIndex].totalTimeSamples() == timeSamples + newOffset) { // This can actually happen!
+    m_bp[nextIndex].setBreakpoint(newOffset + 1, timeSamples,
+                                  frequency, amplitude, phase, bw);
+  }
+  else {
+    m_bp[nextIndex].setBreakpoint(newOffset, timeSamples,
+                                  frequency, amplitude, phase, bw);
+  }
   int cur = m_bpLastIndex;
   int next = nextIndex;
   while (m_bp[cur].totalTimeSamples() > m_bp[next].totalTimeSamples()) { // Later partials can have an earlier time, so swap their contents but not their timeSamples
@@ -94,7 +100,10 @@ void RtPartial::closeTrack()
     newBreakpoint(((double) m_bp[m_bpLastIndex].offsetSamples()/m_sampleRate) + m_closeTime,
                   m_bp[m_bpLastIndex].timeSamples(),
                   m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
-    newBreakpoint(((double) m_bp[m_bpLastIndex].offsetSamples()/m_sampleRate) + (2.0 *m_closeTime),
+    newBreakpoint(((double) m_bp[m_bpLastIndex].offsetSamples()/m_sampleRate) + m_closeTime + 1,
+                  m_bp[m_bpLastIndex].timeSamples(),
+                  m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
+    newBreakpoint(((double) m_bp[m_bpLastIndex].offsetSamples()/m_sampleRate) + m_closeTime + 2.001,
                   m_bp[m_bpLastIndex].timeSamples(),
                   -1,0,0,0); // Mark end
   }
@@ -102,7 +111,7 @@ void RtPartial::closeTrack()
 
 bool RtPartial::hasFinished()
 {
-  if (getLastBreakPoint().frequency() == -1) {
+  if (m_bp[(m_bpReadIndex + 2)%m_bp.size()].frequency() == -1) {
     return true;
   }
   return false;
@@ -158,8 +167,7 @@ void RtPartial::reset()
 
 bool RtPartial::lastBreakpointAt(long samples)
 {
-  return samples == m_bp[m_bpLastIndex].timeSamples()
-      && m_bp[m_bpLastIndex].frequency() != -1.0;
+  return samples == m_bp[m_bpLastIndex].timeSamples();
 }
 
 RtBreakPoint RtPartial::getLastBreakPoint()
@@ -183,7 +191,6 @@ void RtPartial::printDebug()
   while ( index != m_bpLastIndex ) {
     RtBreakPoint bp = m_bp[index];
     std::cerr << "BP " << index  << ":" << m_bp[index].totalTimeSamples() << "-" << m_bp[index].frequency() << ".." << m_bp[index].amplitude() << std::endl;
-
     index = (index + 1) % m_bp.size();
   }
 }
