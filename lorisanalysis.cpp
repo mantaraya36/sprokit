@@ -40,7 +40,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
   m_freqFloor = minFrequency;
-  m_ampFloor = -90.0;
+  m_ampFloor = -70.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
   m_sideLobeLevel = -m_ampFloor +20;
@@ -202,7 +202,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       itp++; c++;
     }
 #endif
-    m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples ); // Time is middle of window
+    m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples + (m_winsize/2) ); // Time is middle of window
 #endif
     totalsamps -= m_hopsize;
     m_inBufferRead += m_hopsize;
@@ -237,7 +237,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       if (p->partial->isActive()) {
         RtBreakPoint b = p->partial->getLastBreakPoint();
         std::cerr << std::setprecision(10) << p->number
-            << " " << b.totalTime() << " " << b.amplitude()
+            << " " << b.totalTimeSamples() << " " << b.amplitude()
             << " " << b.frequency() << " " << b.phase()
             << " " << b.bw() << std::endl;
       }

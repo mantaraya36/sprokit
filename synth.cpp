@@ -11,6 +11,8 @@ Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
     /*m_amps(0), m_freqs(0), m_phs(0), m_bws(0),*/ m_modulators(0), m_topology(0)
 {
   m_elapsedSamples = 0;
+  m_chanbufs = 0;
+  m_numPartialBreakpoints = 48;
   //  m_numPartials = numOscillators;
   m_partialCollection = new PartialCollection;
   m_partialCollection->partialsHead = NULL;  // Should move this to the PartialCollection constructor
@@ -23,14 +25,14 @@ Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
 
 Synth::~Synth()
 {
-//  free(m_amps);
-//  free(m_freqs);
-//  free(m_phs);
-//  free(m_bws);
   delete m_partialCollection;
   delete m_modulators;
   delete m_topology;
   free(m_table);
+  for (int i = 0; i < SP_MAX_IN; i++) {
+    free (m_chanbufs[i]);
+  }
+  free(m_chanbufs);
 }
 
 void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
@@ -42,8 +44,37 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
   m_bufferSize = bufferSize;
   m_numControlBands = 25;
   m_maxPartials = 1024;
-  double attTime = 0.01;
-  m_partialCollection->partialSet.resize(m_numOscillators);
+  double attTime = 0.001;
+  double closeTime = 0.005;
+  if (m_chanbufs != 0) {
+    for (int i = 0; i < SP_MAX_IN; i++) {
+      free (m_chanbufs[i]);
+    }
+    free(m_chanbufs);
+  }
+  m_chanbufs = (double **) calloc(SP_MAX_IN, sizeof(double *));
+  for (int i = 0; i < SP_MAX_IN; i++) {
+    m_chanbufs[i] = (double *) calloc(bufferSize, sizeof(double));
+  }
+  m_partialCollection->freeNodes = new PartialNode;
+  PartialNode * node = m_partialCollection->freeNodes;
+  node->partial = new RtPartial;
+  node->partial->configure(m_sampleRate,
+                          m_numPartialBreakpoints,
+                          attTime,
+                          closeTime);
+  for (int i = 0; i < m_maxPartials - 1; i++) {
+    node->next = new PartialNode;
+    node = node->next;
+    node->partial = new RtPartial;
+    node->partial->configure(m_sampleRate,
+                            m_numPartialBreakpoints,
+                            attTime,
+                            closeTime);
+  }
+  node->next = NULL;
+  node = m_partialCollection->freeNodes;
+  // Shouldn't numOscillators and numPartials be one single variable?
   for (int i = 0; i < m_numOscillators; i++) {
     Oscillator *oscils = (Oscillator *) calloc(m_numOutChnls,
                                               sizeof(Oscillator));
@@ -51,10 +82,8 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
       oscils[j] = Oscillator(sampleRate);
       oscils[j].setTable(m_table);
     }
-    m_partialCollection->partialSet[i].m_oscillators = oscils;
-  }
-  for (int i = 0; i < m_maxPartials; i++) {
-    m_partialCollection->partialSet[i].configure(m_sampleRate, 16, attTime);
+    node->partial->m_oscillators = oscils;
+    node = node->next;
   }
 
   if (m_modulators != 0) {
@@ -83,17 +112,20 @@ int Synth::fillOutputBuffers(double **outBufs)
   m_modulators->fillModBuffer();
   PartialNode *p = m_partialCollection->partialsHead;
   while (p != 0) {
+    int tempSamples = m_elapsedSamples;
     for (int j = 0; j < m_bufferSize; j++) {
-      RtBreakPoint bp = p->partial->next(m_elapsedSamples);
+      RtBreakPoint bp = p->partial->next(tempSamples);
       m_modulators->nextPosition();
       for (int i = 0; i < m_numOutChnls; i++) {
         if (j == 0) { // Clear the buffers on first pass
           memset(outBufs[i], 0, m_bufferSize * sizeof(double));
         }
         MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
-        outBufs[i][j] += p->partial->m_oscillators[i].next(bp.frequency() + mod.pm, bp.phase(), bp.amplitude());
+        double value = p->partial->m_oscillators[i].next(bp.frequency() + mod.pm,
+                                                         bp.phase(), bp.amplitude());
+        outBufs[i][j] += (value * m_mix) + (m_chanbufs[i][j] * (1 - m_mix) );
       }
-      m_elapsedSamples++;
+      tempSamples++;
     }
     p = p->next;
   }
@@ -113,22 +145,32 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
       p = p->next;
       continue;
     }
+    p->partial->printDebug();
     m_modulators->resetPosition();
     for (int j = 0; j < m_bufferSize; j++) {
-      RtBreakPoint bp = p->partial->next(m_elapsedSamples);
+      RtBreakPoint bp = p->partial->next(m_elapsedSamples + j);
+//      if (bp.amplitude() == 0) {
+//        continue;
+//      }
       for (int i = 0; i < m_numOutChnls; i++) {
         MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
-        outBuf[(j*m_numOutChnls) + i ]
-            += p->partial->m_oscillators[i].next(bp.frequency(), mod.pm, bp.amplitude());
-//        outBuf[(j*m_numOutChnls) + i ]
-//            += p->partial->m_oscillators[i].next(bp.frequency(), bp.phase() + mod.pm, bp.amplitude());
+        double value = p->partial->m_oscillators[i].next(bp.frequency(),
+                                                         mod.pm * m_pmDepth,
+                                                         bp.amplitude() * (1 + (mod.am * m_amDepth)));
+        outBuf[(j*m_numOutChnls) + i ] += (value * m_mix);
       }
       m_modulators->nextPosition();
-      m_elapsedSamples++;
     }
-    m_elapsedSamples -= m_bufferSize;
     p = p->next;
   }
+  // Now mix in original signal
+  for (int j = 0; j < m_bufferSize; j++) {
+    for (int i = 0; i < m_numOutChnls; i++) {
+      /// \todo allow multiple channels
+      outBuf[(j*m_numOutChnls) + i ] += m_chanbufs[0][j] * (1 - m_mix);
+    }
+  }
+  m_elapsedSamples += m_bufferSize;
   return ret;
 }
 

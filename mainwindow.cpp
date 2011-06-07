@@ -32,10 +32,11 @@ MainWindow::MainWindow(QWidget *parent) :
     foreach(QString file, files) {
       int numChnls = 2;
       double modAmount = 0.0;
+      double amAmount = 0.0;
       double mix = 1.0;
       qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
       processFile(path + QDir::separator() + samplePath + file, path + QDir::separator() + file,
-                  2, modAmount, mix);
+                  2, modAmount, amAmount, mix);
 
     }
   }
@@ -71,9 +72,11 @@ void MainWindow::process()
   QString inputName = ui->inputLineEdit->text();
   QString outputName = ui->outputLineEdit->text();
   double modAmount = ui->modAmountSpinBox->value()/100.0;
+  double amAmount = ui->amAmountSpinBox->value()/100.0;
   double mix = ui->mixSpinBox->value()/100.0;
   processFile(inputName, outputName,
-              numChnls, modAmount, mix);
+              numChnls, modAmount,
+              amAmount, mix);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -93,6 +96,10 @@ void MainWindow::readSettings()
   QSettings s("Cabrera", "SpatialProcessor");
   ui->inputLineEdit->setText(s.value("input").toString());
   ui->outputLineEdit->setText(s.value("output").toString());
+  ui->outputChannelsSpinBox->setValue(s.value("outputChannels", 4).toInt());
+  ui->modAmountSpinBox->setValue(s.value("pmAmount", 5.0).toDouble());
+  ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
+  ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
 }
 
 void MainWindow::writeSettings()
@@ -101,11 +108,16 @@ void MainWindow::writeSettings()
   QSettings s("Cabrera", "SpatialProcessor");
   s.setValue("input", ui->inputLineEdit->text());
   s.setValue("output", ui->outputLineEdit->text());
+  s.setValue("outputChannels", ui->outputChannelsSpinBox->value());
+  s.setValue("pmAmount", ui->modAmountSpinBox->value());
+  s.setValue("amAmount", ui->amAmountSpinBox->value());
+  s.setValue("mix", ui->mixSpinBox->value());
 }
 
 /// \todo set sample rate from input file
 void MainWindow::processFile(QString inputName, QString outputName,
                              int numChnls, double modAmount,
+                             double amAmount,
                              double mix)
 {
 //  qDebug() << "MainWindow::processFile() " <<  inputName << " "
@@ -123,6 +135,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
     synth.setPmModulationDepth(modAmount);
+    synth.setAmModulationDepth(amAmount);
     synth.setMix(mix);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
@@ -132,6 +145,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
                     outputName.toStdString(), numOscillators,
                     1, bufferSize);
     synth.setPmModulationDepth(modAmount);
+    synth.setAmModulationDepth(amAmount);
     synth.setMix(mix);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();

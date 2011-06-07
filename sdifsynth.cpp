@@ -137,7 +137,7 @@ int SdifSynth::processInputBuffer()
     //    std::cout << "Time: " << (double) curElapsed/(double) m_sampleRate << std::endl;
     int channel  = 0; // implement for multiple channels of SDIF file
     PartialNode *p = m_partialCollection->partialsHead;
-    for (int i = 0; i < m_sdifFrame[channel].size(); i++) {
+    for (unsigned int i = 0; i < m_sdifFrame[channel].size(); i++) {
       if (m_sdifFrame[channel][i][SDIF_INDEX] == p->number) {
 
       }

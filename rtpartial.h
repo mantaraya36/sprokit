@@ -19,8 +19,8 @@ public:
 class PartialCollection
 {
 public:
-  std::vector<RtPartial> partialSet;
   PartialNode *partialsHead;
+  PartialNode *freeNodes;
 };
 
 class RtBreakPoint
@@ -33,11 +33,12 @@ public:
 
   long offsetSamples() {return m_offsetSamples;}
   long timeSamples() {return m_timeSamples;}
-  long totalTime() {return m_timeSamples + m_offsetSamples;}
+  long totalTimeSamples() {return m_timeSamples + m_offsetSamples;}
   double frequency() {return m_frequency;}
   double amplitude() {return m_amplitude;}
   double phase() {return m_phase;}
   double bw() {return m_bw;}
+  void reset() {setBreakpoint(0,-999999,-1, 0, 0, 0);}
 
   void setBreakpoint(long offsetSamples, long time,
                      double frequency, double amplitude, double phase, double bw) {
@@ -59,10 +60,12 @@ private:
 class RtPartial
 {
 public:
-    RtPartial(int sampleRate = -1, int bpBufferSize = 16, int hopSize = 256);
+    RtPartial(int sampleRate = -1, int bpBufferSize = 32);
     ~RtPartial();
 
-    void configure(int sampleRate, int bpBufferSize, double attTime);
+    /// Configure the partial
+    void configure(int sampleRate, int bpBufferSize, double attTime,
+                   double closeTime);
     /// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
     /// timeOffset is in seconds while timeSamples is in samples (to avoid deeper changes in Loris for now
     void newBreakpoint(double timeOffset, long timeSamples,
@@ -84,6 +87,8 @@ public:
     RtBreakPoint getLastBreakPoint();
     /// Whether partial has any breakpoints which are not 0 frequency, and partial is not last one
     bool isActive();
+
+    void printDebug();
     /// C Array containing the oscillators associated with this partial. Must be allocated and initialized externally
     Oscillator *m_oscillators;
 
@@ -102,8 +107,10 @@ private:
     double m_phsHeight;
     double m_bwHeight;
 
-    /// Attack time for new partials. Currently used for time to close partials too
+    /// Attack time for new partials. Currently used for ramp time when a new break point has an earlier time than a previous one.
     double m_attTime;
+    /// Closing time for partials
+    double m_closeTime;
 
     void updateDeltas();
 };

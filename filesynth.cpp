@@ -56,15 +56,14 @@ int FileSynth::syntheziseFile()
   double * outBufs;  // Interleaved multichannel buffer
   outBufs = (double *) calloc(m_bufferSize*m_numOutChnls, sizeof(double));
   int ret;
-  int num_buffers = 10;  // FIXME this is flaky! calculate proper number from window size and buffer size
+  int num_buffers = 14;  // FIXME this is flaky! calculate proper number from window size and buffer size
   for (int i = 0; i < num_buffers; i++) {
     ret = processInputBuffer();
   }
-  fillOutputBufferInterleaved(outBufs);
   while (ret == 0) {
+    fillOutputBufferInterleaved(outBufs);
     outfile.writef(outBufs,m_bufferSize);
     ret = processInputBuffer();
-    fillOutputBufferInterleaved(outBufs);
   }
   free(outBufs);
   std::cout << "FileSynth::syntheziseFile() " << m_outputName

@@ -597,7 +597,7 @@ static inline void applyFreqRamp( vector< double > & w  )
 	//	and has to be scaled by the ratio of the 
 	//	transform lengths, so that k spans the length
 	//	of the padded transforms, N)
-	for ( int k = 0 ; k < temp.size(); ++k ) 
+        for ( unsigned int k = 0 ; k < temp.size(); ++k )
 	{
 	   double x = (double)k;   // to get type promotion right
 		if ( k < temp.size() / 2 ) 
@@ -620,7 +620,7 @@ static inline void applyFreqRamp( vector< double > & w  )
 	//	seems that I want the imaginary part of the index-reversed
 	//	transform scaled by the size of the transform:
 	std::reverse( temp.begin() + 1, temp.end() );
-	for ( int i = 0; i < w.size(); ++i ) 
+        for ( unsigned int i = 0; i < w.size(); ++i )
 	{
 		w[i] = - imag( temp[i] ) / temp.size();
 	}

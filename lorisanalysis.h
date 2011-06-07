@@ -23,8 +23,8 @@ class LorisAnalysis
 {
 public:
     LorisAnalysis(PartialCollection *partialCollection,
-                  double sampleRate = 44100.0, double minFrequency = 30,
-                  double windowWidthHz = 90, unsigned int maxPartials = 512 );
+                  double sampleRate = 44100.0, double minFrequency = 40,
+                  double windowWidthHz = 160, unsigned int maxPartials = 512 );
     ~LorisAnalysis();
 
     void reset();

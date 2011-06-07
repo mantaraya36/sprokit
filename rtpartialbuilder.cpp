@@ -18,10 +18,11 @@ void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, PartialCollection *pa
                                      unsigned long frameTime)
 {
   // Scan all peaks
-  PartialNode *lowPartial = partialCollection->partialsHead;
+//  PartialNode *lowPartial = partialCollection->partialsHead;
   for (unsigned int p = 0; p < peaks.size(); p++) {
     Loris::SpectralPeak *peak = &peaks[p];
-    findMatch(peak, peaks, partialCollection, lowPartial, frameTime);
+    findMatch(peak, peaks, partialCollection,
+              partialCollection->partialsHead, frameTime);
   }
   finishBuild(partialCollection, frameTime);
 }
@@ -54,35 +55,35 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
   }
   if (!matched) {  // Peak was not matched, must find a free partial from preallocated partial set
     isNewTrack = true;
-    std::vector<RtPartial> *partialSet = &(partialCollection->partialSet);
-    int i;
-    RtPartial *freep = NULL;
-    for (i = 0; i < partialSet->size(); i++) {
-      freep = & ((*partialSet)[i]);
-      if ( ! freep->isActive() ) { // If partial is the last one or inactive, it means it is available
+    PartialNode *node = partialCollection->freeNodes;
+    unsigned int i = 0;
+    while (node != NULL) {
+      if ( ! node->partial->isActive() ) { // If partial is the last one or inactive, it means it is available
         break;
       }
+      node = node->next;
+      i++;
     }
-    if (i != partialSet->size()) { // There is a free partial in the set
+    if (node != NULL) { // There is a free partial in the set
       if (p == NULL) {
         if (partialCollection->partialsHead == NULL) { // This partial will be the single currently active partial
-          partialCollection->partialsHead = new PartialNode;
+          partialCollection->partialsHead = node;
           p = partialCollection->partialsHead;
         }
         else { // New partial is last one
           p = lastp;
-          p->next = new PartialNode;
+          p->next = node;
           p = p->next;
         }
-        p->partial = freep;
+        partialCollection->freeNodes = node->next;
         p->next = NULL;
         p->number = i;
       }
       else { // Insert partial
         PartialNode *nextPartial = lastp->next;
-        p->next = new PartialNode;
+        p->next = node;
         p = p->next;
-        p->partial = freep;
+        partialCollection->freeNodes = node->next;
         p->next = nextPartial;
         p->number = i;
       }
@@ -105,24 +106,24 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 
 void RtPartialBuilder::finishBuild(PartialCollection *partialCollection, unsigned long frameTime)
 {
-  // Make sure the partial after the last one active does have a frequency of -1
-  // This is done so that you have to scan the partial list only once here and save on the processing of inactive partials.
-  // This can be inefficient. It might be better to keep a count of active partials.
-
-  // Now remove nodes from linked list if they are closing and close partial track
+  // Now remove nodes from linked list if they are closing and close partial tracks without breakpoints this block
   PartialNode *oldp = NULL;
   PartialNode *p = partialCollection->partialsHead;
   while (p!= NULL) {
-    if (p->partial->hasFinished()) {
+    if ( p->partial->hasFinished() ) {
       if (p == partialCollection->partialsHead) {
+        PartialNode *node = partialCollection->freeNodes;
+        partialCollection->freeNodes = p;
         partialCollection->partialsHead = p->next;
-        free(p);
         p = p->next;
+        partialCollection->freeNodes->next = node;
       }
       else {
         oldp->next = p->next;
-        free(p);
+        PartialNode *node = partialCollection->freeNodes;
+        partialCollection->freeNodes = p;
         p = oldp->next;
+        partialCollection->freeNodes->next = node;
       }
       continue;
     }

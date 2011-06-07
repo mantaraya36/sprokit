@@ -29,6 +29,7 @@ private:
     void writeSettings();
     void processFile(QString inputName, QString outputName,
                      int numChnls, double modAmount,
+                     double amAmount,
                      double mix);
 
   private slots:

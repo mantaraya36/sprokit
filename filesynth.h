@@ -42,7 +42,7 @@ class FileSynth : public Synth
       \param numOscillators Number of oscillators for resynthesis
       \param bufferSize Size of processing buffer
     */
-    void setFileProperties(double sampleRate, int numInChnls, int numOutChnls,
+    void setFileProperties(double sampleRate,int numInChnls, int numOutChnls,
                            std::string outputName, int outBitDepth, int numOscillators, int bufferSize);
     /** \brief Generate an audio file.
       Internally calls the virtual method fillPathsFrame() which will be reimplemented by all children classes

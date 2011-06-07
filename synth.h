@@ -14,6 +14,8 @@
 
 #include <vector>
 
+#define SP_MAX_IN 8 // Maximum number of input channels
+
 class Modulators;
 class PartialCollection;
 class Topology;
@@ -81,6 +83,9 @@ protected:
     unsigned long m_elapsedSamples;
 
     PartialCollection *m_partialCollection;
+    /// Buffer containing the input samples. It should be filled by the virtual function processInputBuffer(). de-interleaved data.
+    double **m_chanbufs;
+    int m_numPartialBreakpoints;
 
 private:
     /// Depth of phase modulation
