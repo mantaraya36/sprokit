@@ -3,6 +3,7 @@
 #include <cassert>
 #include <iostream>
 #include <cmath>
+#include <cstdlib> // For malloc
 
 
 /// \todo Should the partials be stored inside this class for better data encapsulation?
@@ -12,100 +13,125 @@ RtPartialBuilder::RtPartialBuilder(double driftFactor)
   m_driftFactor = driftFactor;
 }
 
-/// \todo is there a chance frmaeTime wraps around?
-void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, std::list<RtPartial> &partials,
+/// \todo is there a chance frameTime wraps around?
+void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, PartialCollection *partialCollection,
                                      unsigned long frameTime)
 {
   // Scan all peaks
+//  PartialNode *lowPartial = partialCollection->partialsHead;
   for (unsigned int p = 0; p < peaks.size(); p++) {
     Loris::SpectralPeak *peak = &peaks[p];
-    findMatch(peak, peaks, partials, frameTime);
+    findMatch(peak, peaks, partialCollection,
+              partialCollection->partialsHead, frameTime);
   }
-  finishBuild(partials, frameTime);
+  finishBuild(partialCollection, frameTime);
 }
 
 /// \todo Set time offset and phase if necessary
-/// \todo Match partials to best match, not to first match
-void RtPartialBuilder::findMatch(Loris::SpectralPeak *peak, Loris::Peaks & peaks,
-                                 std::list<RtPartial> &partials, unsigned long frameTime)
+PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
+                                         Loris::Peaks & peaks,
+                                         PartialCollection *partialCollection,
+                                         PartialNode *startPartial,
+                                         unsigned long frameTime)
 {
-  std::list<RtPartial>::iterator partialIterator = partials.begin();
-  // We don't want to sort partials, as the order of the partials is the same order as the oscillators for resynthesis
-  //std::sort( peaks.begin(), peaks.end(), SpectralPeak::sort_increasing_freq );
+  assert(peak->frequency() < 22050);
+  PartialNode *p = startPartial;
+  PartialNode *lastp = NULL;
   double f2 = peak->frequency();
   bool isNewTrack = false;
-  assert(f2 < 22050);
-  while (partialIterator != partials.end()) { // Find the closest match for peak from partial list.
-    if ((*partialIterator).isLast()) { // Last active partial
-      partialIterator = partials.end(); // To mark partial as not matched
-      break;
-    }
-    if (!((*partialIterator).lastBreakpointAt(frameTime)) ) { // Only check if partial doesn't already have a breakpoint
-      double f1 = (*partialIterator).lastFrequency();
-      if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) ) { // Peak falls within acceptable range
+  bool matched = false;
+  while (p != NULL) { // Find the closest match for peak from partial list.
+    if (!(p->partial->lastBreakpointAt(frameTime)) ) { // Only check for match if partial doesn't already have a breakpoint
+      double f1 = p->partial->getLastBreakPoint().frequency();
+      if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor)  ) { // Peak falls within acceptable range
         if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
+          matched = true;
           break;
         }
       }
     }
-    partialIterator++;
+    lastp = p;
+    p = p->next;
   }
-  if (partialIterator == partials.end()) {  // Peak was not matched, must find a free partial
+  if (!matched) {  // Peak was not matched, must find a free partial from preallocated partial set
     isNewTrack = true;
-    partialIterator = partials.begin();
-    while (partialIterator != partials.end()) { // Find free partial
-      if ((*partialIterator).isLast() ) { // If partial is the last one or inactive, it means it is available
-        std::list<RtPartial>::iterator lastIterator = partialIterator;
-        lastIterator++;
-        if (lastIterator != partials.end()) { // Mark next one as last partial
-          (*lastIterator).setLast();
+    PartialNode *node = partialCollection->freeNodes;
+    unsigned int i = 0;
+    while (node != NULL) {
+      if ( ! node->partial->isActive() ) { // If partial is the last one or inactive, it means it is available
+        break;
+      }
+      node = node->next;
+      i++;
+    }
+    if (node != NULL) { // There is a free partial in the set
+      if (p == NULL) {
+        if (partialCollection->partialsHead == NULL) { // This partial will be the single currently active partial
+          partialCollection->partialsHead = node;
+          p = partialCollection->partialsHead;
         }
-        break;
+        else { // New partial is last one
+          p = lastp;
+          p->next = node;
+          p = p->next;
+        }
+        partialCollection->freeNodes = node->next;
+        p->next = NULL;
+        p->number = i;
       }
-      if (!((*partialIterator).isActive()) ) { // If partial is the last one or inactive, it means it is available
-        break;
+      else { // Insert partial
+        PartialNode *nextPartial = lastp->next;
+        p->next = node;
+        p = p->next;
+        partialCollection->freeNodes = node->next;
+        p->next = nextPartial;
+        p->number = i;
       }
-      partialIterator++;
     }
-  }
-  if (partialIterator != partials.end()) { // If partial was the last active one on the list, the finishBuild function ensures the last partial is marked, as the marker (-1) will be overwritten here
-    if (isNewTrack) {
-      (*partialIterator).startTrack(peak->time(),frameTime, peak->frequency(),
-                                    peak->amplitude(), 0.0, peak->bandwidth());
+    else  {  // No free partials
+      std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
+      return startPartial;
     }
-    else {
-      (*partialIterator).newBreakpoint(peak->time(),frameTime, peak->frequency(),
-                                       peak->amplitude(), 0.0, peak->bandwidth());
-    }
+  }  // If partial was the last active one on the list, the finishBuild function ensures the last partial is marked, as the marker (-1) will be overwritten here
+  if (isNewTrack) {
+    p->partial->startTrack(peak->time(),frameTime, peak->frequency(),
+                           peak->amplitude(), 0.0, peak->bandwidth());
   }
-  else  {  // No free partials
-    std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
+  else {
+    p->partial->newBreakpoint(peak->time(),frameTime, peak->frequency(),
+                              peak->amplitude(), 0.0, peak->bandwidth());
   }
+  return p;
 }
 
-void RtPartialBuilder::finishBuild(std::list<RtPartial> &partials, unsigned long frameTime)
+void RtPartialBuilder::finishBuild(PartialCollection *partialCollection, unsigned long frameTime)
 {
-  // Make sure the partial after the last one active does have a frequency of -1
-  // This is done so that you have to scan the partial list only once here and save on the processing of inactive partials.
-  // This can be inefficient. It might be better to keep a count of active partials.
-  std::list<RtPartial>::iterator partialIterator = partials.begin();
-  std::list<RtPartial>::iterator lastActive = partials.begin();
-  while (partialIterator != partials.end()) {
-    if ( ! ((*partialIterator).isLast())) {
-      if ((*partialIterator).isActive() ) {
-        lastActive = partialIterator;
+  // Now remove nodes from linked list if they are closing and close partial tracks without breakpoints this block
+  PartialNode *oldp = NULL;
+  PartialNode *p = partialCollection->partialsHead;
+  while (p!= NULL) {
+    if ( p->partial->hasFinished() ) {
+      if (p == partialCollection->partialsHead) {
+        PartialNode *node = partialCollection->freeNodes;
+        partialCollection->freeNodes = p;
+        partialCollection->partialsHead = p->next;
+        p = p->next;
+        partialCollection->freeNodes->next = node;
       }
+      else {
+        oldp->next = p->next;
+        PartialNode *node = partialCollection->freeNodes;
+        partialCollection->freeNodes = p;
+        p = oldp->next;
+        partialCollection->freeNodes->next = node;
+      }
+      continue;
     }
-    else { // If last partial then break, there should be nothing beyond it
-      break;
+    if ( !p->partial->lastBreakpointAt(frameTime) ) { // Partial has not had a breakpoint for this analysis window
+      p->partial->closeTrack();
     }
-    if ( !((*partialIterator).lastBreakpointAt(frameTime)) ) { // Partial has not had a breakpoint for this analysis window
-      (*partialIterator).closeTrack();
-    }
-    partialIterator++;
-  }
-  if (++lastActive != partials.end()) {
-    (*lastActive).setLast();
+    oldp = p;
+    p = p->next;
   }
 }
 

@@ -117,23 +117,20 @@
     </item>
     <item row="3" column="0" colspan="2">
      <layout class="QGridLayout" name="gridLayout">
-      <item row="0" column="1">
-       <spacer name="horizontalSpacer_3">
-        <property name="orientation">
-         <enum>Qt::Horizontal</enum>
+      <item row="5" column="3">
+       <widget class="QPushButton" name="runRtButton">
+        <property name="text">
+         <string>Run in Realtime</string>
         </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>40</width>
-          <height>20</height>
-         </size>
+        <property name="checkable">
+         <bool>true</bool>
         </property>
-       </spacer>
+       </widget>
       </item>
-      <item row="0" column="0">
+      <item row="0" column="1">
        <widget class="QDoubleSpinBox" name="modAmountSpinBox">
         <property name="suffix">
-         <string> %</string>
+         <string>%</string>
         </property>
         <property name="decimals">
          <number>1</number>
@@ -146,20 +143,66 @@
         </property>
        </widget>
       </item>
-      <item row="1" column="0">
+      <item row="0" column="0">
        <widget class="QLabel" name="label_4">
         <property name="text">
-         <string>Mod Amount (%)</string>
+         <string>PM Amount</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="2">
-       <widget class="QPushButton" name="runRtButton">
-        <property name="text">
-         <string>Run in Realtime</string>
+      <item row="0" column="2">
+       <spacer name="horizontalSpacer_3">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
         </property>
-        <property name="checkable">
-         <bool>true</bool>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="label_5">
+        <property name="text">
+         <string>Mix</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QDoubleSpinBox" name="mixSpinBox">
+        <property name="suffix">
+         <string>%</string>
+        </property>
+        <property name="maximum">
+         <double>100.000000000000000</double>
+        </property>
+        <property name="value">
+         <double>90.000000000000000</double>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="label_6">
+        <property name="text">
+         <string>AM Amount</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QDoubleSpinBox" name="amAmountSpinBox">
+        <property name="suffix">
+         <string>%</string>
+        </property>
+        <property name="decimals">
+         <number>1</number>
+        </property>
+        <property name="maximum">
+         <double>100.000000000000000</double>
+        </property>
+        <property name="value">
+         <double>5.000000000000000</double>
         </property>
        </widget>
       </item>
@@ -186,7 +229,7 @@
      <x>0</x>
      <y>0</y>
      <width>649</width>
-     <height>22</height>
+     <height>23</height>
     </rect>
    </property>
   </widget>
@@ -214,8 +257,8 @@
      <y>62</y>
     </hint>
     <hint type="destinationlabel">
-     <x>728</x>
-     <y>144</y>
+     <x>638</x>
+     <y>142</y>
     </hint>
    </hints>
   </connection>
@@ -226,12 +269,12 @@
    <slot>click()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>567</x>
-     <y>106</y>
+     <x>547</x>
+     <y>107</y>
     </hint>
     <hint type="destinationlabel">
-     <x>677</x>
-     <y>145</y>
+     <x>638</x>
+     <y>142</y>
     </hint>
    </hints>
   </connection>

@@ -5,7 +5,7 @@
 #include "synth.h"
 
 #include "lorisanalysis.h"
-#include "rtpartial.h"
+//#include "rtpartial.h"
 #include "jack/jack.h"
 
 class RtSynth: public Synth

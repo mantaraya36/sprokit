@@ -18,7 +18,7 @@
 typedef struct {
   double am;
   double pm;
-  double bw;
+//  double bw;
 } MODSAMPLE;
 
 class ModBreakPoint{
@@ -75,16 +75,12 @@ public:
     */
     Modulators(int numChannels, std::vector<double> &bands, int bufferSize);
     ~Modulators();
-    /** \brief Fill preallocated C arrays with one frame of modulation for a certain channel
-      \param channel index of channel to calculate modulation for
-      \param pmframe array where the phase modulation will be stored
-      \param amframe array where the amp modulation will be stored
-      \param frequencies array containing the frequencies for the current frame, to calculate the modulation amount from the modulator streams
-      \param skip Number of samples to skip
-      \retval a negative number on error, a 0 if all is well
+    /** \brief Fill the modulation buffers for all streams for all the frequency bands of each stream. These buffers hold the random curves for modulation for each frequency band.
+      \retval returns 0 on success
     */
-    int fillModulationFrame(int channel, double *pmframe, double *amframe,
-                            double *frequencies, int skip = 1);
+    int fillModBuffer();
+    /** \brief Determines how to calculate the ratios when interpolating between frequency bands
+    */
     void setMode(BandMode mode) {m_frequencyBands.setMode(mode);}
     /** \brief Set breakpoints describing the amount of amplitude modulation amount as a function of frequency
     */
@@ -92,19 +88,23 @@ public:
     /** \brief Set breakpoints describing the amount of phase modulation amount as a function of frequency
     */
     void setPmAmount(std::vector<ModBreakPoint> breakpoints);
-
-  private:
-    /** \brief Interpolate the amp and phase modulation value from two streams according to the control band frequencies and the input frequency
+    /** \brief Set the channel matrix m_channelMatrix, which maps streams to output channels
+      */
+    void setStreamMatrix(std::vector<std::vector<double> > &matrix);
+    /** \brief Reset read position counter. TO go through the modulator buffer once more
+      */
+    void resetPosition();
+    /** \brief Increment read position counter. Must be called after processing all channels with thier modulators, before going into the next sample
+      */
+    void nextPosition();
+    /** \brief Interpolate the amp and phase modulation value from two streams according to the control band frequencies and the input frequency, for the current position in the stream buffer
       \param channel channel to calculate block for
       \param frequency Input frequency
       \retval returns a MODSAMPLE structure which contains the phase modulation, the amplitude modulation and the bandwidth modulation value for the current sample
     */
     MODSAMPLE getModulation(int channel, double frequency);
-    /** \brief Fill the modulation buffers for a particular channel for all the frequency bands of that channel.
-      \param channel channel to calculate block for
-      \retval returns 0 on success
-    */
-    int fillModBuffer(int channel);
+
+  private:
 
     void setBands(std::vector<double> &bands) {m_frequencyBands.setBands(bands);m_numBands = bands.size();}
 
@@ -113,18 +113,25 @@ public:
     /// Number of noise bands
     int m_numBands;
     int m_bufferSize;
-    /// Counter to keep track when a new buffer should be processed
-    int m_counter;
+    /// Position to read in curves buffer
+    int m_position;
     /// vector containing a random jitter splines for amplitude modulation for all control bands of all channels
     std::vector<std::vector<RandomSpline > > m_amsplines;
     /// vector containing a random jitter splines for phase modulation for all control bands of all channels
     std::vector<std::vector<RandomSpline > > m_pmsplines;
-    /// vector containing random noise streams for all control bands of all channels used for bw modulation
-    std::vector<std::vector<RandomStream > > m_noiseStreams;
+//    /// vector containing random noise streams for all control bands of all channels used for bw modulation
+//    std::vector<std::vector<RandomStream > > m_noiseStreams;
     /// vector containing the filter classes for all control bands of all channels used for bw modulation
     std::vector<std::vector<LPFilter *> > m_bwfilters;
 
+    /// 2D Matrix to store coefficients to relate modulators to channels
+    /// Each row of the vector corresponds to a channel and contains the amount of each modulator to add into the total channel modulation
+    /// Is a unity matrix by default (except for the global modulator which is 0, the matrix is not symmetrical...)
+    std::vector<std::vector<double> > m_streamMatrix;
+
+    /// Global amount/depth of amplitude modulation (0-1)
     ModAmount m_amAmount;
+    /// Global amount/depth of phase modulation (0-1)
     ModAmount m_pmAmount;
     FrequencyBands m_frequencyBands;
     /// Vector containing the phase modulation block for all the channels and all of the bands within each, as an array of size m_bufferSize

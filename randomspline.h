@@ -11,7 +11,11 @@ Random Spline Generator
 #ifndef RANDOMSPLINE_H
 #define RANDOMSPLINE_H
 
+#define USE_MERSENNE_TWISTER
+
+#ifdef USE_MERSENNE_TWISTER
 #include <tr1/random>
+#endif
 
 typedef enum {
   CLAMP,
@@ -27,7 +31,7 @@ typedef enum {
 class RandomSpline
 {
   public:
-    RandomSpline(int seed = 0);
+    RandomSpline(int seed = -1);
 
     /** \brief Set number of points between random breakpoints
     * \param numPoints number of points
@@ -63,6 +67,8 @@ class RandomSpline
     /// Produce a new breakpoint for variable m_nextBreakpoint moving previous ones in breakpoint history
     void newBreakpoint();
 
+    double cubicInterpolation(double fraction);
+
     /// Current interpolated value
     double m_value;
     /// Previous Breakpoint
@@ -73,6 +79,8 @@ class RandomSpline
     double m_endBreakpoint;
     /// Next Breakpoint
     double m_nextBreakpoint;
+    /// Coefficients for cubic spline interpolation
+    double m_P, m_Q, m_R, m_S;
     /// Limit value (bipolar)
     double m_limit;
     /// Maximum jump
@@ -83,9 +91,10 @@ class RandomSpline
     ConstraintMode m_mode;
     /// Number of points between new breakpoint
     int m_numPoints;
+#ifdef USE_MERSENNE_TWISTER
     /// Mersenne Twister generator
     std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt;
-
+#endif
     /// Number of samples generated since last breakpoint
     int m_counter;
 };

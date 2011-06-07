@@ -14,10 +14,13 @@
 
 #include <vector>
 
-class OscillatorBank;
+#define SP_MAX_IN 8 // Maximum number of input channels
+
 class Modulators;
+class PartialCollection;
 class Topology;
 
+/// \todo implement mix parameter
 /// \ingroup Synthesizer
 class Synth
 {
@@ -26,7 +29,8 @@ class Synth
       \param numOscillators number of oscillators in the resynthesis bank
     \param bufferSize internal processing block size
   */
-    Synth(int numOutChnls, int numOscillators = 1024, int bufferSize = 1024);
+    Synth(int numOutChnls, int numOscillators = 1024, int bufferSize = 1024,
+          double sampleRate = 44100);
     ~Synth();
     /** \brief Set properties of synthesizer
       This method is called internally by the constructor
@@ -34,21 +38,12 @@ class Synth
       \param numOscillators number of oscillators in the resynthesis bank
       \param bufferSize internal processing block size
     */
-    void setProperties(int numoutChnls, int numOscillators, int bufferSize);
-    /** \brief Sets the sepaker topology
+    void setProperties(int numoutChnls, int numOscillators, int bufferSize,
+                       double sampleRate);
+    /** \brief Sets the speaker topology
       \param topology Speaker topology
       */
     void defineTopology(Topology topology);
-    /** \brief Fills output buffer with oscillator output
-      The pointer to the buffer must be correctly pre-allocated.
-      \param outBufs Pointer to the output buffer to be filled.
-      */
-    int fillOutputBuffer(double *outBufs);
-    /** \brief Fills output buffer with oscillator output as interleaved samples
-      The pointer to the buffer must be correctly pre-allocated.
-      \param outBufs Pointer to the output buffer to be filled.
-      */
-    int fillOutputBufferInterleaved(double *outBufs);
 
     /** \brief Set Am modulation amount percentage for all channels (global depth)
       */
@@ -57,44 +52,54 @@ class Synth
     /** \brief Set Pm modulation amount percentage for all channels (global depth)
       */
     void setPmModulationDepth(double pmDepth);
+    /** \brief Set dry-wet mix factor
+      */
+    void setMix(double mix);
 
 protected:
-  /** \brief Get the frequency, amplitude and bandwidth vectors for a single sample frame.
-    This pure virtual method is reimplemented in child classes and will fill the internal buffers
-    with the frequency, amplitude and bandiwidht values from the analysis.
-    This data can come from SDIF files or from realtime analysis of incoming audio.
-    \param channel Index of the channel to fill the buffer for.
-    \retval int Returns a negative error code on failure, a positive number to indicate the end of processing and a zero otherwise
-  */
-    virtual int fillPathsFrame(int channel) = 0;
+    /** \brief Fill partial data from a buffer of samples
+      This pure virtual method is reimplemented in child classes and will fill
+      the partial list in m_partialCollection
+      \retval int Returns a negative error code on failure, a positive number to indicate the end of processing and a zero otherwise
+      */
+    virtual int processInputBuffer() = 0;
+
+    /** \brief Fills output buffers with oscillator output
+      The pointer to the buffer array and the buffers must be correctly pre-allocated.
+      \param outBufs Pointer to the array of output buffers to be filled.
+      */
+    int fillOutputBuffers(double **outBufs);
+    /** \brief Fills output buffer with oscillator output as interleaved samples
+      The pointer to the buffer must be correctly pre-allocated.
+      \param outBuf Pointer to the output buffer to be filled.
+      */
+    int fillOutputBufferInterleaved(double *outBuf);
 
     int m_numOutChnls;
     int m_numOscillators;
     int m_bufferSize;
+    double m_sampleRate;
     /// Number of samples that have been processed. Calculated at the end of each buffer.
     unsigned long m_elapsedSamples;
 
-    /// Amplitude buffer for a single frame for all channels
-    double *m_amps;
-    /// Frequency buffer for a single frame for all channels. When frequency is negative, this means there are no more active oscillators
-    double *m_freqs;
-    /// Phase buffer for a single frame for all channels
-    double *m_phs;
-    /// Bandwidth buffer for a single frame for all channels
-    double *m_bws;
-    /// Number of partials in current frame
-    int m_numPartials;
-
-    /// Oscillator bank pointer
-    std::vector<OscillatorBank *> m_oscBanks;
+    PartialCollection *m_partialCollection;
+    /// Buffer containing the input samples. It should be filled by the virtual function processInputBuffer(). de-interleaved data.
+    double **m_chanbufs;
+    int m_numPartialBreakpoints;
 
 private:
     /// Depth of phase modulation
     double m_pmDepth;
     /// Depth of amplitude modulation
     double m_amDepth;
+    /// Dry-wet mix factor
+    double m_mix;
+
     /// Number of control bands in the frequency spectrum (presumable Barks scale or similar)
     int m_numControlBands;
+    /// An array to be passed to oscillators for oscillation waveform. contains guard point for interpolation
+    double *m_table;
+    int m_maxPartials;
 
     Modulators *m_modulators;
     Topology *m_topology;

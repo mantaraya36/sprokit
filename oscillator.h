@@ -49,7 +49,7 @@ class Oscillator
                    double frequency, double phaseOffset, double amplitude);
     /** \brief Produces next sample
     * \param frequency The frequency of the oscillator
-    * \param phaseOffset The amount of phaseOffset for the oscillator. In radians.
+    * \param phaseOffset The amount of phaseOffset for the oscillator. In the range -1 to 1.
     * \param amplitude The amplitude of the next sample
     * \return The oscillator sample
     */
@@ -68,6 +68,9 @@ class Oscillator
 
     /// Array containing the oscillation table, must be allocated to contain OSCILLATOR_TABLE_SIZE + 1 points
     double *m_table;
-};
+
+    // Debug
+    double m_old;
+  };
 
 #endif // OSCILLATOR_H

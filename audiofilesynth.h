@@ -19,7 +19,8 @@ public:
 
 
 protected:
-    virtual int fillPathsFrame(int channel);
+//    virtual int fillPathsFrame(int channel);
+    virtual int processInputBuffer();
 
 private:
     /** \brief Set properties of input and output files
@@ -32,10 +33,6 @@ private:
     std::string m_inputName;
     /// Pre allocated buffer to hold interleaved data from the audio file reading
     double *m_inbuf;
-    /// Holds index of current input buffer after which samples have not been consumed (in case the read buffer size is different to the process buffer size)
-    int m_bufferPosition;
-    /// Pre-allocated buffers to hold de-interleaved data from the soundfiles.
-    double **m_chanbufs;
     /// Input file struct
     SNDFILE *m_inputFile;
 

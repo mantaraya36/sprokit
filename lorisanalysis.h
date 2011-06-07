@@ -22,14 +22,15 @@
 class LorisAnalysis
 {
 public:
-    LorisAnalysis(double sampleRate = 44100.0, double minFrequency = 30,
-                  double windowWidthHz = 180, unsigned int maxPartials = 512);
+    LorisAnalysis(PartialCollection *partialCollection,
+                  double sampleRate = 44100.0, double minFrequency = 40,
+                  double windowWidthHz = 160, unsigned int maxPartials = 512 );
     ~LorisAnalysis();
 
     void reset();
 
-    /// Return a reference to the partials
-    std::list<RtPartial> & partials() {return m_partials;}
+    /// Return a reference to the start of the sorted partials linked list
+    PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
 
     int windowSize() {return m_winsize;}
 
@@ -110,7 +111,8 @@ private:
 
     Loris::SpectralPeakSelector *m_selector;
     RtPartialBuilder *m_builder;
-    std::list<RtPartial> m_partials;
+
+    PartialCollection *m_partialCollection;
 
     Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime);
 

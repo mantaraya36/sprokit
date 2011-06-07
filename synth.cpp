@@ -1,56 +1,90 @@
 
 #include "synth.h"
 #include "modulators.h"
-#include "oscillatorbank.h"
+#include "rtpartial.h"
 #include "topology.h"
 #include <cstring>
 
-Synth::Synth(int numOutChnls, int numOscillators, int bufferSize) :
-    m_amps(0), m_freqs(0), m_phs(0), m_bws(0), m_modulators(0), m_topology(0)
+
+Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
+             double sampleRate) :
+    /*m_amps(0), m_freqs(0), m_phs(0), m_bws(0),*/ m_modulators(0), m_topology(0)
 {
   m_elapsedSamples = 0;
-  setProperties(numOutChnls, numOscillators, bufferSize);
-  m_numPartials = numOscillators;
+  m_chanbufs = 0;
+  m_numPartialBreakpoints = 48;
+  //  m_numPartials = numOscillators;
+  m_partialCollection = new PartialCollection;
+  m_partialCollection->partialsHead = NULL;  // Should move this to the PartialCollection constructor
+  setProperties(numOutChnls, numOscillators, bufferSize, sampleRate);
+  m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
+  for (int i = 0; i < OSCILLATOR_TABLE_SIZE + 1; i++) {
+    m_table[i] = sin(2.0 * M_PI * i / (double) OSCILLATOR_TABLE_SIZE);
+  }
 }
 
 Synth::~Synth()
 {
-  free(m_amps);
-  free(m_freqs);
-  free(m_phs);
-  free(m_bws);
+  delete m_partialCollection;
   delete m_modulators;
   delete m_topology;
-  for (int i = 0; i < (int) m_oscBanks.size(); i++) {
-    if (m_oscBanks[i] != 0) {
-      delete m_oscBanks[i];
-    }
+  free(m_table);
+  for (int i = 0; i < SP_MAX_IN; i++) {
+    free (m_chanbufs[i]);
   }
+  free(m_chanbufs);
 }
 
-void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
+void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
+                          double sampleRate)
 {
+  m_sampleRate = sampleRate;
   m_numOutChnls = numOutChnls;
   m_numOscillators = numOscillators;
   m_bufferSize = bufferSize;
   m_numControlBands = 25;
-
-  if (m_amps != 0) {
-    free(m_amps);
+  m_maxPartials = 1024;
+  double attTime = 0.001;
+  double closeTime = 0.005;
+  if (m_chanbufs != 0) {
+    for (int i = 0; i < SP_MAX_IN; i++) {
+      free (m_chanbufs[i]);
+    }
+    free(m_chanbufs);
   }
-  m_amps = (double *) calloc(m_numOscillators, sizeof(double));
-  if (m_freqs != 0) {
-    free(m_freqs);
+  m_chanbufs = (double **) calloc(SP_MAX_IN, sizeof(double *));
+  for (int i = 0; i < SP_MAX_IN; i++) {
+    m_chanbufs[i] = (double *) calloc(bufferSize, sizeof(double));
   }
-  m_freqs = (double *) calloc(m_numOscillators, sizeof(double));
-  if (m_phs != 0) {
-    free(m_phs);
+  m_partialCollection->freeNodes = new PartialNode;
+  PartialNode * node = m_partialCollection->freeNodes;
+  node->partial = new RtPartial;
+  node->partial->configure(m_sampleRate,
+                          m_numPartialBreakpoints,
+                          attTime,
+                          closeTime);
+  for (int i = 0; i < m_maxPartials - 1; i++) {
+    node->next = new PartialNode;
+    node = node->next;
+    node->partial = new RtPartial;
+    node->partial->configure(m_sampleRate,
+                            m_numPartialBreakpoints,
+                            attTime,
+                            closeTime);
   }
-  m_phs = (double *) calloc(m_numOscillators, sizeof(double));
-  if (m_bws != 0) {
-    free(m_bws);
+  node->next = NULL;
+  node = m_partialCollection->freeNodes;
+  // Shouldn't numOscillators and numPartials be one single variable?
+  for (int i = 0; i < m_numOscillators; i++) {
+    Oscillator *oscils = (Oscillator *) calloc(m_numOutChnls,
+                                              sizeof(Oscillator));
+    for (int j = 0; j < m_numOutChnls; j++) {
+      oscils[j] = Oscillator(sampleRate);
+      oscils[j].setTable(m_table);
+    }
+    node->partial->m_oscillators = oscils;
+    node = node->next;
   }
-  m_bws = (double *) calloc(m_numOscillators, sizeof(double));
 
   if (m_modulators != 0) {
     delete m_modulators;
@@ -70,51 +104,73 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize)
     delete m_topology;
   }
   m_topology = new Topology(m_numOutChnls);
-  for (int i = 0; i < (int) m_oscBanks.size(); i++) {
-    delete m_oscBanks[i];
-  }
-  m_oscBanks.resize(m_numOutChnls);
-  for (int i = 0; i < m_numOutChnls; i++) {
-    m_oscBanks[i] = new OscillatorBank(numOscillators, m_modulators,
-                                       bufferSize, m_topology->getSpeaker(i),
-                                       m_numControlBands);
-  }
-  memset(m_amps, 0, m_numOscillators * sizeof(double));
-  *m_freqs = -1; // All tracks off by default
 }
 
-int Synth::fillOutputBuffer(double *outBufs)
+int Synth::fillOutputBuffers(double **outBufs)
 {
-  double *curBufPos = outBufs;
   int ret = 0;
-  for (int i = 0; i < m_numOutChnls; i++) {
+  m_modulators->fillModBuffer();
+  PartialNode *p = m_partialCollection->partialsHead;
+  while (p != 0) {
+    int tempSamples = m_elapsedSamples;
     for (int j = 0; j < m_bufferSize; j++) {
-      fillPathsFrame(0);
-      curBufPos[j*m_numOutChnls + i] = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
-                                                           m_pmDepth, m_amDepth);
-      m_elapsedSamples++;
+      RtBreakPoint bp = p->partial->next(tempSamples);
+      m_modulators->nextPosition();
+      for (int i = 0; i < m_numOutChnls; i++) {
+        if (j == 0) { // Clear the buffers on first pass
+          memset(outBufs[i], 0, m_bufferSize * sizeof(double));
+        }
+        MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
+        double value = p->partial->m_oscillators[i].next(bp.frequency() + mod.pm,
+                                                         bp.phase(), bp.amplitude());
+        outBufs[i][j] += (value * m_mix) + (m_chanbufs[i][j] * (1 - m_mix) );
+      }
+      tempSamples++;
     }
-    if (i != m_numOutChnls - 1) { // Reset elapsed samples for each channel except the last one
-      m_elapsedSamples -= m_bufferSize;
-    }
+    p = p->next;
   }
   return ret;
 }
 
+/// \todo what to do with the phase value from the analysis?
 /// \todo Implement multiple input channels
-int Synth::fillOutputBufferInterleaved(double *outBufs)
+int Synth::fillOutputBufferInterleaved(double *outBuf)
 {
   int ret = 0;
-  double *curBufPos = outBufs;
-  for (int j = 0; j < m_bufferSize; j++) {
-    ret = fillPathsFrame(0);
-    for (int i = 0; i < m_numOutChnls; i++) {
-      *curBufPos = m_oscBanks[i]->next(m_freqs, m_amps, m_bws,
-                                       m_pmDepth, m_amDepth);
-      curBufPos++;
+  m_modulators->fillModBuffer();
+  PartialNode *p = m_partialCollection->partialsHead;
+  memset(outBuf, 0, m_numOutChnls * m_bufferSize * sizeof(double));
+  while (p != 0) {
+    if (p->partial->hasFinished()) {
+      p = p->next;
+      continue;
     }
-    m_elapsedSamples++;
+//    p->partial->printDebug();
+    m_modulators->resetPosition();
+    for (int j = 0; j < m_bufferSize; j++) {
+      RtBreakPoint bp = p->partial->next(m_elapsedSamples + j);
+//      if (bp.amplitude() == 0) {
+//        continue;
+//      }
+      for (int i = 0; i < m_numOutChnls; i++) {
+        MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
+        double value = p->partial->m_oscillators[i].next(bp.frequency(),
+                                                         mod.pm * m_pmDepth,
+                                                         bp.amplitude() * (1 + (mod.am * m_amDepth)));
+        outBuf[(j*m_numOutChnls) + i ] += (value * m_mix);
+      }
+      m_modulators->nextPosition();
+    }
+    p = p->next;
   }
+  // Now mix in original signal
+  for (int j = 0; j < m_bufferSize; j++) {
+    for (int i = 0; i < m_numOutChnls; i++) {
+      /// \todo allow multiple channels
+      outBuf[(j*m_numOutChnls) + i ] += m_chanbufs[0][j] * (1 - m_mix);
+    }
+  }
+  m_elapsedSamples += m_bufferSize;
   return ret;
 }
 
@@ -126,4 +182,9 @@ void Synth::setAmModulationDepth(double amDepth)
 void Synth::setPmModulationDepth(double pmDepth)
 {
   m_pmDepth = pmDepth;
+}
+
+void Synth::setMix(double mix)
+{
+  m_mix = mix;
 }

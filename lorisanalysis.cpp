@@ -32,19 +32,22 @@ static unsigned long nextPO2( unsigned long N )
 
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
 /// \todo Use spectrum buffer to calculate stochastic part.
-LorisAnalysis::LorisAnalysis(double sampleRate, double minFrequency, double windowWidthHz , unsigned int maxPartials)
+LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
+                             double sampleRate, double minFrequency,
+                             double windowWidthHz , unsigned int maxPartials)
 {
   m_srate = sampleRate;
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
   m_freqFloor = minFrequency;
-  m_ampFloor = -90.0;
+  m_ampFloor = -70.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
   m_sideLobeLevel = -m_ampFloor +20;
   m_sideLobeHysteresis = 30.0;
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
   m_cropTime = m_hopsize/ m_srate;
+  m_partialCollection = partialCollection;
 
 #ifdef SP_INTERNAL_ANALYSIS
   m_breakPoints = (BreakPoint *) calloc(SP_MAX_BREAKPOINTS, sizeof(BreakPoint));
@@ -86,12 +89,6 @@ LorisAnalysis::LorisAnalysis(double sampleRate, double minFrequency, double wind
   m_spectrum = new Loris::ReassignedSpectrum(window, windowDerivative);
   m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTime);
   m_builder = new RtPartialBuilder(m_driftFactor);
-  m_partials.resize(m_maxPartials);
-  std::list<RtPartial>::iterator partialIterator = m_partials.begin();
-  while (partialIterator != m_partials.end()) {
-    (*partialIterator++).configure(m_srate, 16, m_hopsize);
-//    (*partialIterator++).configure(m_srate, m_winsize/m_hopsize, m_hopsize);
-  }
 #endif
 }
 
@@ -109,6 +106,9 @@ LorisAnalysis::~LorisAnalysis()
     free(m_breakPoints[i].phs);
     free(m_breakPoints[i].bw);
     free(m_breakPoints[i].offset);
+  }
+  for (int i = 0; i < m_maxPartials; i++) {
+    free(m_partials[i].partial);
   }
   free(m_breakPoints);
 #else
@@ -202,7 +202,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       itp++; c++;
     }
 #endif
-    m_builder->buildPartials(peaks, m_partials, m_processedSamples ); // Time is middle of window
+    m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples + (m_winsize/2) ); // Time is middle of window
 #endif
     totalsamps -= m_hopsize;
     m_inBufferRead += m_hopsize;
@@ -232,17 +232,16 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 #else
 
 #ifdef SP_DIAGNOSTICS
-    std::list<RtPartial>::iterator it = m_partials.begin();
-    int k = 0;
-    while ( it != m_partials.end() && !((*it).isLast() ) ) {
-      if ((*it).isActive()) {
-        RtBreakPoint b = (*it).getLastBreakPoint();
-        std::cerr << std::setprecision(10) << k << " " << b.totalTime() << " " << b.amplitude()
+    PartialNode *p = m_partialCollection->partialsHead;
+    while ( p!= NULL  ) {
+      if (p->partial->isActive()) {
+        RtBreakPoint b = p->partial->getLastBreakPoint();
+        std::cerr << std::setprecision(10) << p->number
+            << " " << b.totalTimeSamples() << " " << b.amplitude()
             << " " << b.frequency() << " " << b.phase()
             << " " << b.bw() << std::endl;
       }
-      k++;
-      it++;
+      p = p->next;
     }
 #endif
 

@@ -5,7 +5,6 @@
 
 #include "filesynth.h"
 #include "sndfile.hh"
-#include "oscillatorbank.h"
 #include "modulators.h"
 #include <ctime>
 #include <iostream>
@@ -14,7 +13,7 @@ FileSynth::FileSynth(double sampleRate, int numInChnls,
                      int numOutChnls, std::string outputName,
                      int numOscillators, int outBitDepth, int bufferSize,
                      int numControlBands)
-                       : Synth(numOutChnls, numOscillators, bufferSize)
+                       : Synth(numOutChnls, numOscillators, bufferSize, sampleRate)
 {
   m_numControlBands = numControlBands;
   setFileProperties(sampleRate, numInChnls, numOutChnls, outputName,
@@ -28,11 +27,10 @@ FileSynth::~FileSynth()
 void FileSynth::setFileProperties(double sampleRate, int numInChnls, int numOutChnls,
                                   std::string outputName, int outBitDepth, int numOscillators, int bufferSize)
 {
-  m_sampleRate = sampleRate;
   m_numInChnls = numInChnls;
   m_outputName = outputName;
   m_outBitDepth = outBitDepth;
-  Synth::setProperties(numOutChnls, numOscillators, bufferSize);
+  Synth::setProperties(numOutChnls, numOscillators, bufferSize, m_sampleRate);
 }
 
 int FileSynth::syntheziseFile()
@@ -57,10 +55,15 @@ int FileSynth::syntheziseFile()
   outfile.command(SFC_SET_CLIPPING, NULL, SF_TRUE); // Do clipping instead of wrapping
   double * outBufs;  // Interleaved multichannel buffer
   outBufs = (double *) calloc(m_bufferSize*m_numOutChnls, sizeof(double));
-  int ret = fillOutputBufferInterleaved(outBufs);
+  int ret;
+  int num_buffers = 14;  // FIXME this is flaky! calculate proper number from window size and buffer size
+  for (int i = 0; i < num_buffers; i++) {
+    ret = processInputBuffer();
+  }
   while (ret == 0) {
+    fillOutputBufferInterleaved(outBufs);
     outfile.writef(outBufs,m_bufferSize);
-    ret = fillOutputBufferInterleaved(outBufs);
+    ret = processInputBuffer();
   }
   free(outBufs);
   std::cout << "FileSynth::syntheziseFile() " << m_outputName
