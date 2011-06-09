@@ -15,7 +15,7 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
-#define SP_DIAGNOSTICS
+//#define SP_DIAGNOSTICS
 //#define SP_DEEP_DIAGNOSTICS
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
