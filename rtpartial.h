@@ -19,6 +19,7 @@ public:
 class PartialCollection
 {
 public:
+  int partialCount;
   PartialNode *partialsHead;
   PartialNode *freeNodes;
 };

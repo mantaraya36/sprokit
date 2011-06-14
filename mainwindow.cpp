@@ -34,9 +34,10 @@ MainWindow::MainWindow(QWidget *parent) :
       double modAmount = 0.0;
       double amAmount = 0.0;
       double mix = 1.0;
+      double gain = 1.0;
       qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
       processFile(path + QDir::separator() + samplePath + file, path + QDir::separator() + file,
-                  2, modAmount, amAmount, mix);
+                  2, modAmount, amAmount, mix, gain);
 
     }
   }
@@ -74,9 +75,10 @@ void MainWindow::process()
   double modAmount = ui->modAmountSpinBox->value()/100.0;
   double amAmount = ui->amAmountSpinBox->value()/100.0;
   double mix = ui->mixSpinBox->value()/100.0;
+  double gain = pow(10,ui->gainSpinBox->value()/10.0);
   processFile(inputName, outputName,
               numChnls, modAmount,
-              amAmount, mix);
+              amAmount, mix,gain);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -100,6 +102,7 @@ void MainWindow::readSettings()
   ui->modAmountSpinBox->setValue(s.value("pmAmount", 5.0).toDouble());
   ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
   ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
+  ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
 }
 
 void MainWindow::writeSettings()
@@ -112,13 +115,14 @@ void MainWindow::writeSettings()
   s.setValue("pmAmount", ui->modAmountSpinBox->value());
   s.setValue("amAmount", ui->amAmountSpinBox->value());
   s.setValue("mix", ui->mixSpinBox->value());
+  s.setValue("gain", ui->gainSpinBox->value());
 }
 
 /// \todo set sample rate from input file
 void MainWindow::processFile(QString inputName, QString outputName,
                              int numChnls, double modAmount,
                              double amAmount,
-                             double mix)
+                             double mix, double gain)
 {
 //  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 //       <<  outputName << " " << numChnls << modAmount;
@@ -137,6 +141,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
     synth.setPmModulationDepth(modAmount);
     synth.setAmModulationDepth(amAmount);
     synth.setMix(mix);
+    synth.setGain(gain);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }
@@ -147,6 +152,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
     synth.setPmModulationDepth(modAmount);
     synth.setAmModulationDepth(amAmount);
     synth.setMix(mix);
+    synth.setGain(gain);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }

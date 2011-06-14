@@ -4,6 +4,7 @@
 #include "rtpartial.h"
 #include "topology.h"
 #include <cstring>
+#include <iostream>
 
 
 Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
@@ -12,10 +13,13 @@ Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
 {
   m_elapsedSamples = 0;
   m_chanbufs = 0;
-  m_numPartialBreakpoints = 48;
+  // 8 extra for start and end. buffer size / hopsize (rounded upwards)
+  m_numPartialBreakpoints = 10 + 1 + (512/275);
+  std::cerr << "Synth::Synth m_numPartialBreakpoints " << m_numPartialBreakpoints;
   //  m_numPartials = numOscillators;
   m_partialCollection = new PartialCollection;
   m_partialCollection->partialsHead = NULL;  // Should move this to the PartialCollection constructor
+  m_partialCollection->partialCount = 0;
   setProperties(numOutChnls, numOscillators, bufferSize, sampleRate);
   m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
   for (int i = 0; i < OSCILLATOR_TABLE_SIZE + 1; i++) {
@@ -123,11 +127,19 @@ int Synth::fillOutputBuffers(double **outBufs)
         MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
         double value = p->partial->m_oscillators[i].next(bp.frequency() + mod.pm,
                                                          bp.phase(), bp.amplitude());
-        outBufs[i][j] += (value * m_mix) + (m_chanbufs[i][j] * (1 - m_mix) );
+        outBufs[i][j] += (value * m_mix);
       }
       tempSamples++;
     }
     p = p->next;
+  }
+  // Now mix in original signal and scale gain
+  for (int j = 0; j < m_bufferSize; j++) {
+    for (int i = 0; i < m_numOutChnls; i++) {
+      /// \todo allow multiple channels
+      outBufs[i][j] += m_chanbufs[0][j] * (1 - m_mix);
+      outBufs[i][j] *= m_gain;
+    }
   }
   return ret;
 }
@@ -149,9 +161,10 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
     m_modulators->resetPosition();
     for (int j = 0; j < m_bufferSize; j++) {
       RtBreakPoint bp = p->partial->next(m_elapsedSamples + j);
-//      if (bp.amplitude() == 0) {
-//        continue;
-//      }
+      if (bp.amplitude() == 0) {
+        m_modulators->nextPosition();
+        continue;
+      }
       for (int i = 0; i < m_numOutChnls; i++) {
         MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
         double value = p->partial->m_oscillators[i].next(bp.frequency(),
@@ -168,6 +181,7 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
     for (int i = 0; i < m_numOutChnls; i++) {
       /// \todo allow multiple channels
       outBuf[(j*m_numOutChnls) + i ] += m_chanbufs[0][j] * (1 - m_mix);
+      outBuf[(j*m_numOutChnls) + i ] *= m_gain;
     }
   }
   m_elapsedSamples += m_bufferSize;
@@ -187,4 +201,9 @@ void Synth::setPmModulationDepth(double pmDepth)
 void Synth::setMix(double mix)
 {
   m_mix = mix;
+}
+
+void Synth::setGain(double gain)
+{
+  m_gain = gain;
 }

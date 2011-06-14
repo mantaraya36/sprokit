@@ -43,7 +43,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
   m_ampFloor = -70.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
-  m_sideLobeLevel = -m_ampFloor +20;
+  m_sideLobeLevel = -m_ampFloor + 20.0;
   m_sideLobeHysteresis = 30.0;
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
   m_cropTime = m_hopsize/ m_srate;

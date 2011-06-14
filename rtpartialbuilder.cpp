@@ -56,14 +56,12 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
   if (!matched) {  // Peak was not matched, must find a free partial from preallocated partial set
     isNewTrack = true;
     PartialNode *node = partialCollection->freeNodes;
-    unsigned int i = 0;
-    while (node != NULL) {
-      if ( ! node->partial->isActive() ) { // If partial is the last one or inactive, it means it is available
-        break;
-      }
-      node = node->next;
-      i++;
-    }
+//    while (node != NULL) {
+//      if ( ! node->partial->isActive() ) { // If partial is the last one or inactive, it means it is available
+//        break;
+//      }
+//      node = node->next;
+//    }
     if (node != NULL) { // There is a free partial in the set
       if (p == NULL) {
         if (partialCollection->partialsHead == NULL) { // This partial will be the single currently active partial
@@ -77,7 +75,7 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
         }
         partialCollection->freeNodes = node->next;
         p->next = NULL;
-        p->number = i;
+        p->number = ++partialCollection->partialCount;
       }
       else { // Insert partial
         PartialNode *nextPartial = lastp->next;
@@ -85,7 +83,7 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
         p = p->next;
         partialCollection->freeNodes = node->next;
         p->next = nextPartial;
-        p->number = i;
+        p->number = ++partialCollection->partialCount;
       }
     }
     else  {  // No free partials
@@ -111,6 +109,7 @@ void RtPartialBuilder::finishBuild(PartialCollection *partialCollection, unsigne
   PartialNode *p = partialCollection->partialsHead;
   while (p!= NULL) {
     if ( p->partial->hasFinished() ) {
+      p->partial->reset();
       if (p == partialCollection->partialsHead) {
         PartialNode *node = partialCollection->freeNodes;
         partialCollection->freeNodes = p;
