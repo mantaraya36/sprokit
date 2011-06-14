@@ -144,7 +144,7 @@ RtBreakPoint RtPartial::next(long timeSamples)
     if (nextReadIndex == m_bp.size()) {
       nextReadIndex = 0;
     }
-    std::cerr << "RtPartial::next " <<timeSamples << "-" << m_bp[m_bpReadIndex].frequency() << "  " <<m_bp[m_bpReadIndex].amplitude() << std::endl;
+//    std::cerr << "RtPartial::next " <<timeSamples << "-" << m_bp[m_bpReadIndex].frequency() << "  " <<m_bp[m_bpReadIndex].amplitude() << std::endl;
     m_current.setBreakpoint(0,0,
                             m_bp[m_bpReadIndex].frequency(),
                             m_bp[m_bpReadIndex].amplitude(),
