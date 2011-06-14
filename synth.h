@@ -55,6 +55,9 @@ class Synth
     /** \brief Set dry-wet mix factor
       */
     void setMix(double mix);
+    /** \brief Set gain factor (1 = no change)
+      */
+    void setGain(double gain);
 
 protected:
     /** \brief Fill partial data from a buffer of samples
@@ -94,6 +97,8 @@ private:
     double m_amDepth;
     /// Dry-wet mix factor
     double m_mix;
+    /// Output gain factor
+    double m_gain;
 
     /// Number of control bands in the frequency spectrum (presumable Barks scale or similar)
     int m_numControlBands;

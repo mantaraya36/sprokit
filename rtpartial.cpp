@@ -63,8 +63,12 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
                                bpcur.frequency(), bpcur.amplitude(),
                                bpcur.phase(), bpcur.bw());
       cur--; next--;
-      cur = cur % m_bp.size();
-      next = next % m_bp.size();
+      if (cur == -1) {
+        cur = 11;
+      }
+      if (next == -1) {
+        next = 11;
+      }
     }
   }
   m_bpLastIndex = nextIndex;
@@ -111,7 +115,12 @@ void RtPartial::closeTrack()
 
 bool RtPartial::hasFinished()
 {
-  if (m_bp[(m_bpReadIndex + 2)%m_bp.size()].frequency() == -1) {
+  int index = m_bpReadIndex + 2;
+  while (index >= m_bp.size()) {
+    index -= m_bp.size();
+  }
+//  if (m_bp[(m_bpReadIndex + 2)%m_bp.size()].frequency() == -1) {
+  if (m_bp[index].frequency() == -1) {
     return true;
   }
   return false;
@@ -191,7 +200,10 @@ void RtPartial::printDebug()
   while ( index != m_bpLastIndex ) {
     RtBreakPoint bp = m_bp[index];
     std::cerr << "BP " << index  << ":" << m_bp[index].totalTimeSamples() << "-" << m_bp[index].frequency() << ".." << m_bp[index].amplitude() << std::endl;
-    index = (index + 1) % m_bp.size();
+    index++;
+    while (index > m_bp.size()) {
+      index -= m_bp.size();
+    }
   }
 }
 
