@@ -131,3 +131,12 @@ tests/loristest.dSYM/Contents/Resources/DWARF/loristest/callgrind.out.11479
 /callgrind.out.11479
 /tests/randomsplinetest.c
 /tests/test.txt
+/tests/randomsplinetest
+/callgrind.out.12486
+/callgrind.out.12486.1
+/callgrind.out.12588
+/callgrind.out.12588.1
+/callgrind.out.12588.2
+/out.txt
+/trajectorygenerator.cpp
+/trajectorygenerator.h
