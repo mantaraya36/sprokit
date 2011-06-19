@@ -52,7 +52,7 @@ class SpectralPeakSelector
 // --- interface ---
 public:
 	//	construction:
-	SpectralPeakSelector( double srate, double maxTimeCorrection );
+        SpectralPeakSelector( double srate, int maxTimeCorrectionSamples );
 
 	//	Collect and return magnitude peaks in the lower half of the spectrum, 
 	//	ignoring those having frequencies below the specified minimum (in Hz), and
@@ -80,7 +80,7 @@ private:
 // --- member data ---
 	
 	double mSampleRate;
-	double mMaxTimeOffset;
+        double mMaxTimeOffsetSamples;
 
 	
 };	//	end of class SpectralPeakSelector

@@ -69,9 +69,10 @@ public:
                    double closeTime);
     /// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
     /// timeOffset is in seconds while timeSamples is in samples (to avoid deeper changes in Loris for now
-    void newBreakpoint(double timeOffset, long timeSamples,
+    void newBreakpoint(int timeOffsetSamples, long timeSamples,
                        double frequency, double amplitude, double phase, double bw);
-    void startTrack(double timeOffset, long timeSamples,
+    /// Start a partial, making a breakpoint for its attack and compensating for the small phase deviation
+    void startTrack(int timeOffsetSamples, long timeSamples,
                     double frequency, double amplitude, double phase, double bw);
     /// Partial has ended at last break point.
     void closeTrack();

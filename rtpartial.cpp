@@ -10,7 +10,7 @@
 RtPartial::RtPartial(int sampleRate, int bpBufferSize)
 {
   m_oscillators = 0;
-  configure(sampleRate, bpBufferSize, 0.001, 0.005);
+  configure(sampleRate, bpBufferSize, 0.01, 0.01);
 }
 
 RtPartial::~RtPartial()
@@ -18,7 +18,7 @@ RtPartial::~RtPartial()
 
 }
 
-void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
+void RtPartial::newBreakpoint(int timeOffsetSamples, long timeSamples,
                               double frequency, double amplitude,
                               double phase, double bw)
 {
@@ -26,22 +26,17 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
 //    std::cerr << "RtPartial::newBreakpoint buffer overflow at " << timeSamples << std::endl;
 //  }
   assert(frequency >= -1);
-  int newOffset = (int) (timeOffset * m_sampleRate);
-  int nextIndex = m_bpLastIndex + 1;
-  if (nextIndex == m_bp.size()) {
-    nextIndex = 0;
-  }
-  assert(m_bp[nextIndex].frequency() == -1);
-  if (m_bp[m_bpLastIndex].totalTimeSamples() == timeSamples + newOffset) { // This can actually happen!
-    m_bp[nextIndex].setBreakpoint(newOffset + 1, timeSamples,
-                                  frequency, amplitude, phase, bw);
-  }
-  else {
-    m_bp[nextIndex].setBreakpoint(newOffset, timeSamples,
-                                  frequency, amplitude, phase, bw);
-  }
+  int newOffset = timeOffsetSamples;
   int cur = m_bpLastIndex;
-  int next = nextIndex;
+  int next = m_bpLastIndex + 1;
+  if (next == (int) m_bp.size()) {
+    next = 0;
+  }
+  m_bpLastIndex = next;
+  assert(m_bpLastIndex != m_bpReadIndex); // Buffer full
+  assert(m_bp[next].frequency() == -1); // Shouldn't reach null breakpoint
+  m_bp[next].setBreakpoint(newOffset, timeSamples,
+                           frequency, amplitude, phase, bw);
   while (m_bp[cur].totalTimeSamples() > m_bp[next].totalTimeSamples()) { // Later partials can have an earlier time, so swap their contents but not their timeSamples
     RtBreakPoint bpcur = m_bp[cur];
     RtBreakPoint bpnext = m_bp[next];
@@ -52,7 +47,7 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
                               bpnext.frequency(), 0,0,0);
     }
     else { // Otherwise just switch the breakpoint data.
-      long separation = bpnext.timeSamples() - bpcur.timeSamples();
+      long separation =  bpnext.timeSamples() - bpcur.timeSamples();
       assert(separation > 0);
       m_bp[cur].setBreakpoint(separation - bpnext.offsetSamples(),
                               bpcur.timeSamples(),
@@ -64,30 +59,34 @@ void RtPartial::newBreakpoint(double timeOffset, long timeSamples,
                                bpcur.phase(), bpcur.bw());
       cur--; next--;
       if (cur == -1) {
-        cur = 11;
+        cur = m_bp.size() - 1;
       }
       if (next == -1) {
-        next = 11;
+        next = m_bp.size() - 1;
       }
     }
   }
-  m_bpLastIndex = nextIndex;
-  assert(m_bpLastIndex != (unsigned int) m_bpReadIndex); // Buffer full
+  if (m_bp[cur].totalTimeSamples() == m_bp[next].totalTimeSamples()) { // This can actually happen anywhere!
+    RtBreakPoint bpnext = m_bp[next];
+    m_bp[next].setBreakpoint(bpnext.offsetSamples() + 1, bpnext.timeSamples(),
+                             bpnext.frequency(), bpnext.amplitude(),
+                             bpnext.phase(), bpnext.bw());
+  }
 }
 
-void RtPartial::startTrack(double timeOffset, long timeSamples,
+void RtPartial::startTrack(int timeOffsetSamples, long timeSamples,
                            double frequency, double amplitude,
                            double phase, double bw)
 {
-  newBreakpoint(timeOffset - m_attTime, timeSamples,
-                frequency, 0.0, phase, bw);
-  newBreakpoint(timeOffset, timeSamples,
+  double prevphase = phase - (2 * M_PI * frequency * m_attTime);
+  newBreakpoint(timeOffsetSamples - (m_attTime*m_sampleRate), timeSamples,
+                frequency, 0.0, prevphase, bw);
+  newBreakpoint(timeOffsetSamples, timeSamples,
                 frequency, amplitude, phase, bw);
   m_current.setBreakpoint(0,0,0,0,0,0);
   m_ampHeight = m_freqHeight = m_phsHeight = m_bwHeight = 0.0;
 }
 
-/// \todo Scan for breakpoints that are too short and prune them
 void RtPartial::closeTrack()
 {
   double lastFreq = m_bp[m_bpLastIndex].frequency();
@@ -101,13 +100,13 @@ void RtPartial::closeTrack()
     return;
   }
   if (lastFreq > 0) {
-    newBreakpoint(((double) m_bp[m_bpLastIndex].offsetSamples()/m_sampleRate) + m_closeTime,
+    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + m_closeTime,
                   m_bp[m_bpLastIndex].timeSamples(),
                   m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
-    newBreakpoint(((double) m_bp[m_bpLastIndex].offsetSamples()/m_sampleRate) + m_closeTime + 1,
+    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + m_closeTime + 44000,
                   m_bp[m_bpLastIndex].timeSamples(),
                   m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
-    newBreakpoint(((double) m_bp[m_bpLastIndex].offsetSamples()/m_sampleRate) + m_closeTime + 2.001,
+    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + m_closeTime + 88200,
                   m_bp[m_bpLastIndex].timeSamples(),
                   -1,0,0,0); // Mark end
   }
@@ -116,7 +115,7 @@ void RtPartial::closeTrack()
 bool RtPartial::hasFinished()
 {
   int index = m_bpReadIndex + 2;
-  while (index >= m_bp.size()) {
+  while (index >= (int) m_bp.size()) {
     index -= m_bp.size();
   }
 //  if (m_bp[(m_bpReadIndex + 2)%m_bp.size()].frequency() == -1) {
@@ -138,13 +137,19 @@ RtBreakPoint RtPartial::next(long timeSamples)
   if (m_bp[nextReadIndex].frequency() == -1) { // Partial has ended
     return m_current;
   }
+//  m_current.setBreakpoint(0,0,
+//                          m_current.frequency() + m_freqHeight,
+//                          m_current.amplitude() + m_ampHeight,
+//                          m_current.phase() + m_phsHeight,
+//                          m_current.bw() + m_bwHeight);
+  // Lock phase to initial value
   m_current.setBreakpoint(0,0,
                           m_current.frequency() + m_freqHeight,
                           m_current.amplitude() + m_ampHeight,
-                          m_current.phase() + m_phsHeight,
+                          m_current.phase(),
                           m_current.bw() + m_bwHeight);
-  while (timeSamples >= m_bp[nextReadIndex].totalTimeSamples()) {
-    m_bp[m_bpReadIndex].reset();
+  while (timeSamples >= m_bp[nextReadIndex].totalTimeSamples()) {  // Reached next breakpoint
+    m_bp[m_bpReadIndex].reset(); // Clear used breakpoint
     m_bpReadIndex++;
     if (m_bpReadIndex == (int) m_bp.size()) {
       m_bpReadIndex = 0;
@@ -201,7 +206,7 @@ void RtPartial::printDebug()
     RtBreakPoint bp = m_bp[index];
     std::cerr << "BP " << index  << ":" << m_bp[index].totalTimeSamples() << "-" << m_bp[index].frequency() << ".." << m_bp[index].amplitude() << std::endl;
     index++;
-    while (index > m_bp.size()) {
+    while (index > (int) m_bp.size()) {
       index -= m_bp.size();
     }
   }

@@ -13,8 +13,7 @@ Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
 {
   m_elapsedSamples = 0;
   m_chanbufs = 0;
-  // 8 extra for start and end. buffer size / hopsize (rounded upwards)
-  m_numPartialBreakpoints = 10 + 1 + (512/275);
+  m_numPartialBreakpoints = 13;
   std::cerr << "Synth::Synth m_numPartialBreakpoints " << m_numPartialBreakpoints;
   //  m_numPartials = numOscillators;
   m_partialCollection = new PartialCollection;
@@ -48,8 +47,8 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
   m_bufferSize = bufferSize;
   m_numControlBands = 25;
   m_maxPartials = 1024;
-  double attTime = 0.001;
-  double closeTime = 0.005;
+  double attTime = 0.001; // This is the default for Loris
+  double closeTime = 0.001; // This is the default for Loris
   if (m_chanbufs != 0) {
     for (int i = 0; i < SP_MAX_IN; i++) {
       free (m_chanbufs[i]);

@@ -43,10 +43,10 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
   m_ampFloor = -70.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
-  m_sideLobeLevel = -m_ampFloor + 20.0;
   m_sideLobeHysteresis = 30.0;
+  m_sideLobeLevel = -m_ampFloor + 20.0;
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
-  m_cropTime = m_hopsize/ m_srate;
+  m_cropTimeSamples = m_hopsize;
   m_partialCollection = partialCollection;
 
 #ifdef SP_INTERNAL_ANALYSIS
@@ -87,7 +87,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
   m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 
   m_spectrum = new Loris::ReassignedSpectrum(window, windowDerivative);
-  m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTime);
+  m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTimeSamples);
   m_builder = new RtPartialBuilder(m_driftFactor);
 #endif
 }
@@ -190,7 +190,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
       itp++; c++;
     }
 #endif
-    Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples/m_srate );
+    Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples );
     peaks.erase(rejected, peaks.end());
 #ifdef SP_DEEP_DIAGNOSTICS
     std::cerr << "Peaks left after rejection testing: " << std::endl;
@@ -352,7 +352,7 @@ struct negative_time
         // 	plus the current frame time is less than 0:
   bool operator()( const Loris::Peaks::value_type & v )  const
         {
-                return 0 > ( v.time() + _frameTime );
+                return 0 > ( v.timeSamples() + _frameTime );
         }
 
         //	constructor:
@@ -398,15 +398,14 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
   //	in order of louder magnitude:
   std::sort( peaks.begin(), peaks.end(), Loris::SpectralPeak::sort_greater_amplitude );
 
-//  //  negative times are not real, but still might represent
-//  //  a noisy part of the spectrum...
-//  // AC: Negative times can be real! Tested with a single sine wave...
-//  Loris::Peaks::iterator bogusTimes =
-//      std::remove_if( peaks.begin(), peaks.end(), negative_time( frameTime ) );
+  //  negative times are not real, but still might represent
+  //  a noisy part of the spectrum...
+  Loris::Peaks::iterator bogusTimes =
+      std::remove_if( peaks.begin(), peaks.end(), negative_time( frameTime ) );
 
-//  //	...get rid of them anyway
-//  peaks.erase( bogusTimes, peaks.end() );
-//  bogusTimes = peaks.end();
+  //	...get rid of them anyway
+  peaks.erase( bogusTimes, peaks.end() );
+  bogusTimes = peaks.end();
 
   Loris::Peaks::iterator it = peaks.begin();
   Loris::Peaks::iterator beginRejected = it;
@@ -421,13 +420,13 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
     //	keep this peak if it is loud enough and not
     //	 too near in frequency to a louder one:
     double lower = pk.frequency() * (1 - m_driftFactor);
-    double upper = pk.frequency() *( 1 + m_driftFactor);
+    double upper = pk.frequency() * (1 + m_driftFactor);
     // AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
     if ( ( pk.frequency() < m_srate*0.5
          && beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
-      && (pk.amplitude() > threshold + m_sideLobeHysteresis
-          || (pk.amplitude() > threshold && (pk.bandwidth() < 0.85 && pk.bandwidth() != 0.0) )
-          )
+//      && (pk.amplitude() > threshold + m_sideLobeHysteresis
+//          || (pk.amplitude() > threshold && (pk.bandwidth() < 0.85 && pk.bandwidth() != 0.0) )
+//          )
       )
     {
       //	this peak is a keeper, fade its

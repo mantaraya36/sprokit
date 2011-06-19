@@ -52,19 +52,19 @@ class SpectralPeak
 {
 private:
 
-    double m_time;
+    int m_timeSamples;
     Breakpoint m_breakpoint;
 
 public:
 
     //  --- lifecycle ---
     
-    SpectralPeak( double t, const Breakpoint & bp ) : m_time( t ), m_breakpoint( bp ) {}
+    SpectralPeak( int t, const Breakpoint & bp ) : m_timeSamples( t ), m_breakpoint( bp ) {}
     
     
     //  --- access ---
     
-    double time( void ) const { return m_time; }
+    double timeSamples( void ) const { return m_timeSamples; }
     
     double amplitude( void ) const { return m_breakpoint.amplitude(); }
     double frequency( void ) const { return m_breakpoint.frequency(); }

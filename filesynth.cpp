@@ -58,7 +58,7 @@ int FileSynth::syntheziseFile()
   int ret;
   // winsize + 2*hopsize / buffer size (rounded upwards)
   int num_buffers = 1+ (2174 + (2*275))/m_bufferSize;
-  std::cerr << "FileSynth::syntheziseFile() num_buffers " << num_buffers;
+  std::cerr << "FileSynth::syntheziseFile() num_buffers " << num_buffers << std::endl;
 
   for (int i = 0; i < num_buffers; i++) {
     ret = processInputBuffer();

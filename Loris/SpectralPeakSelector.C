@@ -60,9 +60,9 @@ namespace Loris {
 // ---------------------------------------------------------------------------
 //	construction - constant resolution
 // ---------------------------------------------------------------------------
-SpectralPeakSelector::SpectralPeakSelector( double srate, double maxTimeCorrection ) :
+SpectralPeakSelector::SpectralPeakSelector( double srate, int maxTimeCorrectionSamples ) :
 	mSampleRate( srate ),
-    mMaxTimeOffset( maxTimeCorrection )
+    mMaxTimeOffsetSamples( maxTimeCorrectionSamples )
 {
 }
 
@@ -103,9 +103,9 @@ SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum,
 	using namespace std; // for abs and fabs
 
 	const double sampsToHz = mSampleRate / spectrum.size();
-	const double oneOverSR = 1. / mSampleRate;
+//	const double oneOverSR = 1. / mSampleRate;
 	const double minFreqSample = minFrequency / sampsToHz;
-	const double maxCorrectionSamples = mMaxTimeOffset * mSampleRate;
+        const double maxCorrectionSamples = mMaxTimeOffsetSamples;
 	
 	Peaks peaks;
 	
@@ -161,9 +161,9 @@ SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum,
 
                     //	also store the corrected peak time in seconds, won't
                     //	be able to compute it later:
-                    double time = timeCorrectionSamps * oneOverSR;
+//                    double time = timeCorrectionSamps * oneOverSR;
                     Breakpoint bp( freq, mag, bw, phase );
-                    peaks.push_back( SpectralPeak( time, bp ) );
+                    peaks.push_back( SpectralPeak( timeCorrectionSamps, bp ) );
                 }
             }
                 	        
@@ -192,7 +192,7 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 	const double sampsToHz = mSampleRate / spectrum.size();
 	const double oneOverSR = 1. / mSampleRate;
 	const double minFreqSample = minFrequency / sampsToHz;
-	const double maxCorrectionSamples = mMaxTimeOffset * mSampleRate;
+        const double maxCorrectionSamples = mMaxTimeOffsetSamples;
 	
 	Peaks peaks;
 	

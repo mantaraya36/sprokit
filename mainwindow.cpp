@@ -21,14 +21,15 @@ MainWindow::MainWindow(QWidget *parent) :
 {
   QStringList args = qApp->arguments();
   if (args.size() == 2) { // Single argument, so treat as path
-    QString samplePath = "../Signals/";
+    QString samplePath = "../Signals/";  //Default path
     if (QDir(args.at(1)).exists()) {
       samplePath = args.at(1);
     }
+    qDebug() << "Processing path: " << samplePath;
     QStringList nameFilters;
     nameFilters << "*.wav";
-    QString path = QDir::currentPath();
-    QStringList files = QDir(path  + QDir::separator() + samplePath).entryList(nameFilters,QDir::Files);
+//    QString path = QDir::currentPath() + QDir::separator() + samplePath;
+    QStringList files = QDir(samplePath).entryList(nameFilters,QDir::Files);
     foreach(QString file, files) {
       int numChnls = 2;
       double modAmount = 0.0;
@@ -36,7 +37,7 @@ MainWindow::MainWindow(QWidget *parent) :
       double mix = 1.0;
       double gain = 1.0;
       qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
-      processFile(path + QDir::separator() + samplePath + file, path + QDir::separator() + file,
+      processFile(samplePath + QDir::separator() + file, file,
                   2, modAmount, amAmount, mix, gain);
 
     }

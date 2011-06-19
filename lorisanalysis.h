@@ -34,6 +34,9 @@ public:
     ~LorisAnalysis();
 
     void reset();
+    void setDriftFactor(double factor) {m_driftFactor = factor;}
+    void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
+    void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 
     /// Return a reference to the start of the sorted partials linked list
     PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
@@ -80,7 +83,7 @@ private:
     //!  in seconds, maximum time correction for a spectral
     //!  component to be considered reliable, and to be eligible
     //!  for extraction and for Breakpoint formation
-    double m_cropTime;
+    double m_cropTimeSamples;
     //!  dB, relative to full amplitude sine wave, absolute
     //!  amplitude threshold (negative)
     double m_ampFloor;
