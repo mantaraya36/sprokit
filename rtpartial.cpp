@@ -100,13 +100,13 @@ void RtPartial::closeTrack()
     return;
   }
   if (lastFreq > 0) {
-    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + m_closeTime,
+    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + (m_closeTime*m_sampleRate),
                   m_bp[m_bpLastIndex].timeSamples(),
                   m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
-    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + m_closeTime + 44000,
+    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + (m_closeTime*m_sampleRate) + 44000,
                   m_bp[m_bpLastIndex].timeSamples(),
                   m_bp[m_bpLastIndex].frequency(),0,0,0); // Must retain frequency while fading out
-    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + m_closeTime + 88200,
+    newBreakpoint(m_bp[m_bpLastIndex].offsetSamples() + (m_closeTime*m_sampleRate) + 88200,
                   m_bp[m_bpLastIndex].timeSamples(),
                   -1,0,0,0); // Mark end
   }
