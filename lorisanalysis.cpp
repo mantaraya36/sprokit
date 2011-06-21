@@ -15,7 +15,7 @@
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 
-//#define SP_DIAGNOSTICS
+#define SP_DIAGNOSTICS
 //#define SP_DEEP_DIAGNOSTICS
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
@@ -117,7 +117,7 @@ void LorisAnalysis::setResolution(double resolution)
   m_windowWidth = resolution;
   m_winshape = Loris::KaiserWindow::computeShape(m_sideLobeLevel );
   m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, m_winshape );
-  if (! (m_winsize % 2 == 0)) {
+  if (! (m_winsize % 2)) {
     ++m_winsize;
   }
   m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
