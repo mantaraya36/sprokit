@@ -31,6 +31,13 @@ void FileSynth::setFileProperties(double sampleRate, int numInChnls, int numOutC
   m_outputName = outputName;
   m_outBitDepth = outBitDepth;
   Synth::setProperties(numOutChnls, numOscillators, bufferSize, m_sampleRate);
+  setNumBuffers(1+ (2174 + (2*275))/m_bufferSize);
+}
+
+void FileSynth::setNumBuffers(int num)
+{
+  m_numBuffers = num;
+  std::cerr << "FileSynth::setNumBuffers() m_numBuffers " << m_numBuffers << std::endl;
 }
 
 int FileSynth::syntheziseFile()
@@ -57,10 +64,8 @@ int FileSynth::syntheziseFile()
   outBufs = (double *) calloc(m_bufferSize*m_numOutChnls, sizeof(double));
   int ret;
   // winsize + 2*hopsize / buffer size (rounded upwards)
-  int num_buffers = 1+ (2174 + (2*275))/m_bufferSize;
-  std::cerr << "FileSynth::syntheziseFile() num_buffers " << num_buffers << std::endl;
 
-  for (int i = 0; i < num_buffers; i++) {
+  for (int i = 0; i < m_numBuffers; i++) {
     ret = processInputBuffer();
   }
   while (ret == 0) {

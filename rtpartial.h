@@ -61,7 +61,7 @@ private:
 class RtPartial
 {
 public:
-    RtPartial(int sampleRate = -1, int bpBufferSize = 32);
+    RtPartial(int sampleRate = -1, int bpBufferSize = 64);
     ~RtPartial();
 
     /// Configure the partial

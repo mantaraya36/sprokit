@@ -36,6 +36,9 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
                              double sampleRate, double minFrequency,
                              double windowWidthHz , unsigned int maxPartials)
 {
+  m_spectrum = 0;
+  m_winBuffer = 0;
+  m_inputBuffer = 0; // Set pointers to NULL
   m_srate = sampleRate;
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
@@ -45,9 +48,8 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
   m_windowWidth = windowWidthHz;
   m_sideLobeHysteresis = 30.0;
   m_sideLobeLevel = -m_ampFloor + 20.0;
-  m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
-  m_cropTimeSamples = m_hopsize;
   m_partialCollection = partialCollection;
+  setResolution(windowWidthHz);
 
 #ifdef SP_INTERNAL_ANALYSIS
   m_breakPoints = (BreakPoint *) calloc(SP_MAX_BREAKPOINTS, sizeof(BreakPoint));
@@ -66,27 +68,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
   m_plan = fftw_plan_dft_r2c_1d(m_winsize,  m_buffer, m_fftnew, FFTW_ESTIMATE);
 //  fftw_print_plan(m_plan);
 #else
-  double winshape = Loris::KaiserWindow::computeShape(m_sideLobeLevel );
-  m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, winshape );
-  if (! (m_winsize % 2 == 0)) {
-    ++m_winsize;
-  }
-  m_winBuffer = (double *) calloc (m_winsize, sizeof(double));
-  m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
-  m_inBufferWrite = 0;
-  m_inBufferRead = 0;
-  window.resize(m_winsize);
-  windowDerivative.resize(m_winsize);
-  Loris::KaiserWindow::buildWindow( window, winshape );
-  Loris::KaiserWindow::buildTimeDerivativeWindow( windowDerivative, winshape );
-  std::cerr << "Kaiser window " << m_winsize << " shape: " << winshape << " Hopsize: " << m_hopsize <<std::endl;
 
-  m_specBufferSize = 6;
-  m_specIndex = 0;
-  m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
-  m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
-
-  m_spectrum = new Loris::ReassignedSpectrum(window, windowDerivative);
   m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTimeSamples);
   m_builder = new RtPartialBuilder(m_driftFactor);
 #endif
@@ -125,6 +107,53 @@ void LorisAnalysis::reset()
 #ifdef SP_INTERNAL_ANALYSIS
   m_numBreakPoints = 0;
 #endif
+}
+
+void LorisAnalysis::setResolution(double resolution)
+{
+#ifdef SP_INTERNAL_ANALYSIS
+
+#else
+  m_windowWidth = resolution;
+  m_winshape = Loris::KaiserWindow::computeShape(m_sideLobeLevel );
+  m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, m_winshape );
+  if (! (m_winsize % 2 == 0)) {
+    ++m_winsize;
+  }
+  m_hopsize = (double) m_srate/(double) m_windowWidth; // See Loris Analyzer.C:414 for explanation
+  m_cropTimeSamples = m_hopsize;
+  m_window.resize(m_winsize);
+  m_windowDerivative.resize(m_winsize);
+  Loris::KaiserWindow::buildWindow( m_window, m_winshape );
+  Loris::KaiserWindow::buildTimeDerivativeWindow( m_windowDerivative, m_winshape );
+
+  m_specBufferSize = 6;
+  m_specIndex = 0;
+  m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
+  m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
+  if (m_spectrum == 0) {
+    delete (m_spectrum);
+  }
+  m_spectrum = new Loris::ReassignedSpectrum(m_window, m_windowDerivative);
+  if (m_winBuffer == 0) {
+    free(m_winBuffer);
+  }
+  if (m_inputBuffer == 0) {
+    free(m_inputBuffer);
+  }
+  m_winBuffer = (double *) calloc (m_winsize, sizeof(double));
+  m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
+  m_inBufferWrite = 0;
+  m_inBufferRead = 0;
+#endif
+}
+
+void LorisAnalysis::setHop(double hop)
+{
+  if (hop == -1.0) {
+    return;
+  }
+  m_hopsize = hop * m_srate;
 }
 
 /** \todo Fix setting of breakpoint offset

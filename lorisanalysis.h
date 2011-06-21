@@ -34,6 +34,8 @@ public:
     ~LorisAnalysis();
 
     void reset();
+    void setResolution(double resolution);
+    void setHop(double hop);
     void setDriftFactor(double factor) {m_driftFactor = factor;}
     void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
     void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
@@ -42,6 +44,8 @@ public:
     PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
 
     int windowSize() {return m_winsize;}
+    double hop() {return (double) m_hopsize/m_srate;}
+    double winShape() {return m_winshape;}
 
     /// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
     void processBuffer(double *inbuf, unsigned int nsamps);
@@ -56,6 +60,8 @@ private:
     double m_srate;
     /// Size of the FFT window
     int m_winsize;
+    /// Shape of Kaiser window function (alpha)
+    double m_winshape;
     /// Number of samples to hop between FFT windows
     int m_hopsize;
     /// Maximum number of partials to generate
@@ -105,9 +111,9 @@ private:
     double firstInvBessel(double x);
 #else
     /// Window function for Loris Kaiser class
-    std::vector<double> window;
+    std::vector<double> m_window;
     /// Time derivative Window function for Loris Kaiser class
-    std::vector<double> windowDerivative;
+    std::vector<double> m_windowDerivative;
     Loris::ReassignedSpectrum *m_spectrum;
     /// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
     std::vector<Loris::FourierTransform> m_ftBuffer;

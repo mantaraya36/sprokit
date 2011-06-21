@@ -13,8 +13,7 @@ Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
 {
   m_elapsedSamples = 0;
   m_chanbufs = 0;
-  m_numPartialBreakpoints = 13;
-  std::cerr << "Synth::Synth m_numPartialBreakpoints " << m_numPartialBreakpoints;
+  m_numPartialBreakpoints = 64;
   //  m_numPartials = numOscillators;
   m_partialCollection = new PartialCollection;
   m_partialCollection->partialsHead = NULL;  // Should move this to the PartialCollection constructor

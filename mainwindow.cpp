@@ -36,9 +36,11 @@ MainWindow::MainWindow(QWidget *parent) :
       double amAmount = 0.0;
       double mix = 1.0;
       double gain = 1.0;
+      double resolution = 120;
+      double hop = -1;
       qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
       processFile(samplePath + QDir::separator() + file, file,
-                  2, modAmount, amAmount, mix, gain);
+                  2, modAmount, amAmount, mix, gain, resolution, hop);
 
     }
   }
@@ -54,6 +56,18 @@ MainWindow::MainWindow(QWidget *parent) :
           this, SLOT(browseOutput()));
   connect(ui->runRtButton, SIGNAL(toggled(bool)),
           this, SLOT(runRt(bool)));
+  ui->hopComboBox->addItem("Auto", -1.0);
+  ui->hopComboBox->addItem("1ms", 1.0);
+  ui->hopComboBox->addItem("2ms", 2.0);
+  ui->hopComboBox->addItem("3ms", 3.0);
+  ui->hopComboBox->addItem("4ms", 4.0);
+  ui->hopComboBox->addItem("5ms", 5.0);
+  ui->hopComboBox->addItem("6ms", 6.0);
+  ui->hopComboBox->addItem("8ms", 8.0);
+  ui->hopComboBox->addItem("10ms", 10.0);
+  ui->hopComboBox->addItem("12ms", 12.0);
+  ui->hopComboBox->addItem("15ms", 15.0);
+  ui->hopComboBox->addItem("20ms", 20.0);
   readSettings();
 #ifdef SP_USEJACK
   m_rtsynth = 0;
@@ -77,9 +91,13 @@ void MainWindow::process()
   double amAmount = ui->amAmountSpinBox->value()/100.0;
   double mix = ui->mixSpinBox->value()/100.0;
   double gain = pow(10,ui->gainSpinBox->value()/10.0);
+  double resolution = ui->resolutionSpinBox->value();
+  double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
+                                         Qt::UserRole).toDouble();
   processFile(inputName, outputName,
               numChnls, modAmount,
-              amAmount, mix,gain);
+              amAmount, mix, gain,
+              resolution, hop);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -104,6 +122,8 @@ void MainWindow::readSettings()
   ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
   ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
   ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
+  ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
+  ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
 }
 
 void MainWindow::writeSettings()
@@ -117,13 +137,16 @@ void MainWindow::writeSettings()
   s.setValue("amAmount", ui->amAmountSpinBox->value());
   s.setValue("mix", ui->mixSpinBox->value());
   s.setValue("gain", ui->gainSpinBox->value());
+  s.setValue("resolution", ui->resolutionSpinBox->value());
+  s.setValue("hop", ui->hopComboBox->currentIndex());
 }
 
 /// \todo set sample rate from input file
 void MainWindow::processFile(QString inputName, QString outputName,
                              int numChnls, double modAmount,
                              double amAmount,
-                             double mix, double gain)
+                             double mix, double gain,
+                             double resolution, double hop)
 {
 //  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 //       <<  outputName << " " << numChnls << modAmount;
@@ -154,6 +177,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
     synth.setAmModulationDepth(amAmount);
     synth.setMix(mix);
     synth.setGain(gain);
+    synth.setResolution(resolution);
+    synth.setHop(hop);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }

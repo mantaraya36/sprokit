@@ -44,6 +44,10 @@ class FileSynth : public Synth
     */
     void setFileProperties(double sampleRate,int numInChnls, int numOutChnls,
                            std::string outputName, int outBitDepth, int numOscillators, int bufferSize);
+    /** \brief Number of latency buffers
+
+    */
+    void setNumBuffers(int num);
     /** \brief Generate an audio file.
       Internally calls the virtual method fillPathsFrame() which will be reimplemented by all children classes
       to produce the paths/trajectories that drive the oscillator bank
@@ -65,6 +69,8 @@ class FileSynth : public Synth
     int m_numInChnls;
     std::string m_outputName;
     int m_outBitDepth;
+    /// Number of buffers to process from input before starting processing output. Must be enough to guarantee that output reader will not catch up to input
+    int m_numBuffers;
 
   private:
 };

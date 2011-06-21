@@ -35,6 +35,26 @@ AudioFileSynth::~AudioFileSynth()
   delete m_loris;
 }
 
+void AudioFileSynth::setResolution(double resolution)
+{
+  m_loris->setResolution(resolution);
+  FileSynth::setNumBuffers(1+ (m_loris->windowSize()
+                               + (2*m_loris->hop()*m_sampleRate))/m_bufferSize);
+  std::cerr << "Kaiser window " << m_loris->windowSize() << " shape: " << m_loris->winShape() << " Hopsize: " << m_loris->hop() * m_sampleRate <<std::endl;
+}
+
+void AudioFileSynth::setHop(double hop)
+{
+  if (hop == -1) {
+    return;
+  }
+  m_loris->setHop(hop/1000.0);
+  FileSynth::setNumBuffers(1+ (m_loris->windowSize()
+                               + (2*m_loris->hop()*m_sampleRate))/m_bufferSize);
+  std::cerr << "Kaiser window " << m_loris->windowSize() << " shape: " << m_loris->winShape() << " Hopsize: " << m_loris->hop() * m_sampleRate <<std::endl;
+
+}
+
 void AudioFileSynth::setFileProperties(double sampleRate,
                                        int numInChnls, int numOutChnls,
                                        std::string inputName, std::string outputName,

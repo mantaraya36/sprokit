@@ -30,7 +30,8 @@ private:
     void processFile(QString inputName, QString outputName,
                      int numChnls, double modAmount,
                      double amAmount,
-                     double mix, double gain);
+                     double mix, double gain,
+                     double resolution, double hop);
 
   private slots:
     void browseInput();

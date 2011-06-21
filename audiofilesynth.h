@@ -16,7 +16,11 @@ public:
                    int numOscillators = 1024, int outBitDepth = 1, int bufferSize = 1024,
                    int numControlBands = 24);
     ~AudioFileSynth();
-
+    
+    /// Set the frequency resolution for Loris analysis. Determines size of window and shape
+    void setResolution(double resolution);
+    /// Set hop time in milliseconds. A value of -1 uses default hop time depending on resolution
+    void setHop(double hop);
 
 protected:
 //    virtual int fillPathsFrame(int channel);
