@@ -43,11 +43,11 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
   m_maxPartials = maxPartials;
   m_processedSamples = 0;
   m_freqFloor = minFrequency;
-  m_ampFloor = -70.0;
+  m_ampFloor = -60.0;
   m_driftFactor = 0.05;
   m_windowWidth = windowWidthHz;
   m_sideLobeHysteresis = 30.0;
-  m_sideLobeLevel = -m_ampFloor + 20.0;
+  m_sideLobeLevel = -m_ampFloor;
   m_partialCollection = partialCollection;
   setResolution(windowWidthHz);
 
@@ -114,7 +114,7 @@ void LorisAnalysis::setResolution(double resolution)
 #ifdef SP_INTERNAL_ANALYSIS
 
 #else
-  m_windowWidth = resolution;
+  m_windowWidth = resolution * 2;
   m_winshape = Loris::KaiserWindow::computeShape(m_sideLobeLevel );
   m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, m_winshape );
   if (! (m_winsize % 2)) {
@@ -194,10 +194,10 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 #else
     for (int i = 0; i < m_winsize; i++) {
       int winindex = m_inBufferRead + i;
-      while (winindex > m_winsize * 2) {
+      while (winindex >= m_winsize * 2) {
         winindex = winindex - m_winsize * 2;
       }
-      *buf++ = m_inputBuffer[winindex];
+      m_winBuffer[i] = m_inputBuffer[winindex];
     }
     m_spectrum->transform(m_winBuffer, m_winBuffer + m_winsize/2, m_winBuffer + m_winsize);
     // Store analysis in buffer
@@ -453,9 +453,9 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
     // AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
     if ( ( pk.frequency() < m_srate*0.5
          && beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
-//      && (pk.amplitude() > threshold + m_sideLobeHysteresis
-//          || (pk.amplitude() > threshold && (pk.bandwidth() < 0.85 && pk.bandwidth() != 0.0) )
-//          )
+      && (pk.amplitude() > threshold + m_sideLobeHysteresis
+          || (pk.amplitude() > threshold && (pk.bandwidth() < 0.85 && pk.bandwidth() != 0.0) )
+          )
       )
     {
       //	this peak is a keeper, fade its
