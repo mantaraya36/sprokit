@@ -55,8 +55,17 @@ class Synth
     /** \brief Set dry-wet mix factor
       */
     void setMix(double mix);
-    /** \brief Set gain factor (1 = no change)
+	/** \brief Set maximum jump between modulator breakpoints
       */
+	void setMaxJump(double max);
+	/** \brief Set maximum jump between modulator breakpoints
+	  */
+	void setMinJump(double min);
+	/** \brief Set random breakpoint frequecy
+	  */
+	void setRandomFrequency(double freq);
+	/** \brief Set gain factor (1 = no change)
+	  */
     void setGain(double gain);
 
 protected:

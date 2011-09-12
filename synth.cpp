@@ -203,5 +203,21 @@ void Synth::setMix(double mix)
 
 void Synth::setGain(double gain)
 {
-  m_gain = gain;
+	m_gain = gain;
+}
+
+void Synth::setMaxJump(double max)
+{
+	m_modulators->setMaxJump(max);
+}
+
+void Synth::setMinJump(double min)
+{
+	m_modulators->setMinJump(min);
+}
+
+void Synth::setRandomFrequency(double freq)
+{
+	m_modulators->setNumPoints(m_sampleRate/freq);
+	std::cout << "Synth::setRandomFrequency set to" << std::endl;
 }

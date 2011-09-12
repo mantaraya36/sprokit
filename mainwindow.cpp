@@ -38,9 +38,13 @@ MainWindow::MainWindow(QWidget *parent) :
       double gain = 1.0;
       double resolution = 120;
       double hop = -1;
+	  double minJump = 0.0;
+	  double maxJump = 0.5;
+	  double randomFreq = 85.0;
       qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
       processFile(samplePath + QDir::separator() + file, file,
-                  2, modAmount, amAmount, mix, gain, resolution, hop);
+				  2, modAmount, amAmount, mix, gain, resolution, hop,
+				  minJump, maxJump, randomFreq);
 
     }
   }
@@ -94,10 +98,14 @@ void MainWindow::process()
   double resolution = ui->resolutionSpinBox->value();
   double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
                                          Qt::UserRole).toDouble();
+  double minJump = ui->minJumpSpinBox->value();
+  double maxJump = ui->maxJumpSpinBox->value();
+  double randomFreq = ui->randomFreqSpinBox->value();
   processFile(inputName, outputName,
               numChnls, modAmount,
               amAmount, mix, gain,
-              resolution, hop);
+			  resolution, hop,
+			  minJump, maxJump, randomFreq);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -124,6 +132,9 @@ void MainWindow::readSettings()
   ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
   ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
   ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
+  ui->minJumpSpinBox->setValue(s.value("minJump", 0.0).toDouble());
+  ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
+  ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
 }
 
 void MainWindow::writeSettings()
@@ -139,6 +150,9 @@ void MainWindow::writeSettings()
   s.setValue("gain", ui->gainSpinBox->value());
   s.setValue("resolution", ui->resolutionSpinBox->value());
   s.setValue("hop", ui->hopComboBox->currentIndex());
+  s.setValue("minJump", ui->minJumpSpinBox->value());
+  s.setValue("maxJump", ui->maxJumpSpinBox->value());
+  s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 }
 
 /// \todo set sample rate from input file
@@ -146,7 +160,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
                              int numChnls, double modAmount,
                              double amAmount,
                              double mix, double gain,
-                             double resolution, double hop)
+							 double resolution, double hop,
+							 double minJump, double maxJump, double randomFreq)
 {
 //  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 //       <<  outputName << " " << numChnls << modAmount;
@@ -166,6 +181,11 @@ void MainWindow::processFile(QString inputName, QString outputName,
     synth.setAmModulationDepth(amAmount);
     synth.setMix(mix);
     synth.setGain(gain);
+//	synth.setResolution(resolution);
+//	synth.setHop(hop);
+	synth.setMinJump(minJump);
+	synth.setMaxJump(maxJump);
+	synth.setRandomFrequency(randomFreq);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }
@@ -179,6 +199,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
     synth.setGain(gain);
     synth.setResolution(resolution);
     synth.setHop(hop);
+	synth.setMinJump(minJump);
+	synth.setMaxJump(maxJump);
+	synth.setRandomFrequency(randomFreq);
     //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
     synth.syntheziseFile();
   }

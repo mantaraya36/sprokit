@@ -138,3 +138,30 @@ int Modulators::fillModBuffer()
   return 0;
 }
 
+void Modulators::setMaxJump(double max)
+{
+	for (int i = 0; i < m_numChannels + 1; i++) {
+		for (int j = 0; j < m_numBands; j++) {
+			m_pmsplines[i][j].setMaxJump(max);
+		}
+	}
+}
+
+void Modulators::setMinJump(double min)
+{
+	for (int i = 0; i < m_numChannels + 1; i++) {
+		for (int j = 0; j < m_numBands; j++) {
+			m_pmsplines[i][j].setMinJump(min);
+		}
+	}
+}
+
+void Modulators::setNumPoints(int points)
+{
+	for (int i = 0; i < m_numChannels + 1; i++) {
+		for (int j = 0; j < m_numBands; j++) {
+			m_pmsplines[i][j].setNumPoints(points);
+		}
+	}
+}
+

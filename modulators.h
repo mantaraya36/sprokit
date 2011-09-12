@@ -103,6 +103,12 @@ public:
       \retval returns a MODSAMPLE structure which contains the phase modulation, the amplitude modulation and the bandwidth modulation value for the current sample
     */
     MODSAMPLE getModulation(int channel, double frequency);
+	/** \brief Set maximum jump between random breakpoints (Normalized) for all bands */
+	void setMaxJump(double max);
+	/** \brief Set minimum jump between random breakpoints (Normalized) for all bands */
+	void setMinJump(double min);
+	/** \brief Set number of samples between random modulator breakpoints */
+	void setNumPoints(int points);
 
   private:
 

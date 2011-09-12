@@ -31,7 +31,8 @@ private:
                      int numChnls, double modAmount,
                      double amAmount,
                      double mix, double gain,
-                     double resolution, double hop);
+					 double resolution, double hop,
+					 double minJump, double maxJump, double randomFreq);
 
   private slots:
     void browseInput();
