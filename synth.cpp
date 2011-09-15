@@ -149,12 +149,10 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
   int ret = 0;
   m_modulators->fillModBuffer();
   PartialNode *p = m_partialCollection->partialsHead;
+  PartialNode *oldp = NULL;
   memset(outBuf, 0, m_numOutChnls * m_bufferSize * sizeof(double));
   while (p != 0) {
-    if (p->partial->hasFinished()) {
-      p = p->next;
-      continue;
-    }
+
 //    p->partial->printDebug();
     m_modulators->resetPosition();
     for (int j = 0; j < m_bufferSize; j++) {
@@ -172,6 +170,25 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
       }
       m_modulators->nextPosition();
     }
+	if ( p->partial->hasFinished() ) {
+		p->partial->reset();
+		if (p == m_partialCollection->partialsHead) {
+			PartialNode *node = m_partialCollection->freeNodes;
+			m_partialCollection->freeNodes = p;
+			m_partialCollection->partialsHead = p->next;
+			p = p->next;
+			m_partialCollection->freeNodes->next = node;
+		}
+		else {
+			oldp->next = p->next;
+			PartialNode *node = m_partialCollection->freeNodes;
+			m_partialCollection->freeNodes = p;
+			p = oldp->next;
+			m_partialCollection->freeNodes->next = node;
+		}
+		continue;
+	}
+	oldp = p;
     p = p->next;
   }
   // Now mix in original signal

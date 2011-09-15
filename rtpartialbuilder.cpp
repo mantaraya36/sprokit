@@ -5,8 +5,6 @@
 #include <cmath>
 #include <cstdlib> // For malloc
 
-
-/// \todo Should the partials be stored inside this class for better data encapsulation?
 RtPartialBuilder::RtPartialBuilder(double driftFactor)
 {
   assert(driftFactor > 0 && driftFactor < 1);
@@ -35,6 +33,7 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
                                          unsigned long frameTime)
 {
   assert(peak->frequency() < 22050);
+  assert(peak->amplitude() > 0);
   PartialNode *p = startPartial;
   PartialNode *lastp = NULL;
   double f2 = peak->frequency();
@@ -105,32 +104,30 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 void RtPartialBuilder::finishBuild(PartialCollection *partialCollection, unsigned long frameTime)
 {
   // Now remove nodes from linked list if they are closing and close partial tracks without breakpoints this block
-  PartialNode *oldp = NULL;
   PartialNode *p = partialCollection->partialsHead;
-  while (p!= NULL) {
-    if ( p->partial->hasFinished() ) {
-      p->partial->reset();
-      if (p == partialCollection->partialsHead) {
-        PartialNode *node = partialCollection->freeNodes;
-        partialCollection->freeNodes = p;
-        partialCollection->partialsHead = p->next;
-        p = p->next;
-        partialCollection->freeNodes->next = node;
-      }
-      else {
-        oldp->next = p->next;
-        PartialNode *node = partialCollection->freeNodes;
-        partialCollection->freeNodes = p;
-        p = oldp->next;
-        partialCollection->freeNodes->next = node;
-      }
-      continue;
-    }
+  PartialNode *oldp = NULL;
+  PartialNode *next = p;
+  while (next!= NULL) {
+	  p = next;
+	  next = next->next;
     if ( !p->partial->lastBreakpointAt(frameTime) ) { // Partial has not had a breakpoint for this analysis window
-      p->partial->closeTrack();
-    }
-    oldp = p;
-    p = p->next;
+		/// \todo add configuration of option for minimum bp length
+		if (p->partial->numBreakpoints() < 2) { // Partial is too short
+			if (oldp == NULL) { // partial was first one
+				partialCollection->partialsHead = p->next;
+			} else {
+				oldp->next = p->next;
+			}
+			next = p->next;
+			p->next = partialCollection->freeNodes;
+			partialCollection->freeNodes = p;
+			p->partial->reset();
+			p = oldp;
+		} else {
+			p->partial->closeTrack();
+		}
+	}
+	oldp = p;
   }
 }
 

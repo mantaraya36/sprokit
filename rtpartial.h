@@ -89,6 +89,8 @@ public:
     RtBreakPoint getLastBreakPoint();
     /// Whether partial has any breakpoints which are not 0 frequency, and partial is not last one
     bool isActive();
+	/// Number of breakpoints written to the partial (not counting breakpoints created for fade in and pade out)
+	long numBreakpoints();
 
     void printDebug();
     /// C Array containing the oscillators associated with this partial. Must be allocated and initialized externally
@@ -101,9 +103,13 @@ private:
     /// Holds the current interpolated values between current breakpoints
     RtBreakPoint m_current;
     /// Index of last breakpoint written
-    int m_bpLastIndex;
+	int m_bpNextIndex;
     /// Index of current starting breakpoint. Interpolation is done towards the next index in the array
     int m_bpReadIndex;
+	/// Number of "true" breakpoints written to partial track
+	long m_bpCount;
+
+	// Deltas for interpolation
     double m_ampHeight;
     double m_freqHeight;
     double m_phsHeight;

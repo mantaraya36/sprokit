@@ -13,7 +13,8 @@ Ratios FrequencyBands::getRatios(double frequency)
   assert(frequency >= 0 && frequency < 22050);
   Ratios rat;
   int i = 0;
-  while (i < (int) m_bands.size()) {
+  int sizeBands = (int) m_bands.size();
+  while (i < sizeBands) {
     i++;
     if (frequency < m_bands[i]) { break;}
   }
