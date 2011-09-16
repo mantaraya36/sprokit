@@ -5,8 +5,6 @@
 #include <iostream>
 #include <math.h>
 
-
-/// \todo Need to sort out fade in for start of partials.
 RtPartial::RtPartial(int sampleRate, int bpBufferSize)
 {
 	m_oscillators = 0;
@@ -63,6 +61,7 @@ void RtPartial::newBreakpoint(int timeOffsetSamples, long timeSamples,
 			prev = m_bp.size() - 1;
 		}
 		if (m_bp[prev].amplitude() == 0.0) { // Must move attack to before this new breakpoint
+			// Should the starting phase be adjusted, or can we keep the phase for the earlier partial?
 			m_bp[prev].setBreakpoint(m_bp[cur].offsetSamples() - (m_attTime *m_sampleRate),
 									 m_bp[cur].timeSamples(),
 									 m_bp[cur].frequency(), 0,0,0);

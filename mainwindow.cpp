@@ -155,7 +155,6 @@ void MainWindow::writeSettings()
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 }
 
-/// \todo set sample rate from input file
 void MainWindow::processFile(QString inputName, QString outputName,
 							 int numChnls, double modAmount,
 							 double amAmount,

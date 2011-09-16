@@ -5,7 +5,6 @@
 
 \author Andres Cabrera
 \todo Parallellize rendering to increase efficiency (maybe using OpenMP)
-\todo What about using phase occasionally, e.g. to set it when a track starts?
 \todo Allow more than 1 input channel
 */
 
@@ -20,7 +19,6 @@ class Modulators;
 class PartialCollection;
 class Topology;
 
-/// \todo implement mix parameter
 /// \ingroup Synthesizer
 class Synth
 {

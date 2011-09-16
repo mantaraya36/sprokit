@@ -142,7 +142,6 @@ int Synth::fillOutputBuffers(double **outBufs)
 	return ret;
 }
 
-/// \todo what to do with the phase value from the analysis?
 /// \todo Implement multiple input channels
 int Synth::fillOutputBufferInterleaved(double *outBuf)
 {

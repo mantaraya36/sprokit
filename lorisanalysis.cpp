@@ -157,7 +157,6 @@ void LorisAnalysis::setHop(double hop)
 }
 
 /** \todo Fix setting of breakpoint offset
-\todo check if amplitude scaling is correct
 */
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 {
@@ -327,9 +326,9 @@ double LorisAnalysis::zerothInvBessel(double x)
 	return I0;
 }
 
-/// \todo Already better precision than original Loris, but how much more is needed?
 double LorisAnalysis::firstInvBessel(double x)
 {
+	// This function has better presicion than the one in Loris. Is more needed?
 	double I1 = 0.0;
 	const double eps = 0.000000001;
 	double term = .5*x;

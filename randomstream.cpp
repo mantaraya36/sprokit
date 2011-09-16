@@ -1,6 +1,4 @@
-/**
-\todo Add Low pass filter to noise signal
-*/
+
 
 #include "randomstream.h"
 #include <ctime>

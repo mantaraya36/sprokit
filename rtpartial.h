@@ -15,7 +15,6 @@ public:
 	PartialNode *next;
 };
 
-/// \todo a PartialNode set could be included here to avoid having to do dynamic allocation when a new partial is created
 class PartialCollection
 {
 public:

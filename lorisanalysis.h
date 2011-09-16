@@ -1,6 +1,5 @@
 /**
 \author Andres Cabrera
-\todo Use a ring buffer for the tail buffer to reduce amount of buffer copying
 */
 
 #ifndef LORISANALYSIS_H
@@ -22,9 +21,6 @@ public:
 
 };
 
-/**
- \todo How should phase be handled? Should we try to make sure the phase is matched, or just lock the starting phase?
- */
 class LorisAnalysis
 {
 public:

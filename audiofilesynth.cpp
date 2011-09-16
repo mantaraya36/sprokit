@@ -66,7 +66,8 @@ void AudioFileSynth::setFileProperties(double sampleRate,
 		std::cerr << "AudioFileSynth::setFileProperties failed to open audio file"<<  std::endl;
 	}
 	if (sfinfo.samplerate != sampleRate) {
-		std::cerr <<  "AudioFileSynth::setFileProperties input sample rate does not match"<<  std::endl;
+		sampleRate = sfinfo.samplerate;
+		std::cerr <<  "AudioFileSynth::setFileProperties input sample rate does not match. Using value from file."<<  std::endl;
 	}
 	assert(sfinfo.channels <= SP_MAX_IN);
 	if (sfinfo.channels < numInChnls) {

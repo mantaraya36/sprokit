@@ -33,7 +33,6 @@ private:
 	double m_amount;
 };
 
-/// \todo Should all these classes be on their own files?
 class ModAmount {
 public:
 	ModAmount() { m_amounts.clear(); m_amounts.push_back(ModBreakPoint());}

@@ -7,6 +7,7 @@
 
 #define MAX_SDIF_COLS 8
 
+/// \todo set sample rate from input file
 SdifSynth::SdifSynth(double sampleRate, int numInChnls,
 					 int numOutChnls, std::string inputName,
 					 std::string outputName, int numOscillators,
@@ -108,7 +109,7 @@ SdifSynth::~SdifSynth()
 /// \todo implement reading multiple channels from SDIF file
 int SdifSynth::processInputBuffer()
 {
-	int ret;
+	int ret = 0;
 	while (m_elapsedSamples + m_bufferSize >= m_sdifFrameTimeSamples[0]) {  // First check if current SDIF frame has finished, if so, read a new one
 		// Apparently it's valid for Loris to produce frames with the same time (Since they can have different offsets)
 		ret = readNewSdifFrame(0);
@@ -384,8 +385,8 @@ int SdifSynth::readNewSdifFrame(int channel)
 				bytesread += SdifFReadMatrixHeader (m_sdifFile);
 				if (SdifFCurrMatrixIsSelected (m_sdifFile))
 				{    /* Access matrix header information */
-					SdifSignature	sig   = SdifFCurrMatrixSignature (m_sdifFile);
-					SdifDataTypeET	type  = SdifFCurrDataType (m_sdifFile);
+//					SdifSignature	sig   = SdifFCurrMatrixSignature (m_sdifFile);
+//					SdifDataTypeET	type  = SdifFCurrDataType (m_sdifFile);
 					//          std::cout << "Matrix sig: " << sig << " type: " << type << std::endl;
 					SdifInt4	nrows = SdifFCurrNbRow (m_sdifFile);
 					SdifInt4	ncols = SdifFCurrNbCol (m_sdifFile);

@@ -9,6 +9,7 @@ RtPartialBuilder::RtPartialBuilder(double driftFactor)
 {
 	assert(driftFactor > 0 && driftFactor < 1);
 	m_driftFactor = driftFactor;
+	m_minNumWindows = 2;
 }
 
 /// \todo is there a chance frameTime wraps around?
@@ -25,7 +26,6 @@ void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, PartialCollection *pa
 	finishBuild(partialCollection, frameTime);
 }
 
-/// \todo Set time offset and phase if necessary
 PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 										 Loris::Peaks & peaks,
 										 PartialCollection *partialCollection,
@@ -111,8 +111,7 @@ void RtPartialBuilder::finishBuild(PartialCollection *partialCollection, unsigne
 		p = next;
 		next = next->next;
 		if ( !p->partial->lastBreakpointAt(frameTime) ) { // Partial has not had a breakpoint for this analysis window
-			/// \todo add configuration of option for minimum bp length
-			if (p->partial->numBreakpoints() < 2) { // Partial is too short
+			if (p->partial->numBreakpoints() < m_minNumWindows) { // Partial is too short
 				if (oldp == NULL) { // partial was first one
 					partialCollection->partialsHead = p->next;
 				} else {

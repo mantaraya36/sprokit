@@ -30,6 +30,8 @@ private:
 
 	/// Maximum
 	double m_driftFactor;
+	/// Minimum number of windows where a peak must be present to qualify as a partial
+	int m_minNumWindows;
 
 };
 

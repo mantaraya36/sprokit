@@ -30,7 +30,8 @@ void FileSynth::setFileProperties(double sampleRate, int numInChnls, int numOutC
 	m_numInChnls = numInChnls;
 	m_outputName = outputName;
 	m_outBitDepth = outBitDepth;
-	Synth::setProperties(numOutChnls, numOscillators, bufferSize, m_sampleRate);
+	m_sampleRate = sampleRate;
+	Synth::setProperties(numOutChnls, numOscillators, bufferSize, sampleRate);
 	setNumBuffers(1+ (2174 + (2*275))/m_bufferSize);
 }
 
@@ -62,7 +63,7 @@ int FileSynth::syntheziseFile()
 	outfile.command(SFC_SET_CLIPPING, NULL, SF_TRUE); // Do clipping instead of wrapping
 	double * outBufs;  // Interleaved multichannel buffer
 	outBufs = (double *) calloc(m_bufferSize*m_numOutChnls, sizeof(double));
-	int ret;
+	int ret = 0;
 	// winsize + 2*hopsize / buffer size (rounded upwards)
 
 	for (int i = 0; i < m_numBuffers; i++) {
