@@ -9,14 +9,14 @@
 */
 class TestFileSynth : public FileSynth
 {
-  public:
-    TestFileSynth(std::string outputName);
+public:
+	TestFileSynth(std::string outputName);
 
-  protected:
-//    virtual int fillPathsFrame(int channel);
+protected:
+	//    virtual int fillPathsFrame(int channel);
 
-  private:
-    int m_counter;
+private:
+	int m_counter;
 };
 
 #endif // TESTFILESYNTH_H

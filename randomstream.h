@@ -19,18 +19,18 @@ Random Number Generator (Mersenne Twister).
 */
 class RandomStream
 {
-  public:
-  /** \brief Constructor
+public:
+	/** \brief Constructor
   * \param seed random number initial seed
   */
-    RandomStream(int seed = -1);
+	RandomStream(int seed = -1);
 
-    /** \brief Calculate next random number
-    * \return random number
-    */
-    double next();
-  private:
-    std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt; // Mersenne Twister generator
+	/** \brief Calculate next random number
+	* \return random number
+	*/
+	double next();
+private:
+	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt; // Mersenne Twister generator
 };
 
 #endif // RANDOMSTREAM_H

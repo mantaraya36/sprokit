@@ -16,39 +16,39 @@
 /// \ingroup Synthesizer
 class SdifSynth: public FileSynth
 {
-  public:
-  /** \brief Constructor
+public:
+	/** \brief Constructor
   */
-    SdifSynth(double sampleRate, int numInChnls,
-              int numOutChnls, std::string inputName,
-              std::string outputName = std::string() , int numOscillators = 1024,
-              int outBitDepth = 1, int bufferSize = 1024);
-    ~SdifSynth();
+	SdifSynth(double sampleRate, int numInChnls,
+			  int numOutChnls, std::string inputName,
+			  std::string outputName = std::string() , int numOscillators = 1024,
+			  int outBitDepth = 1, int bufferSize = 1024);
+	~SdifSynth();
 
 
 protected:
-    virtual int processInputBuffer();
+	virtual int processInputBuffer();
 
-  private:
-    /// Read a new SDIF frame for the specified channel of the input SDIF file
-    int readNewSdifFrame(int channel);
+private:
+	/// Read a new SDIF frame for the specified channel of the input SDIF file
+	int readNewSdifFrame(int channel);
 
-    SdifFileT *m_sdifFile;
-    /// Index in the SDIF row of the track number. Track numbers can start at 0.
-    int SDIF_INDEX;
-    /// Index in the SDIF row of the amp value
-    int SDIF_AMP;
-    /// Index in the SDIF row of the freq value
-    int SDIF_FREQ;
-    /// Index in the SDIF row of the phase value (can be -1 when not available)
-    int SDIF_PHS;
-    /// Index in the SDIF row of the bw value (can be -1 when not available)
-    int SDIF_BW;
-    /// Index in the SDIF row of the time offset value (can be -1 when not available)
-    int SDIF_OFFSET;
-    /// Time in samples for the SDIF frame
-    std::vector<unsigned long> m_sdifFrameTimeSamples;
-    std::vector<std::vector<std::vector<double> > > m_sdifFrame;
+	SdifFileT *m_sdifFile;
+	/// Index in the SDIF row of the track number. Track numbers can start at 0.
+	int SDIF_INDEX;
+	/// Index in the SDIF row of the amp value
+	int SDIF_AMP;
+	/// Index in the SDIF row of the freq value
+	int SDIF_FREQ;
+	/// Index in the SDIF row of the phase value (can be -1 when not available)
+	int SDIF_PHS;
+	/// Index in the SDIF row of the bw value (can be -1 when not available)
+	int SDIF_BW;
+	/// Index in the SDIF row of the time offset value (can be -1 when not available)
+	int SDIF_OFFSET;
+	/// Time in samples for the SDIF frame
+	std::vector<unsigned long> m_sdifFrameTimeSamples;
+	std::vector<std::vector<std::vector<double> > > m_sdifFrame;
 
 };
 

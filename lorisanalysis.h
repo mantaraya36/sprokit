@@ -28,108 +28,108 @@ public:
 class LorisAnalysis
 {
 public:
-    LorisAnalysis(PartialCollection *partialCollection,
-                  double sampleRate = 44100.0, double minFrequency = 40,
-                  double windowWidthHz = 160, unsigned int maxPartials = 512 );
-    ~LorisAnalysis();
+	LorisAnalysis(PartialCollection *partialCollection,
+				  double sampleRate = 44100.0, double minFrequency = 40,
+				  double windowWidthHz = 160, unsigned int maxPartials = 512 );
+	~LorisAnalysis();
 
-    void reset();
-    void setResolution(double resolution);
-    void setHop(double hop);
-    void setDriftFactor(double factor) {m_driftFactor = factor;}
-    void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
-    void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
+	void reset();
+	void setResolution(double resolution);
+	void setHop(double hop);
+	void setDriftFactor(double factor) {m_driftFactor = factor;}
+	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
+	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 
-    /// Return a reference to the start of the sorted partials linked list
-    PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
+	/// Return a reference to the start of the sorted partials linked list
+	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
 
-    int windowSize() {return m_winsize;}
-    double hop() {return (double) m_hopsize/m_srate;}
-    double winShape() {return m_winshape;}
+	int windowSize() {return m_winsize;}
+	double hop() {return (double) m_hopsize/m_srate;}
+	double winShape() {return m_winshape;}
 
-    /// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
-    void processBuffer(double *inbuf, unsigned int nsamps);
+	/// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
+	void processBuffer(double *inbuf, unsigned int nsamps);
 
 #ifdef SP_INTERNAL_ANALYSIS
-    BreakPoint *m_breakPoints;
-    int m_numBreakPoints;
+	BreakPoint *m_breakPoints;
+	int m_numBreakPoints;
 #endif
 
 private:
-    /// Sample Rate
-    double m_srate;
-    /// Size of the FFT window
-    int m_winsize;
-    /// Shape of Kaiser window function (alpha)
-    double m_winshape;
-    /// Number of samples to hop between FFT windows
-    int m_hopsize;
-    /// Maximum number of partials to generate
-    int m_maxPartials;
-    /// Buffer for processing, must accomodate old tail and new buffer
-    double *m_winBuffer;
-    /// Ring buffer to store input samples
-    double *m_inputBuffer;
-    /// Index to ring buffer write position
-    int m_inBufferWrite;
-    /// Index to ring buffer read position
-    int m_inBufferRead;
-    /// Total number of samples processed
-    long m_processedSamples;
-    /// It appears that sidelobes tend to have high bw from the time-frequency reassignment, so check for high bw in this range above m_ampFloor to discard harmonics
-    double m_sideLobeHysteresis;
+	/// Sample Rate
+	double m_srate;
+	/// Size of the FFT window
+	int m_winsize;
+	/// Shape of Kaiser window function (alpha)
+	double m_winshape;
+	/// Number of samples to hop between FFT windows
+	int m_hopsize;
+	/// Maximum number of partials to generate
+	int m_maxPartials;
+	/// Buffer for processing, must accomodate old tail and new buffer
+	double *m_winBuffer;
+	/// Ring buffer to store input samples
+	double *m_inputBuffer;
+	/// Index to ring buffer write position
+	int m_inBufferWrite;
+	/// Index to ring buffer read position
+	int m_inBufferRead;
+	/// Total number of samples processed
+	long m_processedSamples;
+	/// It appears that sidelobes tend to have high bw from the time-frequency reassignment, so check for high bw in this range above m_ampFloor to discard harmonics
+	double m_sideLobeHysteresis;
 
-    // Loris-specific parameters
-    /// Maximum drift factor in frequency when associating peaks
-    double m_driftFactor;
-    double m_sideLobeLevel;
-    double m_windowWidth;
-    /// Minimum frequency to process for partial extraction
-    double m_freqFloor;
-    //!  in seconds, maximum time correction for a spectral
-    //!  component to be considered reliable, and to be eligible
-    //!  for extraction and for Breakpoint formation
-    double m_cropTimeSamples;
-    //!  dB, relative to full amplitude sine wave, absolute
-    //!  amplitude threshold (negative)
-    double m_ampFloor;
+	// Loris-specific parameters
+	/// Maximum drift factor in frequency when associating peaks
+	double m_driftFactor;
+	double m_sideLobeLevel;
+	double m_windowWidth;
+	/// Minimum frequency to process for partial extraction
+	double m_freqFloor;
+	//!  in seconds, maximum time correction for a spectral
+	//!  component to be considered reliable, and to be eligible
+	//!  for extraction and for Breakpoint formation
+	double m_cropTimeSamples;
+	//!  dB, relative to full amplitude sine wave, absolute
+	//!  amplitude threshold (negative)
+	double m_ampFloor;
 
 #ifdef SP_INTERNAL_ANALYSIS
-    /// Window function (Kaiser) used for internal code
-    double *m_windowfn;
-    /// Time derivative Window function (Kaiser) used for internal code
-    double *m_derivwinfn;
-    /// Pre-allocated buffer to store the complex fft analysis data
-    fftw_complex* m_fftnew;
-    fftw_plan m_plan;
+	/// Window function (Kaiser) used for internal code
+	double *m_windowfn;
+	/// Time derivative Window function (Kaiser) used for internal code
+	double *m_derivwinfn;
+	/// Pre-allocated buffer to store the complex fft analysis data
+	fftw_complex* m_fftnew;
+	fftw_plan m_plan;
 
-    /// Fill m_windowfn array with Kaiser window
-    void fillWindowFn(unsigned short size, double alpha);
-    /// Fill m_derivwinfn array with Kaiser window time derivative
-    void fillTimeDerivativeFn(unsigned short size, double alpha);
-    double zerothInvBessel(double x);
-    double firstInvBessel(double x);
+	/// Fill m_windowfn array with Kaiser window
+	void fillWindowFn(unsigned short size, double alpha);
+	/// Fill m_derivwinfn array with Kaiser window time derivative
+	void fillTimeDerivativeFn(unsigned short size, double alpha);
+	double zerothInvBessel(double x);
+	double firstInvBessel(double x);
 #else
-    /// Window function for Loris Kaiser class
-    std::vector<double> m_window;
-    /// Time derivative Window function for Loris Kaiser class
-    std::vector<double> m_windowDerivative;
-    Loris::ReassignedSpectrum *m_spectrum;
-    /// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
-    std::vector<Loris::FourierTransform> m_ftBuffer;
-    /// Buffer to hold past reassigned transforms. Used as a circular buffer, using m_specIndex as next write index
-    std::vector<Loris::FourierTransform> m_reassignedBuffer;
-    /// Size of the buffers holding past transforms
-    int m_specBufferSize;
-    /// Index for next write to transform buffers m_ftBuffer and m_reassingnedBuffer
-    int m_specIndex;
+	/// Window function for Loris Kaiser class
+	std::vector<double> m_window;
+	/// Time derivative Window function for Loris Kaiser class
+	std::vector<double> m_windowDerivative;
+	Loris::ReassignedSpectrum *m_spectrum;
+	/// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
+	std::vector<Loris::FourierTransform> m_ftBuffer;
+	/// Buffer to hold past reassigned transforms. Used as a circular buffer, using m_specIndex as next write index
+	std::vector<Loris::FourierTransform> m_reassignedBuffer;
+	/// Size of the buffers holding past transforms
+	int m_specBufferSize;
+	/// Index for next write to transform buffers m_ftBuffer and m_reassingnedBuffer
+	int m_specIndex;
 
-    Loris::SpectralPeakSelector *m_selector;
-    RtPartialBuilder *m_builder;
+	Loris::SpectralPeakSelector *m_selector;
+	RtPartialBuilder *m_builder;
 
-    PartialCollection *m_partialCollection;
+	PartialCollection *m_partialCollection;
 
-    Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime);
+	Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime);
 
 #endif
 };

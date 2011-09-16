@@ -16,236 +16,236 @@
 #endif
 
 MainWindow::MainWindow(QWidget *parent) :
-    QMainWindow(parent),
-    ui(new Ui::MainWindow)
+	QMainWindow(parent),
+	ui(new Ui::MainWindow)
 {
-  QStringList args = qApp->arguments();
-  if (args.size() == 2) { // Single argument, so treat as path
-    QString samplePath = "../Signals/";  //Default path
-    if (QDir(args.at(1)).exists()) {
-      samplePath = args.at(1);
-    }
-    qDebug() << "Processing path: " << samplePath;
-    QStringList nameFilters;
-    nameFilters << "*.wav";
-//    QString path = QDir::currentPath() + QDir::separator() + samplePath;
-    QStringList files = QDir(samplePath).entryList(nameFilters,QDir::Files);
-    foreach(QString file, files) {
-      int numChnls = 2;
-      double modAmount = 0.0;
-      double amAmount = 0.0;
-      double mix = 1.0;
-      double gain = 1.0;
-      double resolution = 120;
-      double hop = -1;
-	  double minJump = 0.0;
-	  double maxJump = 0.5;
-	  double randomFreq = 85.0;
-      qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
-      processFile(samplePath + QDir::separator() + file, file,
-				  2, modAmount, amAmount, mix, gain, resolution, hop,
-				  minJump, maxJump, randomFreq);
+	QStringList args = qApp->arguments();
+	if (args.size() == 2) { // Single argument, so treat as path
+		QString samplePath = "../Signals/";  //Default path
+		if (QDir(args.at(1)).exists()) {
+			samplePath = args.at(1);
+		}
+		qDebug() << "Processing path: " << samplePath;
+		QStringList nameFilters;
+		nameFilters << "*.wav";
+		//    QString path = QDir::currentPath() + QDir::separator() + samplePath;
+		QStringList files = QDir(samplePath).entryList(nameFilters,QDir::Files);
+		foreach(QString file, files) {
+			int numChnls = 2;
+			double modAmount = 0.0;
+			double amAmount = 0.0;
+			double mix = 1.0;
+			double gain = 1.0;
+			double resolution = 120;
+			double hop = -1;
+			double minJump = 0.0;
+			double maxJump = 0.5;
+			double randomFreq = 85.0;
+			qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
+			processFile(samplePath + QDir::separator() + file, file,
+						2, modAmount, amAmount, mix, gain, resolution, hop,
+						minJump, maxJump, randomFreq);
 
-    }
-  }
-  else {
-    qWarning() << "Command line argument error. Unrecognized arguments.";
-  }
-  ui->setupUi(this);
-  connect(ui->processButton, SIGNAL(released()),
-          this, SLOT(process()));
-  connect(ui->browseInputButton, SIGNAL(released()),
-          this, SLOT(browseInput()));
-  connect(ui->browseOutputButton, SIGNAL(released()),
-          this, SLOT(browseOutput()));
-  connect(ui->runRtButton, SIGNAL(toggled(bool)),
-          this, SLOT(runRt(bool)));
-  ui->hopComboBox->addItem("Auto", -1.0);
-  ui->hopComboBox->addItem("1ms", 1.0);
-  ui->hopComboBox->addItem("2ms", 2.0);
-  ui->hopComboBox->addItem("3ms", 3.0);
-  ui->hopComboBox->addItem("4ms", 4.0);
-  ui->hopComboBox->addItem("5ms", 5.0);
-  ui->hopComboBox->addItem("6ms", 6.0);
-  ui->hopComboBox->addItem("8ms", 8.0);
-  ui->hopComboBox->addItem("10ms", 10.0);
-  ui->hopComboBox->addItem("12ms", 12.0);
-  ui->hopComboBox->addItem("15ms", 15.0);
-  ui->hopComboBox->addItem("20ms", 20.0);
-  readSettings();
+		}
+	}
+	else {
+		qWarning() << "Command line argument error. Unrecognized arguments.";
+	}
+	ui->setupUi(this);
+	connect(ui->processButton, SIGNAL(released()),
+			this, SLOT(process()));
+	connect(ui->browseInputButton, SIGNAL(released()),
+			this, SLOT(browseInput()));
+	connect(ui->browseOutputButton, SIGNAL(released()),
+			this, SLOT(browseOutput()));
+	connect(ui->runRtButton, SIGNAL(toggled(bool)),
+			this, SLOT(runRt(bool)));
+	ui->hopComboBox->addItem("Auto", -1.0);
+	ui->hopComboBox->addItem("1ms", 1.0);
+	ui->hopComboBox->addItem("2ms", 2.0);
+	ui->hopComboBox->addItem("3ms", 3.0);
+	ui->hopComboBox->addItem("4ms", 4.0);
+	ui->hopComboBox->addItem("5ms", 5.0);
+	ui->hopComboBox->addItem("6ms", 6.0);
+	ui->hopComboBox->addItem("8ms", 8.0);
+	ui->hopComboBox->addItem("10ms", 10.0);
+	ui->hopComboBox->addItem("12ms", 12.0);
+	ui->hopComboBox->addItem("15ms", 15.0);
+	ui->hopComboBox->addItem("20ms", 20.0);
+	readSettings();
 #ifdef SP_USEJACK
-  m_rtsynth = 0;
+	m_rtsynth = 0;
 #else
-  ui->runRtButton->hide();
+	ui->runRtButton->hide();
 #endif
 }
 
 MainWindow::~MainWindow()
 {
-  writeSettings();
-  delete ui;
+	writeSettings();
+	delete ui;
 }
 
 void MainWindow::process()
 {
-  int numChnls = ui->outputChannelsSpinBox->value();
-  QString inputName = ui->inputLineEdit->text();
-  QString outputName = ui->outputLineEdit->text();
-  double modAmount = ui->modAmountSpinBox->value()/100.0;
-  double amAmount = ui->amAmountSpinBox->value()/100.0;
-  double mix = ui->mixSpinBox->value()/100.0;
-  double gain = pow(10,ui->gainSpinBox->value()/10.0);
-  double resolution = ui->resolutionSpinBox->value();
-  double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
-                                         Qt::UserRole).toDouble();
-  double minJump = ui->minJumpSpinBox->value();
-  double maxJump = ui->maxJumpSpinBox->value();
-  double randomFreq = ui->randomFreqSpinBox->value();
-  processFile(inputName, outputName,
-              numChnls, modAmount,
-              amAmount, mix, gain,
-			  resolution, hop,
-			  minJump, maxJump, randomFreq);
+	int numChnls = ui->outputChannelsSpinBox->value();
+	QString inputName = ui->inputLineEdit->text();
+	QString outputName = ui->outputLineEdit->text();
+	double modAmount = ui->modAmountSpinBox->value()/100.0;
+	double amAmount = ui->amAmountSpinBox->value()/100.0;
+	double mix = ui->mixSpinBox->value()/100.0;
+	double gain = pow(10,ui->gainSpinBox->value()/10.0);
+	double resolution = ui->resolutionSpinBox->value();
+	double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
+										   Qt::UserRole).toDouble();
+	double minJump = ui->minJumpSpinBox->value();
+	double maxJump = ui->maxJumpSpinBox->value();
+	double randomFreq = ui->randomFreqSpinBox->value();
+	processFile(inputName, outputName,
+				numChnls, modAmount,
+				amAmount, mix, gain,
+				resolution, hop,
+				minJump, maxJump, randomFreq);
 }
 
 void MainWindow::changeEvent(QEvent *e)
 {
-  QMainWindow::changeEvent(e);
-  switch (e->type()) {
-  case QEvent::LanguageChange:
-    ui->retranslateUi(this);
-    break;
-  default:
-    break;
-  }
+	QMainWindow::changeEvent(e);
+	switch (e->type()) {
+	case QEvent::LanguageChange:
+		ui->retranslateUi(this);
+		break;
+	default:
+		break;
+	}
 }
 
 void MainWindow::readSettings()
 {
-  QSettings s("Cabrera", "SpatialProcessor");
-  ui->inputLineEdit->setText(s.value("input").toString());
-  ui->outputLineEdit->setText(s.value("output").toString());
-  ui->outputChannelsSpinBox->setValue(s.value("outputChannels", 4).toInt());
-  ui->modAmountSpinBox->setValue(s.value("pmAmount", 5.0).toDouble());
-  ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
-  ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
-  ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
-  ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
-  ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
-  ui->minJumpSpinBox->setValue(s.value("minJump", 0.0).toDouble());
-  ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
-  ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
+	QSettings s("Cabrera", "SpatialProcessor");
+	ui->inputLineEdit->setText(s.value("input").toString());
+	ui->outputLineEdit->setText(s.value("output").toString());
+	ui->outputChannelsSpinBox->setValue(s.value("outputChannels", 4).toInt());
+	ui->modAmountSpinBox->setValue(s.value("pmAmount", 5.0).toDouble());
+	ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
+	ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
+	ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
+	ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
+	ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
+	ui->minJumpSpinBox->setValue(s.value("minJump", 0.0).toDouble());
+	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
+	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
 }
 
 void MainWindow::writeSettings()
 {
-  qDebug() << "MainWindow::writeSettings";
-  QSettings s("Cabrera", "SpatialProcessor");
-  s.setValue("input", ui->inputLineEdit->text());
-  s.setValue("output", ui->outputLineEdit->text());
-  s.setValue("outputChannels", ui->outputChannelsSpinBox->value());
-  s.setValue("pmAmount", ui->modAmountSpinBox->value());
-  s.setValue("amAmount", ui->amAmountSpinBox->value());
-  s.setValue("mix", ui->mixSpinBox->value());
-  s.setValue("gain", ui->gainSpinBox->value());
-  s.setValue("resolution", ui->resolutionSpinBox->value());
-  s.setValue("hop", ui->hopComboBox->currentIndex());
-  s.setValue("minJump", ui->minJumpSpinBox->value());
-  s.setValue("maxJump", ui->maxJumpSpinBox->value());
-  s.setValue("randomFreq", ui->randomFreqSpinBox->value());
+	qDebug() << "MainWindow::writeSettings";
+	QSettings s("Cabrera", "SpatialProcessor");
+	s.setValue("input", ui->inputLineEdit->text());
+	s.setValue("output", ui->outputLineEdit->text());
+	s.setValue("outputChannels", ui->outputChannelsSpinBox->value());
+	s.setValue("pmAmount", ui->modAmountSpinBox->value());
+	s.setValue("amAmount", ui->amAmountSpinBox->value());
+	s.setValue("mix", ui->mixSpinBox->value());
+	s.setValue("gain", ui->gainSpinBox->value());
+	s.setValue("resolution", ui->resolutionSpinBox->value());
+	s.setValue("hop", ui->hopComboBox->currentIndex());
+	s.setValue("minJump", ui->minJumpSpinBox->value());
+	s.setValue("maxJump", ui->maxJumpSpinBox->value());
+	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 }
 
 /// \todo set sample rate from input file
 void MainWindow::processFile(QString inputName, QString outputName,
-                             int numChnls, double modAmount,
-                             double amAmount,
-                             double mix, double gain,
+							 int numChnls, double modAmount,
+							 double amAmount,
+							 double mix, double gain,
 							 double resolution, double hop,
 							 double minJump, double maxJump, double randomFreq)
 {
-//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
-//       <<  outputName << " " << numChnls << modAmount;
-  int numOscillators = 1024;
-  int bufferSize = 512;
-  double sampleRate = 44100;
-  if (!QFile::exists(inputName)) {
-    QMessageBox::critical(this, "Error",
-                          "Could not find file.");
-    return;
-  }
-  if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
-    SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
-                    outputName.toStdString(), numOscillators,
-                    1, bufferSize);
-    synth.setPmModulationDepth(modAmount);
-    synth.setAmModulationDepth(amAmount);
-    synth.setMix(mix);
-    synth.setGain(gain);
-//	synth.setResolution(resolution);
-//	synth.setHop(hop);
-	synth.setMinJump(minJump);
-	synth.setMaxJump(maxJump);
-	synth.setRandomFrequency(randomFreq);
-    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
-    synth.syntheziseFile();
-  }
-  else { // Try to open as soundfile
-    AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
-                    outputName.toStdString(), numOscillators,
-                    1, bufferSize);
-    synth.setPmModulationDepth(modAmount);
-    synth.setAmModulationDepth(amAmount);
-    synth.setMix(mix);
-    synth.setGain(gain);
-    synth.setResolution(resolution);
-    synth.setHop(hop);
-	synth.setMinJump(minJump);
-	synth.setMaxJump(maxJump);
-	synth.setRandomFrequency(randomFreq);
-    //  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
-    synth.syntheziseFile();
-  }
-//  qDebug() << "MainWindow::process() finished.";
+	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
+	//       <<  outputName << " " << numChnls << modAmount;
+	int numOscillators = 1024;
+	int bufferSize = 512;
+	double sampleRate = 44100;
+	if (!QFile::exists(inputName)) {
+		QMessageBox::critical(this, "Error",
+							  "Could not find file.");
+		return;
+	}
+	if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
+		SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
+						outputName.toStdString(), numOscillators,
+						1, bufferSize);
+		synth.setPmModulationDepth(modAmount);
+		synth.setAmModulationDepth(amAmount);
+		synth.setMix(mix);
+		synth.setGain(gain);
+		//	synth.setResolution(resolution);
+		//	synth.setHop(hop);
+		synth.setMinJump(minJump);
+		synth.setMaxJump(maxJump);
+		synth.setRandomFrequency(randomFreq);
+		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+		synth.syntheziseFile();
+	}
+	else { // Try to open as soundfile
+		AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
+							 outputName.toStdString(), numOscillators,
+							 1, bufferSize);
+		synth.setPmModulationDepth(modAmount);
+		synth.setAmModulationDepth(amAmount);
+		synth.setMix(mix);
+		synth.setGain(gain);
+		synth.setResolution(resolution);
+		synth.setHop(hop);
+		synth.setMinJump(minJump);
+		synth.setMaxJump(maxJump);
+		synth.setRandomFrequency(randomFreq);
+		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+		synth.syntheziseFile();
+	}
+	//  qDebug() << "MainWindow::process() finished.";
 }
 
 void MainWindow::browseInput()
 {
-  QString fileName = QFileDialog::getOpenFileName
-                     (this,
-                      tr("Select Input File"), ui->inputLineEdit->text(),
-                      tr("Known files (*.sdif *.SDIF *.wav *.aif *.aiff);;SDIF Files (*.sdif *.SDIF);;Wav files (*.wav);;Aif files (*.aif)"));
-  if (!fileName.isEmpty()) {
-    ui->inputLineEdit->setText(fileName);
-  }
+	QString fileName = QFileDialog::getOpenFileName
+			(this,
+			 tr("Select Input File"), ui->inputLineEdit->text(),
+			 tr("Known files (*.sdif *.SDIF *.wav *.aif *.aiff);;SDIF Files (*.sdif *.SDIF);;Wav files (*.wav);;Aif files (*.aif)"));
+	if (!fileName.isEmpty()) {
+		ui->inputLineEdit->setText(fileName);
+	}
 }
 
 void MainWindow::browseOutput()
 {
-  QString fileName = QFileDialog::getSaveFileName
-                     (this,
-                      tr("Select Output File"), ui->outputLineEdit->text());
-  if (!fileName.isEmpty()) {
-    ui->outputLineEdit->setText(fileName);
-  }
+	QString fileName = QFileDialog::getSaveFileName
+			(this,
+			 tr("Select Output File"), ui->outputLineEdit->text());
+	if (!fileName.isEmpty()) {
+		ui->outputLineEdit->setText(fileName);
+	}
 }
 
 void MainWindow::runRt(bool run)
 {
-//  qDebug() << "MainWindow::runRt " << run;
+	//  qDebug() << "MainWindow::runRt " << run;
 #ifdef SP_USEJACK
-  if (run) {
-    if (m_rtsynth == 0) {
-      ui->runRtButton->setText("Stop Realtime");
-      m_rtsynth = new RtSynth(1, ui->outputChannelsSpinBox->value());
-    }
-  }
-  else {
-    ui->runRtButton->setChecked(false);
-    if (m_rtsynth != 0) {
-      ui->runRtButton->setText("Run in Realtime");
-      delete m_rtsynth;
-      m_rtsynth = 0;
-    }
-  }
+	if (run) {
+		if (m_rtsynth == 0) {
+			ui->runRtButton->setText("Stop Realtime");
+			m_rtsynth = new RtSynth(1, ui->outputChannelsSpinBox->value());
+		}
+	}
+	else {
+		ui->runRtButton->setChecked(false);
+		if (m_rtsynth != 0) {
+			ui->runRtButton->setText("Run in Realtime");
+			delete m_rtsynth;
+			m_rtsynth = 0;
+		}
+	}
 #endif
 }

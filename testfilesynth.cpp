@@ -2,9 +2,9 @@
 #include "testfilesynth.h"
 
 TestFileSynth::TestFileSynth(std::string outputName) :
-    FileSynth(44100, 1, 2, outputName, 1024, 1, 1024)
+	FileSynth(44100, 1, 2, outputName, 1024, 1, 1024)
 {
-  m_counter = 0;
+	m_counter = 0;
 }
 
 //int TestFileSynth::fillPathsFrame(int /*channel*/)
