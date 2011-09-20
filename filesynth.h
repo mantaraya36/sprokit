@@ -11,6 +11,8 @@
 
 #include "synth.h"
 
+class SndfileHandle;
+
 /** \brief Base class to synthesize oscillator bank to file
  \ingroup Synthesizer
 This class must be inherited and the fillPathsFrame() reimplemented. This method should update the
@@ -29,7 +31,8 @@ public:
 	\param bufferSize internal processing block size
   */
 	FileSynth(double sampleRate,
-			  int numInChnls, int numOutChnls, std::string outputName,
+			  int numInChnls, int numOutChnls,
+			  std::string inputName,  std::string outputName,
 			  int numOscillators = 1024, int outBitDepth = 1, int bufferSize = 512,
 			  int numControlBands = 24);
 	~FileSynth();
@@ -37,13 +40,15 @@ public:
 	  This method is called internally by the constructor
 	  \param numInChnls number of channels to use for input
 	  \param numOutChnls number of channels to use for output
+   \param inputName name of the output file
 	  \param outputName name of the output file
 	  \param outBitDepth bit depth of output file (0=16 bit, 1=24 bit, 2=32 bit floats)
 	  \param numOscillators Number of oscillators for resynthesis
 	  \param bufferSize Size of processing buffer
 	*/
 	void setFileProperties(double sampleRate,int numInChnls, int numOutChnls,
-						   std::string outputName, int outBitDepth, int numOscillators, int bufferSize);
+						   std::string inputName, std::string outputName,
+						   int outBitDepth, int numOscillators, int bufferSize);
 	/** \brief Number of latency buffers
 
 	*/
@@ -53,6 +58,13 @@ public:
 	  to produce the paths/trajectories that drive the oscillator bank
 	  \retval int Returns a negative error code on failure
 	*/
+
+	/// Set the frequency resolution for Loris analysis. Determines size of window and shape
+	void setResolution(double resolution);
+	/// Set hop time in milliseconds. A value of -1 uses default hop time depending on resolution
+	void setHop(double hop);
+
+	virtual int processBuffer();
 	int syntheziseFile();
 
 protected:
@@ -66,13 +78,15 @@ protected:
 
 	/// Number of bands (Bark scale) in which the spectrum is split
 	int m_numControlBands;
-	int m_numInChnls;
 	std::string m_outputName;
 	int m_outBitDepth;
 	/// Number of buffers to process from input before starting processing output. Must be enough to guarantee that output reader will not catch up to input
 	int m_numBuffers;
 
 private:
+	SndfileHandle *m_outfile;
+	double *m_outBufs;  // Interleaved multichannel buffer
+
 };
 
 #endif // FILESYNTH_H

@@ -16,18 +16,14 @@ public:
 	  the partial list in m_partialCollection
 	  \retval int Returns a negative error code on failure, a positive number to indicate the end of processing and a zero otherwise
 	  */
-	virtual int processInputBuffer() = 0;
+	virtual int processInputBuffer(int bufferSize) = 0;
 
-	double *getBuffer(int channel);
-	void setBufferSize(int bufferSize);
+
 	PartialCollection *getPartialCollection();
 
 protected:
-
 	PartialCollection *m_partialCollection;
-	int m_bufferSize;
-	/// Buffer containing the input samples. It should be filled by the virtual function processInputBuffer(). de-interleaved data.
-	double **m_chanbufs;
+	int m_maxPartials;
 };
 
 #endif // READER_H

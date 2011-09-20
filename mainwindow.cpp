@@ -5,11 +5,11 @@
 #include <QMessageBox>
 
 #include <iostream>
+#include <cmath>
 
 #include "mainwindow.h"
 #include "sdifsynth.h"
-#include "audiofilesynth.h"
-#include "testfilesynth.h"
+#include "filesynth.h"
 #include "ui_mainwindow.h"
 #ifdef SP_USE_JACK
 #include "rtsynth.h"
@@ -173,25 +173,26 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		return;
 	}
 	if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
-		SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
-						outputName.toStdString(), numOscillators,
-						1, bufferSize);
-		synth.setPmModulationDepth(modAmount);
-		synth.setAmModulationDepth(amAmount);
-		synth.setMix(mix);
-		synth.setGain(gain);
-		//	synth.setResolution(resolution);
-		//	synth.setHop(hop);
-		synth.setMinJump(minJump);
-		synth.setMaxJump(maxJump);
-		synth.setRandomFrequency(randomFreq);
-		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
-		synth.syntheziseFile();
+		qDebug() << "SDIF not supported.";
+//		SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
+//						outputName.toStdString(), numOscillators,
+//						1, bufferSize);
+//		synth.setPmModulationDepth(modAmount);
+//		synth.setAmModulationDepth(amAmount);
+//		synth.setMix(mix);
+//		synth.setGain(gain);
+//		//	synth.setResolution(resolution);
+//		//	synth.setHop(hop);
+//		synth.setMinJump(minJump);
+//		synth.setMaxJump(maxJump);
+//		synth.setRandomFrequency(randomFreq);
+//		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+//		synth.syntheziseFile();
 	}
 	else { // Try to open as soundfile
-		AudioFileSynth synth(sampleRate, -1, numChnls, inputName.toStdString(),
-							 outputName.toStdString(), numOscillators,
-							 1, bufferSize);
+		FileSynth synth(sampleRate, -1, numChnls,
+						inputName.toStdString(), outputName.toStdString(),
+						numOscillators, 1, bufferSize);
 		synth.setPmModulationDepth(modAmount);
 		synth.setAmModulationDepth(amAmount);
 		synth.setMix(mix);

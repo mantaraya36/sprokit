@@ -129,8 +129,8 @@ void LorisAnalysis::setResolution(double resolution)
 
 	m_specBufferSize = 6;
 	m_specIndex = 0;
-	m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
-	m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
+//	m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
+//	m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 	if (m_spectrum == 0) {
 		delete (m_spectrum);
 	}
@@ -146,6 +146,7 @@ void LorisAnalysis::setResolution(double resolution)
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
 #endif
+	std::cerr << "Kaiser window " << windowSize() << " shape: " << winShape() << " Hopsize: " << hop() * m_srate <<std::endl;
 }
 
 void LorisAnalysis::setHop(double hop)
@@ -154,6 +155,8 @@ void LorisAnalysis::setHop(double hop)
 		return;
 	}
 	m_hopsize = hop * m_srate;
+	std::cerr << "Kaiser window " << windowSize() << " shape: " << winShape() << " Hopsize: " << m_hopsize <<std::endl;
+
 }
 
 /** \todo Fix setting of breakpoint offset
@@ -200,8 +203,8 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		}
 		m_spectrum->transform(m_winBuffer, m_winBuffer + m_winsize/2, m_winBuffer + m_winsize);
 		// Store analysis in buffer
-		m_ftBuffer[m_specIndex] = m_spectrum->getMagnitudeTransform();
-		m_reassignedBuffer[m_specIndex++] = m_spectrum->getCorrectionTransform();
+//		m_ftBuffer[m_specIndex] = m_spectrum->getMagnitudeTransform();
+//		m_reassignedBuffer[m_specIndex++] = m_spectrum->getCorrectionTransform();
 		if (m_specIndex == m_specBufferSize) {
 			m_specIndex = 0;
 		}

@@ -29,16 +29,15 @@ Synth::~Synth()
 void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
 						  double sampleRate)
 {
+	m_numOutChnls = numOutChnls;
+	m_bufferSize = bufferSize;
 	m_sampleRate = sampleRate;
 	m_numControlBands = 25;
-	m_maxPartials = 1024;
-	m_reader->setBufferSize(bufferSize);
-	m_writer->setBufferSize(bufferSize);
-	m_writer->registerPartialCollection(m_reader->getPartialCollection());
 
 	if (m_modulators != 0) {
 		delete m_modulators;
 	}
+
 	std::vector<double> bands;
 	// By default use Bark Scale
 	// Values from:  https://ccrma.stanford.edu/~jos/bbt/Bark_Frequency_Scale.html
@@ -59,34 +58,35 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
 int Synth::fillOutputBuffers(double **outBufs)
 {
 	int ret = 0;
-	m_modulators->fillModBuffer();
-	PartialNode *p = m_reader->getPartialCollection()->partialsHead;
-	while (p != 0) {
-		int tempSamples = m_elapsedSamples;
-		for (int j = 0; j < m_bufferSize; j++) {
-			RtBreakPoint bp = p->partial->next(tempSamples);
-			m_modulators->nextPosition();
-			for (int i = 0; i < m_numOutChnls; i++) {
-				if (j == 0) { // Clear the buffers on first pass
-					memset(outBufs[i], 0, m_bufferSize * sizeof(double));
-				}
-				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
-				double value = p->partial->m_oscillators[i].next(bp.frequency() + mod.pm,
-																 bp.phase(), bp.amplitude());
-				outBufs[i][j] += (value * m_mix);
-			}
-			tempSamples++;
-		}
-		p = p->next;
-	}
-	// Now mix in original signal and scale gain
-	for (int j = 0; j < m_bufferSize; j++) {
-		for (int i = 0; i < m_numOutChnls; i++) {
-			/// \todo allow multiple channels
-			outBufs[i][j] += m_reader->getBuffer(0)[j] * (1 - m_mix);
-			outBufs[i][j] *= m_gain;
-		}
-	}
+//	TODO Is this outdated?
+//	m_modulators->fillModBuffer();
+//	PartialNode *p = m_reader->getPartialCollection()->partialsHead;
+//	while (p != 0) {
+//		int tempSamples = m_elapsedSamples;
+//		for (int j = 0; j < m_bufferSize; j++) {
+//			RtBreakPoint bp = p->partial->next(tempSamples);
+//			m_modulators->nextPosition();
+//			for (int i = 0; i < m_numOutChnls; i++) {
+//				if (j == 0) { // Clear the buffers on first pass
+//					memset(outBufs[i], 0, m_bufferSize * sizeof(double));
+//				}
+//				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
+//				double value = p->partial->m_oscillators[i].next(bp.frequency() + mod.pm,
+//																 bp.phase(), bp.amplitude());
+//				outBufs[i][j] += (value * m_mix);
+//			}
+//			tempSamples++;
+//		}
+//		p = p->next;
+//	}
+//	// Now mix in original signal and scale gain
+//	for (int j = 0; j < m_bufferSize; j++) {
+//		for (int i = 0; i < m_numOutChnls; i++) {
+//			/// \todo allow multiple channels
+//			outBufs[i][j] += m_reader->getBuffer(0)[j] * (1 - m_mix);
+//			outBufs[i][j] *= m_gain;
+//		}
+//	}
 	return ret;
 }
 
@@ -95,7 +95,7 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
 {
 	int ret = 0;
 	m_modulators->fillModBuffer();
-	PartialNode *p = m_reader->getPartialCollection->partialsHead;
+	PartialNode *p = m_reader->getPartialCollection()->partialsHead;
 	PartialNode *oldp = NULL;
 	memset(outBuf, 0, m_numOutChnls * m_bufferSize * sizeof(double));
 	while (p != 0) {
@@ -119,32 +119,24 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
 		}
 		if ( p->partial->hasFinished() ) {
 			p->partial->reset();
-			if (p == m_partialCollection->partialsHead) {
-				PartialNode *node = m_partialCollection->freeNodes;
-				m_partialCollection->freeNodes = p;
-				m_partialCollection->partialsHead = p->next;
+			if (p == m_reader->getPartialCollection()->partialsHead) {
+				PartialNode *node = m_reader->getPartialCollection()->freeNodes;
+				m_reader->getPartialCollection()->freeNodes = p;
+				m_reader->getPartialCollection()->partialsHead = p->next;
 				p = p->next;
-				m_partialCollection->freeNodes->next = node;
+				m_reader->getPartialCollection()->freeNodes->next = node;
 			}
 			else {
 				oldp->next = p->next;
-				PartialNode *node = m_partialCollection->freeNodes;
-				m_partialCollection->freeNodes = p;
+				PartialNode *node = m_reader->getPartialCollection()->freeNodes;
+				m_reader->getPartialCollection()->freeNodes = p;
 				p = oldp->next;
-				m_partialCollection->freeNodes->next = node;
+				m_reader->getPartialCollection()->freeNodes->next = node;
 			}
 			continue;
 		}
 		oldp = p;
 		p = p->next;
-	}
-	// Now mix in original signal
-	for (int j = 0; j < m_bufferSize; j++) {
-		for (int i = 0; i < m_numOutChnls; i++) {
-			/// \todo allow multiple channels
-			outBuf[(j*m_numOutChnls) + i ] += m_chanbufs[0][j] * (1 - m_mix);
-			outBuf[(j*m_numOutChnls) + i ] *= m_gain;
-		}
 	}
 	m_elapsedSamples += m_bufferSize;
 	return ret;

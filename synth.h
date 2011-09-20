@@ -13,7 +13,6 @@
 
 #include <vector>
 #include "reader.h"
-#include "writer.h"
 
 class Modulators;
 class PartialCollection;
@@ -65,10 +64,10 @@ public:  /** \brief Constructor
 	/** \brief Set gain factor (1 = no change)
    */
 	void setGain(double gain);
-
-protected:
 	/** \brief Process one buffer of data */
 	virtual int processBuffer() = 0;
+
+protected:
 	/** \brief Fills output buffers with oscillator output
 	  The pointer to the buffer array and the buffers must be correctly pre-allocated.
 	  \param outBufs Pointer to the array of output buffers to be filled.
@@ -89,11 +88,9 @@ protected:
 protected:
 	/// Class which will read breakpoint data
 	Reader *m_reader;
-	Writer *m_writer;
 	int m_bufferSize;
-private:
-	/// Number of samples that have been read.
-	unsigned long m_elapsedSamples;
+
+	// Configuration
 	/// Depth of phase modulation
 	double m_pmDepth;
 	/// Depth of amplitude modulation
@@ -102,12 +99,14 @@ private:
 	double m_mix;
 	/// Output gain factor
 	double m_gain;
+private:
+	/// Number of samples that have been read.
+	unsigned long m_elapsedSamples;
 
 	/// Number of control bands in the frequency spectrum (presumable Barks scale or similar)
 	int m_numControlBands;
 	/// An array to be passed to oscillators for oscillation waveform. contains guard point for interpolation
 	double *m_table;
-	int m_maxPartials;
 
 	Modulators *m_modulators;
 	Topology *m_topology;

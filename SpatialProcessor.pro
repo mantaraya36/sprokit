@@ -51,7 +51,6 @@ SOURCES = main.cpp \
     randomstream.cpp \
     sdifsynth.cpp \
     filesynth.cpp \
-    testfilesynth.cpp \
     modulators.cpp \
     topology.cpp \
     synth.cpp \
@@ -75,7 +74,6 @@ SOURCES = main.cpp \
     rtpartial.cpp \
     rtpartialbuilder.cpp \
     reader.cpp \
-    writer.cpp \
     filereader.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
@@ -83,7 +81,6 @@ HEADERS = mainwindow.h \
     randomstream.h \
     sdifsynth.h \
     filesynth.h \
-    testfilesynth.h \
     modulators.h \
     topology.h \
     synth.h \
@@ -110,7 +107,6 @@ HEADERS = mainwindow.h \
     rtpartial.h \
     rtpartialbuilder.h \
     reader.h \
-    writer.h \
     filereader.h
 FORMS = mainwindow.ui
 SP_USE_JACK { 
@@ -118,6 +114,10 @@ SP_USE_JACK {
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
+
+
 
 
 
