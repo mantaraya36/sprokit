@@ -12,8 +12,8 @@
 #define SYNTH_H
 
 #include <vector>
-
-#define SP_MAX_IN 8 // Maximum number of input channels
+#include "reader.h"
+#include "writer.h"
 
 class Modulators;
 class PartialCollection;
@@ -67,13 +67,8 @@ public:  /** \brief Constructor
 	void setGain(double gain);
 
 protected:
-	/** \brief Fill partial data from a buffer of samples
-	  This pure virtual method is reimplemented in child classes and will fill
-	  the partial list in m_partialCollection
-	  \retval int Returns a negative error code on failure, a positive number to indicate the end of processing and a zero otherwise
-	  */
-	virtual int processInputBuffer() = 0;
-
+	/** \brief Process one buffer of data */
+	virtual int processBuffer() = 0;
 	/** \brief Fills output buffers with oscillator output
 	  The pointer to the buffer array and the buffers must be correctly pre-allocated.
 	  \param outBufs Pointer to the array of output buffers to be filled.
@@ -87,17 +82,18 @@ protected:
 
 	int m_numOutChnls;
 	int m_numOscillators;
-	int m_bufferSize;
 	double m_sampleRate;
-	/// Number of samples that have been processed. Calculated at the end of each buffer.
-	unsigned long m_elapsedSamples;
 
-	PartialCollection *m_partialCollection;
-	/// Buffer containing the input samples. It should be filled by the virtual function processInputBuffer(). de-interleaved data.
-	double **m_chanbufs;
 	int m_numPartialBreakpoints;
 
+protected:
+	/// Class which will read breakpoint data
+	Reader *m_reader;
+	Writer *m_writer;
+	int m_bufferSize;
 private:
+	/// Number of samples that have been read.
+	unsigned long m_elapsedSamples;
 	/// Depth of phase modulation
 	double m_pmDepth;
 	/// Depth of amplitude modulation

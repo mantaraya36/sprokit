@@ -67,12 +67,12 @@ int FileSynth::syntheziseFile()
 	// winsize + 2*hopsize / buffer size (rounded upwards)
 
 	for (int i = 0; i < m_numBuffers; i++) {
-		ret = processInputBuffer();
+		ret = m_reader->processInputBuffer();
 	}
 	while (ret == 0) {
 		fillOutputBufferInterleaved(outBufs);
 		outfile.writef(outBufs,m_bufferSize);
-		ret = processInputBuffer();
+		ret = m_reader->processInputBuffer();
 	}
 	free(outBufs);
 	std::cout << "FileSynth::syntheziseFile() " << m_outputName

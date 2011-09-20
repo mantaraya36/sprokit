@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>649</width>
-    <height>353</height>
+    <height>393</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -307,6 +307,13 @@
        <widget class="QDoubleSpinBox" name="randomFreqSpinBox"/>
       </item>
      </layout>
+    </item>
+    <item row="6" column="0">
+     <widget class="QProgressBar" name="progressBar">
+      <property name="value">
+       <number>24</number>
+      </property>
+     </widget>
     </item>
    </layout>
   </widget>

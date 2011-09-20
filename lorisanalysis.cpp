@@ -43,7 +43,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 	m_maxPartials = maxPartials;
 	m_processedSamples = 0;
 	m_freqFloor = minFrequency;
-	m_ampFloor = -60.0;
+	m_ampFloor = -90.0;
 	m_driftFactor = 0.05;
 	m_windowWidth = windowWidthHz;
 	m_sideLobeHysteresis = 30.0;

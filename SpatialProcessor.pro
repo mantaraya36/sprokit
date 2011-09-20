@@ -73,7 +73,10 @@ SOURCES = main.cpp \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
     audiofilesynth.cpp \
     rtpartial.cpp \
-    rtpartialbuilder.cpp
+    rtpartialbuilder.cpp \
+    reader.cpp \
+    writer.cpp \
+    filereader.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
@@ -105,10 +108,19 @@ HEADERS = mainwindow.h \
     Loris/BreakpointEnvelope.h \ # Loris/phasefix.h # trajectorygenerator.h \
     audiofilesynth.h \
     rtpartial.h \
-    rtpartialbuilder.h
+    rtpartialbuilder.h \
+    reader.h \
+    writer.h \
+    filereader.h
 FORMS = mainwindow.ui
 SP_USE_JACK { 
     SOURCES += rtsynth.cpp
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
+
+
+
+

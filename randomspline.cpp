@@ -83,13 +83,13 @@ void RandomSpline::newBreakpoint()
 	m_previousBreakpoint = m_startBreakpoint;  // Old history
 	m_startBreakpoint = m_endBreakpoint;
 	m_endBreakpoint = m_nextBreakpoint;
-	while (fabs(newValue - m_nextBreakpoint) < m_minJump) {
+	do {
 #ifdef USE_MERSENNE_TWISTER
 		newValue = base + ( (*m_mt)() * temprange); // Upcoming value
 #else
 		newValue = base + (temprange * rand()/(double)RAND_MAX);
 #endif
-	}
+	} while (fabs(newValue - m_nextBreakpoint) < m_minJump);
 	m_nextBreakpoint = newValue;
 	assert(m_nextBreakpoint <= m_limit && m_nextBreakpoint >= -m_limit);
 	// Calculate new coefficients for interpolation

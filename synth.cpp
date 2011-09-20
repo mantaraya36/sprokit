@@ -12,12 +12,6 @@ Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
 	/*m_amps(0), m_freqs(0), m_phs(0), m_bws(0),*/ m_modulators(0), m_topology(0)
 {
 	m_elapsedSamples = 0;
-	m_chanbufs = 0;
-	m_numPartialBreakpoints = 64;
-	//  m_numPartials = numOscillators;
-	m_partialCollection = new PartialCollection;
-	m_partialCollection->partialsHead = NULL;  // Should move this to the PartialCollection constructor
-	m_partialCollection->partialCount = 0;
 	setProperties(numOutChnls, numOscillators, bufferSize, sampleRate);
 	m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
 	for (int i = 0; i < OSCILLATOR_TABLE_SIZE + 1; i++) {
@@ -27,66 +21,20 @@ Synth::Synth(int numOutChnls, int numOscillators, int bufferSize,
 
 Synth::~Synth()
 {
-	delete m_partialCollection;
 	delete m_modulators;
 	delete m_topology;
 	free(m_table);
-	for (int i = 0; i < SP_MAX_IN; i++) {
-		free (m_chanbufs[i]);
-	}
-	free(m_chanbufs);
 }
 
 void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
 						  double sampleRate)
 {
 	m_sampleRate = sampleRate;
-	m_numOutChnls = numOutChnls;
-	m_numOscillators = numOscillators;
-	m_bufferSize = bufferSize;
 	m_numControlBands = 25;
 	m_maxPartials = 1024;
-	double attTime = 0.001; // This is the default for Loris
-	double closeTime = 0.001; // This is the default for Loris
-	if (m_chanbufs != 0) {
-		for (int i = 0; i < SP_MAX_IN; i++) {
-			free (m_chanbufs[i]);
-		}
-		free(m_chanbufs);
-	}
-	m_chanbufs = (double **) calloc(SP_MAX_IN, sizeof(double *));
-	for (int i = 0; i < SP_MAX_IN; i++) {
-		m_chanbufs[i] = (double *) calloc(bufferSize, sizeof(double));
-	}
-	m_partialCollection->freeNodes = new PartialNode;
-	PartialNode * node = m_partialCollection->freeNodes;
-	node->partial = new RtPartial;
-	node->partial->configure(m_sampleRate,
-							 m_numPartialBreakpoints,
-							 attTime,
-							 closeTime);
-	for (int i = 0; i < m_maxPartials - 1; i++) {
-		node->next = new PartialNode;
-		node = node->next;
-		node->partial = new RtPartial;
-		node->partial->configure(m_sampleRate,
-								 m_numPartialBreakpoints,
-								 attTime,
-								 closeTime);
-	}
-	node->next = NULL;
-	node = m_partialCollection->freeNodes;
-	// Shouldn't numOscillators and numPartials be one single variable?
-	for (int i = 0; i < m_numOscillators; i++) {
-		Oscillator *oscils = (Oscillator *) calloc(m_numOutChnls,
-												   sizeof(Oscillator));
-		for (int j = 0; j < m_numOutChnls; j++) {
-			oscils[j] = Oscillator(sampleRate);
-			oscils[j].setTable(m_table);
-		}
-		node->partial->m_oscillators = oscils;
-		node = node->next;
-	}
+	m_reader->setBufferSize(bufferSize);
+	m_writer->setBufferSize(bufferSize);
+	m_writer->registerPartialCollection(m_reader->getPartialCollection());
 
 	if (m_modulators != 0) {
 		delete m_modulators;
@@ -112,7 +60,7 @@ int Synth::fillOutputBuffers(double **outBufs)
 {
 	int ret = 0;
 	m_modulators->fillModBuffer();
-	PartialNode *p = m_partialCollection->partialsHead;
+	PartialNode *p = m_reader->getPartialCollection()->partialsHead;
 	while (p != 0) {
 		int tempSamples = m_elapsedSamples;
 		for (int j = 0; j < m_bufferSize; j++) {
@@ -135,7 +83,7 @@ int Synth::fillOutputBuffers(double **outBufs)
 	for (int j = 0; j < m_bufferSize; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
 			/// \todo allow multiple channels
-			outBufs[i][j] += m_chanbufs[0][j] * (1 - m_mix);
+			outBufs[i][j] += m_reader->getBuffer(0)[j] * (1 - m_mix);
 			outBufs[i][j] *= m_gain;
 		}
 	}
@@ -147,7 +95,7 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
 {
 	int ret = 0;
 	m_modulators->fillModBuffer();
-	PartialNode *p = m_partialCollection->partialsHead;
+	PartialNode *p = m_reader->getPartialCollection->partialsHead;
 	PartialNode *oldp = NULL;
 	memset(outBuf, 0, m_numOutChnls * m_bufferSize * sizeof(double));
 	while (p != 0) {
@@ -235,5 +183,4 @@ void Synth::setMinJump(double min)
 void Synth::setRandomFrequency(double freq)
 {
 	m_modulators->setNumPoints(m_sampleRate/freq);
-	std::cout << "Synth::setRandomFrequency set to" << std::endl;
 }

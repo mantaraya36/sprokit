@@ -27,7 +27,7 @@ public:
 
 
 protected:
-	virtual int processInputBuffer();
+	virtual int processBuffer();
 
 private:
 	/// Read a new SDIF frame for the specified channel of the input SDIF file
