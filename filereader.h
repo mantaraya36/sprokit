@@ -13,7 +13,7 @@ public:
 	~FileReader();
 
 	virtual int processInputBuffer(int bufferSize);
-	double getFileLengthSeconds();
+	double getFileLengthSamples();
 	double *getInterleavedInputBuffers();
 	/// Input file name
 	void setFilename(std::string inputName, int bufferSize);
@@ -29,16 +29,19 @@ private:
 
 	/** \brief De-interleave channels from m_inbuf to m_chanbufs, used after reading samples from file
 	*/
-	void deInterleaveChannels();
+	void deInterleaveChannels(int bufferSize);
 
 	int m_numInChnls;
 	int m_numFileChnls;
 	std::string m_inputName;
 	/// Pre allocated buffer to hold interleaved data from the audio file reading
 	double *m_inbuf;
+	/// Hold the de-interleaved data
+	double **m_chanbufs;
 	/// Input file struct
 	SNDFILE *m_inputFile;
-	double m_lenSeconds;
+	/// Filename length in samples
+	double m_lenSamples;
 	/// Loris analyser
 	LorisAnalysis *m_loris;
 	/// Additional samples of latency to accomodate partial tracking.

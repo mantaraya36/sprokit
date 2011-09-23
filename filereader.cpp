@@ -1,13 +1,14 @@
 #include "filereader.h"
 #include <iostream>
 #include <cassert>
+#include <cstdlib>
 
 FileReader::FileReader(int sampleRate, int numPartialBreakpoints) :
 	Reader(sampleRate, numPartialBreakpoints)
 {
 	m_inbuf = NULL;
 	m_loris = new LorisAnalysis(m_partialCollection, sampleRate);	m_extraLatency = m_loris->windowSize() * 2; // Probably should be winsize + hopsize
-
+	m_chanbufs = NULL;
 }
 
 FileReader::~FileReader()
@@ -25,13 +26,15 @@ int FileReader::processInputBuffer(int bufferSize)
 		// TODO Discard last incomplete buffer maybe should be fixed...
 		return -1;
 	}
-//	deInterleaveChannels(); // Copy from m_inbuf to m_chanbufs
+	deInterleaveChannels(bufferSize); // Copy from m_inbuf to m_chanbufs
+	// TODO allow multiple channels
+	m_loris->processBuffer(m_chanbufs[0], bufferSize);
 	return 0;
 }
 
-double FileReader::getFileLengthSeconds()
+double FileReader::getFileLengthSamples()
 {
-	return m_lenSeconds;
+	return m_lenSamples;
 }
 
 void FileReader::setFilename(std::string inputName, int bufferSize)
@@ -53,18 +56,29 @@ void FileReader::setFilename(std::string inputName, int bufferSize)
 		m_numInChnls = m_numFileChnls;
 	}
 	m_inbuf = (double *) realloc(m_inbuf, m_numInChnls * bufferSize * sizeof(double));
-	m_lenSeconds = (double) sfinfo.frames /(double) (m_numFileChnls * sfinfo.samplerate);
+	m_lenSamples = (double) sfinfo.frames /(double) (m_numFileChnls);
+	if (m_chanbufs) {
+		int i = 0;
+		while (m_chanbufs[i]) {
+			free(m_chanbufs[i]);
+		}
+		free (m_chanbufs);
+	}
+	m_chanbufs = (double **) calloc (m_numFileChnls, sizeof(double *));
+	for (int i = 0; i < m_numFileChnls; i++) {
+		m_chanbufs[i] = (double *) calloc (bufferSize, sizeof(double));
+	}
 }
 
-void FileReader::deInterleaveChannels()
+void FileReader::deInterleaveChannels(int bufferSize)
 {
-//	for (int i = 0; i < m_numFileChnls; i ++) {
-//		double *buf = m_chanbufs[i];
-//		for (int j = 0; j < m_bufferSize; j++) {
-//			buf[j] = m_inbuf[(j*m_numFileChnls) + i];
-//			//      std::cerr << "deInterleaveChannels " << i << " value " << j << ":" << m_chanbufs[i][j] << std::endl;
-//		}
-//	}
+	for (int i = 0; i < m_numFileChnls; i ++) {
+		double *buf = m_chanbufs[i];
+		for (int j = 0; j < bufferSize; j++) {
+			buf[j] = m_inbuf[(j*m_numFileChnls) + i];
+			//      std::cerr << "deInterleaveChannels " << i << " value " << j << ":" << m_chanbufs[i][j] << std::endl;
+		}
+	}
 }
 
 double *FileReader::getInterleavedInputBuffers()

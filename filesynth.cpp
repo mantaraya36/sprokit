@@ -54,6 +54,19 @@ void FileSynth::setFileProperties(double sampleRate, int numInChnls, int numOutC
 	Synth::setProperties(numOutChnls, numOscillators, bufferSize, sampleRate);
 	setNumBuffers(1+ (2174 + (2*275))/m_bufferSize);
 
+	// Allocate oscillators for partials in partial collection
+	PartialNode *node = m_reader->getPartialCollection()->freeNodes;
+	while (node) {
+		Oscillator *oscils = (Oscillator *) calloc(m_numOutChnls,
+												   sizeof(Oscillator));
+		for (int j = 0; j < m_numOutChnls; j++) {
+			oscils[j] = Oscillator(m_sampleRate);
+			oscils[j].setTable(m_table);
+		}
+		node->partial->m_oscillators = oscils;
+		node = node->next;
+	}
+
 	// Set up output file
 	if (m_outfile) {
 		delete m_outfile;
@@ -97,22 +110,12 @@ void FileSynth::setNumBuffers(int num)
 int FileSynth::syntheziseFile()
 {
 	clock_t startTime = clock();
-	double *inbufs;
 	int ret = 0;
 
 	// winsize + 2*hopsize / buffer size (rounded upwards)
 
 	while (ret == 0) {
-		fillOutputBufferInterleaved(m_outBufs);
-		inbufs = static_cast<FileReader *>(m_reader)->getInterleavedInputBuffers();
-		// Now mix in original signal
-		for (int i = 0; i < m_bufferSize * m_numOutChnls; i++) {
-			/// \todo allow multiple input channels
-			m_outBufs[i] += inbufs[i%m_bufferSize] * (1 - m_mix);
-			m_outBufs[i] *= m_gain;
-		}
-		m_outfile->writef(m_outBufs,m_bufferSize);
-		ret = m_reader->processInputBuffer(m_bufferSize);
+		ret = processBuffer();
 	}
 	std::cout << "FileSynth::syntheziseFile() " << m_outputName
 			  << " process time:" << (clock() - startTime)/(double) CLOCKS_PER_SEC
@@ -141,4 +144,23 @@ void FileSynth::setHop(double hop)
 
 int FileSynth::processBuffer()
 {
+	int ret;
+	double *inbufs;
+	fillOutputBufferInterleaved(m_outBufs);
+	inbufs = static_cast<FileReader *>(m_reader)->getInterleavedInputBuffers();
+	// Now mix in original signal
+	for (int i = 0; i < m_bufferSize * m_numOutChnls; i++) {
+		/// \todo allow multiple input channels
+		m_outBufs[i] += inbufs[i%m_bufferSize] * (1 - m_mix);
+		m_outBufs[i] *= m_gain;
+	}
+	m_outfile->writef(m_outBufs,m_bufferSize);
+	ret = m_reader->processInputBuffer(m_bufferSize);
+	return ret;
+}
+
+int FileSynth::percentageDone()
+{
+	int pc = (m_elapsedSamples *100)/ static_cast<FileReader *>(m_reader)->getFileLengthSamples();
+	return pc;
 }

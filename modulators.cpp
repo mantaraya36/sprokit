@@ -106,6 +106,7 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 	for (int stream = 0; stream < m_numChannels + 1; stream++) {
 		double amount = m_streamMatrix[channel][stream];
 		if (amount != 0) {
+			// FIXME this consumes a lot, so change the data structures!
 			modul.pm = m_PhaseModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
 			modul.pm += m_PhaseModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
 			modul.am = m_AmpModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;

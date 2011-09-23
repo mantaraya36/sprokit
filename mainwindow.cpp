@@ -203,7 +203,19 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setMaxJump(maxJump);
 		synth.setRandomFrequency(randomFreq);
 		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
-		synth.syntheziseFile();
+		clock_t startTime = clock();
+		int ret = 0;
+		long processed = 0;
+		ui->progressBar->setValue(0);
+		while (ret == 0) {
+			ret = synth.processBuffer();
+			processed += ret;
+			ui->progressBar->setValue(synth.percentageDone());
+			// winsize + 2*hopsize / buffer size (rounded upwards)
+		}
+		qDebug() << "FileSynth::syntheziseFile() " << outputName
+				  << " process time:" << (clock() - startTime)/(double) CLOCKS_PER_SEC
+				  << " secs.";
 	}
 	//  qDebug() << "MainWindow::process() finished.";
 }

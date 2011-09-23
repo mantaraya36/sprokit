@@ -64,6 +64,8 @@ public:
 	/// Set hop time in milliseconds. A value of -1 uses default hop time depending on resolution
 	void setHop(double hop);
 
+	int percentageDone();
+
 	virtual int processBuffer();
 	int syntheziseFile();
 

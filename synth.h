@@ -88,7 +88,11 @@ protected:
 protected:
 	/// Class which will read breakpoint data
 	Reader *m_reader;
+	/// An array to be passed to oscillators for oscillation waveform. contains guard point for interpolation
+	double *m_table;
 	int m_bufferSize;
+	/// Number of samples that have been read.
+	unsigned long m_elapsedSamples;
 
 	// Configuration
 	/// Depth of phase modulation
@@ -99,14 +103,10 @@ protected:
 	double m_mix;
 	/// Output gain factor
 	double m_gain;
-private:
-	/// Number of samples that have been read.
-	unsigned long m_elapsedSamples;
 
+private:
 	/// Number of control bands in the frequency spectrum (presumable Barks scale or similar)
 	int m_numControlBands;
-	/// An array to be passed to oscillators for oscillation waveform. contains guard point for interpolation
-	double *m_table;
 
 	Modulators *m_modulators;
 	Topology *m_topology;

@@ -48,7 +48,6 @@ void Synth::setProperties(int numOutChnls, int numOscillators, int bufferSize,
 	m_modulators = new Modulators(m_numOutChnls, bands,
 								  bufferSize);
 	m_modulators->setMode(BAND_LINEAR);
-
 	if (m_topology != 0) {
 		delete m_topology;
 	}
@@ -99,7 +98,6 @@ int Synth::fillOutputBufferInterleaved(double *outBuf)
 	PartialNode *oldp = NULL;
 	memset(outBuf, 0, m_numOutChnls * m_bufferSize * sizeof(double));
 	while (p != 0) {
-
 		//    p->partial->printDebug();
 		m_modulators->resetPosition();
 		for (int j = 0; j < m_bufferSize; j++) {

@@ -27,6 +27,7 @@ Reader::Reader(int sampleRate, int numPartialBreakpoints)
 								 attTime,
 								 closeTime);
 	}
+	node->next = NULL;
 }
 
 Reader::~Reader()
