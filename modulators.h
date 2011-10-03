@@ -15,6 +15,8 @@
 #include "frequencybands.h"
 #include "lpfilter.h"
 
+#define SP_MAX_MOD_BUFFER 4096
+
 typedef struct {
 	double am;
 	double pm;
@@ -72,12 +74,12 @@ public:
 	  \param bands Vector containing the control band centre frequency
 	  \param bufferSize Processing buffer size
 	*/
-	Modulators(int numChannels, std::vector<double> &bands, int bufferSize);
+	Modulators(int numChannels, std::vector<double> &bands);
 	~Modulators();
 	/** \brief Fill the modulation buffers for all streams for all the frequency bands of each stream. These buffers hold the random curves for modulation for each frequency band.
 	  \retval returns 0 on success
 	*/
-	int fillModBuffer();
+	int fillModBuffer(int bufferSize);
 	/** \brief Determines how to calculate the ratios when interpolating between frequency bands
 	*/
 	void setMode(BandMode mode) {m_frequencyBands.setMode(mode);}
@@ -117,7 +119,6 @@ private:
 	int m_numChannels;
 	/// Number of noise bands
 	int m_numBands;
-	int m_bufferSize;
 	/// Position to read in curves buffer
 	int m_position;
 	/// vector containing a random jitter splines for amplitude modulation for all control bands of all channels

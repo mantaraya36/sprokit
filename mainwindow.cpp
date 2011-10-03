@@ -193,15 +193,16 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		FileSynth synth(sampleRate, -1, numChnls,
 						inputName.toStdString(), outputName.toStdString(),
 						numOscillators, 1, bufferSize);
-		synth.setPmModulationDepth(modAmount);
-		synth.setAmModulationDepth(amAmount);
-		synth.setMix(mix);
-		synth.setGain(gain);
-		synth.setResolution(resolution);
-		synth.setHop(hop);
-		synth.setMinJump(minJump);
-		synth.setMaxJump(maxJump);
-		synth.setRandomFrequency(randomFreq);
+		synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
+		synth.setParameter(Synth::SP_PARAM_HOP, hop);
+
+		synth.setParameter(Synth::SP_PARAM_PMDEPTH, modAmount);
+		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);
+		synth.setParameter(Synth::SP_PARAM_MIX, mix);
+		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
+		synth.setParameter(Synth::SP_PARAM_MINJUMP, minJump);
+		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
+		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);
 		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
 		clock_t startTime = clock();
 		int ret = 0;

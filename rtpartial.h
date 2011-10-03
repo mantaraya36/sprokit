@@ -18,6 +18,11 @@ public:
 class PartialCollection
 {
 public:
+	PartialCollection () {
+		partialsHead = NULL;
+		partialCount = 0;
+	}
+
 	int partialCount;
 	PartialNode *partialsHead;
 	PartialNode *freeNodes;

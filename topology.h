@@ -50,7 +50,7 @@ public:
 	/** \brief Constructor
 	\param numSpeakers Number of available speakers.
   */
-	Topology(int numSpeakers);
+	Topology(int numSpeakers = 4);
 
 	/** \brief Gives properties to a speaker and activates it
 	  \param index Index of speaker to configure

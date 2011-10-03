@@ -11,9 +11,9 @@ RtSynth::RtSynth(int numInChnls, int numOutChnls,
 	: Synth(numOutChnls, numOscillators)
 {
 	std::cerr << "RtSynth::RtSynth" << std::endl;
-	m_loris = new LorisAnalysis();
+	m_loris = NULL;
 	m_numInChnls = numInChnls;
-	m_jackClient = 0;
+	m_jackClient = NULL;
 	run();
 }
 
@@ -26,44 +26,50 @@ RtSynth::~RtSynth()
 
 int RtSynth::run()
 {
-	jack_status_t status;
-	jack_set_error_function(RtSynth::jack_error);
-	m_jackClient = jack_client_open("SpatialProcessor",
-									JackNoStartServer, &status);
+//	jack_status_t status;
+//	jack_set_error_function(RtSynth::jack_error);
+//	if (m_jackClient) {
+//		stop();
+//	}
+//	m_jackClient = jack_client_open("SpatialProcessor",
+//									JackNoStartServer, &status);
 
-	if (!status & JackServerStarted) {
-		return -1;
-	}
-	m_sampleRate = jack_get_sample_rate (m_jackClient);
-	m_bufferSize = (unsigned int) jack_get_buffer_size (m_jackClient);
-	jack_set_process_callback (m_jackClient, RtSynth::jack_process, (void *) this);
-	jack_set_sample_rate_callback (m_jackClient, RtSynth::jack_srate, (void *) this);
-	jack_on_shutdown (m_jackClient, RtSynth::jack_shutdown, 0);
+//	if (!status & JackServerStarted) {
+//		return -1;
+//	}
+//	m_sampleRate = jack_get_sample_rate (m_jackClient);
+//	m_bufferSize = (unsigned int) jack_get_buffer_size (m_jackClient);
 
-	m_inputPorts = (jack_port_t **) calloc(m_numInChnls, sizeof(jack_port_t *));
-	for (int i = 0; i < m_numInChnls; i++) {
-		char name[64];
-		sprintf(name, "input-%i", i + 1);
-		m_inputPorts[i] = jack_port_register (m_jackClient, name,
-											  JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
-	}
-	m_outputPorts = (jack_port_t **) calloc(m_numOutChnls, sizeof(jack_port_t *));
-	for (unsigned int i = 0; i < m_numOutChnls; i++) {
-		char name[64];
-		sprintf(name, "output-%i", i + 1);
-		m_outputPorts[i] = jack_port_register (m_jackClient, name,
-											   JACK_DEFAULT_AUDIO_TYPE, JackPortIsOutput, 0);
-	}
-	if (jack_activate(m_jackClient) != 0) {
-		stop();
-		return -1;
-	}
+//	m_loris = new LorisAnalysis(PartialCollection *partialCollection,
+//								m_sampleRate);
+//	jack_set_process_callback (m_jackClient, RtSynth::jack_process, (void *) this);
+//	jack_set_sample_rate_callback (m_jackClient, RtSynth::jack_srate, (void *) this);
+//	jack_on_shutdown (m_jackClient, RtSynth::jack_shutdown, 0);
+
+//	m_inputPorts = (jack_port_t **) calloc(m_numInChnls, sizeof(jack_port_t *));
+//	for (int i = 0; i < m_numInChnls; i++) {
+//		char name[64];
+//		sprintf(name, "input-%i", i + 1);
+//		m_inputPorts[i] = jack_port_register (m_jackClient, name,
+//											  JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
+//	}
+//	m_outputPorts = (jack_port_t **) calloc(m_numOutChnls, sizeof(jack_port_t *));
+//	for (unsigned int i = 0; i < m_numOutChnls; i++) {
+//		char name[64];
+//		sprintf(name, "output-%i", i + 1);
+//		m_outputPorts[i] = jack_port_register (m_jackClient, name,
+//											   JACK_DEFAULT_AUDIO_TYPE, JackPortIsOutput, 0);
+//	}
+//	if (jack_activate(m_jackClient) != 0) {
+//		stop();
+//		return -1;
+//	}
 	return 0;
 }
 
 int RtSynth::stop()
 {
-	if (m_jackClient == 0) {
+	if (m_jackClient == NULL) {
 		return 0;
 	}
 	if (jack_deactivate(m_jackClient) != 0) {

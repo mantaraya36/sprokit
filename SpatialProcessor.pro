@@ -7,7 +7,7 @@ OBJECTS_DIR = build
 MOC_DIR = build/moc
 UI_DIR = build/ui
 
-# CONFIG+= SP_USE_JACK
+CONFIG+= SP_USE_JACK
 # TEMPLATE = app
 # Dependencies
 LIBSDIFPATH = /usr/local/lib
@@ -72,9 +72,7 @@ SOURCES = main.cpp \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
     audiofilesynth.cpp \
     rtpartial.cpp \
-    rtpartialbuilder.cpp \
-    reader.cpp \
-    filereader.cpp
+    rtpartialbuilder.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
@@ -105,15 +103,17 @@ HEADERS = mainwindow.h \
     Loris/BreakpointEnvelope.h \ # Loris/phasefix.h # trajectorygenerator.h \
     audiofilesynth.h \
     rtpartial.h \
-    rtpartialbuilder.h \
-    reader.h \
-    filereader.h
+    rtpartialbuilder.h
 FORMS = mainwindow.ui
 SP_USE_JACK { 
     SOURCES += rtsynth.cpp
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
+
+
 
 
 

@@ -12,87 +12,108 @@
 #define SYNTH_H
 
 #include <vector>
-#include "reader.h"
+#include "rtpartial.h"
+#include "topology.h"
+#include "lorisanalysis.h"
 
 class Modulators;
-class PartialCollection;
-class Topology;
 
 /// \ingroup Synthesizer
 class Synth
 {
-public:  /** \brief Constructor
-	\param numOutChnls number of channels of output file
-	  \param numOscillators number of oscillators in the resynthesis bank
-	\param bufferSize internal processing block size
+public:
+	/** \brief Constructor
+ \param numOutChnls number of channels of output file
+   \param numOscillators number of oscillators in the resynthesis bank
+   \param sampleRate sampling rate
   */
-	Synth(int numOutChnls, int numOscillators = 1024, int bufferSize = 1024,
-		  double sampleRate = 44100);
+	Synth(int numOutChnls, int numOscillators = 1024,
+		  double sampleRate = 44100, int numPartialBreakpoints = 32);
 	~Synth();
-	/** \brief Set properties of synthesizer
-	  This method is called internally by the constructor
-	  \param numChnls number of channels of output file
-	  \param numOscillators number of oscillators in the resynthesis bank
-	  \param bufferSize internal processing block size
-	*/
-	void setProperties(int numoutChnls, int numOscillators, int bufferSize,
-					   double sampleRate);
+	std::string error() {return m_error;}
 	/** \brief Sets the speaker topology
 	  \param topology Speaker topology
 	  */
 	void defineTopology(Topology topology);
 
-	/** \brief Set Am modulation amount percentage for all channels (global depth)
-	  */
-	void setAmModulationDepth(double amDepth);
+	typedef enum {
+		/* analysis parameters first */
+		SP_PARAM_RESOLUTION,
+		SP_PARAM_HOP,
 
-	/** \brief Set Pm modulation amount percentage for all channels (global depth)
+		/* now resynth parameters */
+		SP_PARAM_AMDEPTH,
+		SP_PARAM_PMDEPTH,
+		SP_PARAM_MIX,
+		SP_PARAM_MAXJUMP,
+		SP_PARAM_MINJUMP,
+		SP_PARAM_RANDOMFREQ,
+		SP_PARAM_GAIN,
+		SP_PARAM_END
+	} ParameterType;
+
+	/** \brief Set Synth parameter
 	  */
-	void setPmModulationDepth(double pmDepth);
-	/** \brief Set dry-wet mix factor
-	  */
-	void setMix(double mix);
-	/** \brief Set maximum jump between modulator breakpoints
-	  */
-	void setMaxJump(double max);
-	/** \brief Set maximum jump between modulator breakpoints
-   */
-	void setMinJump(double min);
-	/** \brief Set random breakpoint frequecy
-   */
-	void setRandomFrequency(double freq);
-	/** \brief Set gain factor (1 = no change)
-   */
-	void setGain(double gain);
-	/** \brief Process one buffer of data */
-	virtual int processBuffer() = 0;
+	void setParameter(ParameterType pt, double value);
+	/** \brief This is the function that should be called to process
+a buffer of samples
+*/
+	int processBuffer();
+	int processBufferInterleaved();
 
 protected:
-	/** \brief Fills output buffers with oscillator output
-	  The pointer to the buffer array and the buffers must be correctly pre-allocated.
-	  \param outBufs Pointer to the array of output buffers to be filled.
-	  */
-	int fillOutputBuffers(double **outBufs);
-	/** \brief Fills output buffer with oscillator output as interleaved samples
-	  The pointer to the buffer must be correctly pre-allocated.
-	  \param outBuf Pointer to the output buffer to be filled.
-	  */
-	int fillOutputBufferInterleaved(double *outBuf);
+	/** \brief Fill array with one buffer of audio samples. The input should be stored in the internal input buffers
+   \return the number of audio samples in buffer
+   \todo allow multiple input channels
+*/
+	virtual int getBuffer() = 0;
+
+	/** \brief Write buffer of audio samples to output
+   \param samples number of samples to copy
+   \return the number of audio samples in buffer
+*/
+	virtual void putBuffers(int samples) = 0;
+
+	/** \brief Write buffer of audio samples to output
+   \param samples number of samples to copy
+   \return the number of audio samples in buffer
+*/
+	virtual void putBufferInterleaved(int samples) = 0;
+
+	// Analyses one channel stored in the non-interleaved buffer
+	void analyseBuffer(int bufsize);
+	// Synthesize channels to non-interleaved buffer
+	void synthesizeBuffer(int bufsize);
 
 	int m_numOutChnls;
 	int m_numOscillators;
 	double m_sampleRate;
 
-	int m_numPartialBreakpoints;
-
 protected:
-	/// Class which will read breakpoint data
-	Reader *m_reader;
+
+	/** \brief De-interleave channels from m_inbuf to m_chanbufs, used after reading samples from file
+	*/
+	void deinterleaveBuffer(int numFileChnls, int bufferSize,
+							 double *inbuf, double **outbufs);
+	void interleaveBuffers(int numFileChnls, int bufferSize,
+						   double **inbufs, double *outbuf);
+
 	/// An array to be passed to oscillators for oscillation waveform. contains guard point for interpolation
 	double *m_table;
-	int m_bufferSize;
 	/// Number of samples that have been read.
 	unsigned long m_elapsedSamples;
+	/// Non-interleaved input buffers
+	double **m_inBufs;
+	/// Interleaved input buffers
+	double *m_intBuf;
+	/// Single input buffer to be analysed
+	double *m_inBuf;
+	/// Non-interleaved output buffers
+	double **m_outBufs;
+	/// Interleaved output buffer
+	double *m_outBuf;
+	/// Number of samples to delay resynth by to accomodate analysis
+	int m_latency;
 
 	// Configuration
 	/// Depth of phase modulation
@@ -104,12 +125,16 @@ protected:
 	/// Output gain factor
 	double m_gain;
 
-private:
-	/// Number of control bands in the frequency spectrum (presumable Barks scale or similar)
-	int m_numControlBands;
+	// Error
+	std::string m_error;
 
+private:
+	/// Loris analyser
+	LorisAnalysis *m_loris;
+	/// Collection of partial tracks
+	PartialCollection *m_partialCollection;
 	Modulators *m_modulators;
-	Topology *m_topology;
+	Topology m_topology;
 };
 
 #endif // SYNTH_H

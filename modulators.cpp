@@ -6,10 +6,9 @@
 #include <iostream>
 #include "modulators.h"
 
-Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize)
+Modulators::Modulators(int numChannels,std::vector<double> &bands)
 {
 	m_numChannels = numChannels;
-	m_bufferSize = bufferSize;
 	m_position = 0;
 	setBands(bands);
 
@@ -38,9 +37,9 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands,int bufferSize
 		m_BwModulationBlocks[i].resize(m_numBands);
 		m_bwfilters[i].resize(m_numBands);
 		for (int j = 0; j < m_numBands; j++) {
-			m_AmpModulationBlocks[i][j] = (double *) calloc(m_bufferSize, sizeof(double));
-			m_PhaseModulationBlocks[i][j] = (double *) calloc(m_bufferSize, sizeof(double));
-			m_BwModulationBlocks[i][j] = (double *) calloc(m_bufferSize, sizeof(double));
+			m_AmpModulationBlocks[i][j] = (double *) calloc(SP_MAX_MOD_BUFFER, sizeof(double));
+			m_PhaseModulationBlocks[i][j] = (double *) calloc(SP_MAX_MOD_BUFFER, sizeof(double));
+			m_BwModulationBlocks[i][j] = (double *) calloc(SP_MAX_MOD_BUFFER, sizeof(double));
 			m_bwfilters[i][j] = new LPFilter();
 		}
 	}
@@ -93,7 +92,7 @@ void Modulators::resetPosition()
 void Modulators::nextPosition()
 {
 	m_position++;
-	assert(m_position <= m_bufferSize);
+	assert(m_position <= SP_MAX_MOD_BUFFER);
 }
 
 MODSAMPLE Modulators::getModulation(int channel, double frequency)
@@ -120,7 +119,7 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 	return modul;
 }
 
-int Modulators::fillModBuffer()
+int Modulators::fillModBuffer(int bufferSize)
 {
 	m_position = 0;
 	for (int stream = 0; stream < m_numChannels + 1; stream++) {
@@ -128,7 +127,7 @@ int Modulators::fillModBuffer()
 			double *pm = m_PhaseModulationBlocks[stream][band];
 			double *am = m_AmpModulationBlocks[stream][band];
 			//      double *bw = m_BwModulationBlocks[chan][band];
-			for (int i = 0; i < m_bufferSize; i++) {
+			for (int i = 0; i < bufferSize; i++) {
 				double nextPmMod = m_pmsplines[stream][band].next();
 				pm[i] = nextPmMod;
 				am[i] = m_amsplines[stream][band].next();
@@ -141,6 +140,10 @@ int Modulators::fillModBuffer()
 
 void Modulators::setMaxJump(double max)
 {
+	if (max < 0) {
+		std::cerr << "Modulators::setMaxJump invalid value" << std::endl;
+		return;
+	}
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
 			m_pmsplines[i][j].setMaxJump(max);
@@ -150,6 +153,10 @@ void Modulators::setMaxJump(double max)
 
 void Modulators::setMinJump(double min)
 {
+	if (min < 0) {
+		std::cerr << "Modulators::setMinJump invalid value" << std::endl;
+		return;
+	}
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
 			m_pmsplines[i][j].setMinJump(min);

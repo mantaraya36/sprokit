@@ -125,6 +125,7 @@ void QTestsTest::attackRelease()
 	}
 }
 
+
 QTEST_APPLESS_MAIN(QTestsTest);
 
 #include "tst_qteststest.moc"
