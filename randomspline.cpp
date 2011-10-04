@@ -9,11 +9,11 @@ RandomSpline::RandomSpline(int seed)
 	m_counter = 0;
 	m_value = 0.0;
 	m_limit = 1.0;
-	m_maxJump = 0.3;
-	m_minJump = 0.05;
+	m_maxJump = 1;
+	m_minJump = 0;
 	m_mode = REDUCE;
 	//  assert(m_limit > m_range);
-	setNumPoints(64);
+	setNumPoints(512);
 	if (seed < 0) {
 		timeval tim;
 		gettimeofday(&tim, NULL);

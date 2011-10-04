@@ -70,7 +70,6 @@ SOURCES = main.cpp \
     Loris/KaiserWindow.C \
     Loris/SpectralPeakSelector.C \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
-    audiofilesynth.cpp \
     rtpartial.cpp \
     rtpartialbuilder.cpp
 HEADERS = mainwindow.h \
@@ -101,7 +100,6 @@ HEADERS = mainwindow.h \
     Loris/SpectralPeaks.h \
     Loris/SpectralPeakSelector.h \
     Loris/BreakpointEnvelope.h \ # Loris/phasefix.h # trajectorygenerator.h \
-    audiofilesynth.h \
     rtpartial.h \
     rtpartialbuilder.h
 FORMS = mainwindow.ui
@@ -110,6 +108,8 @@ SP_USE_JACK {
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
 
 
 

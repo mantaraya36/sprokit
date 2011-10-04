@@ -22,8 +22,8 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 		m_pmsplines[i].resize(m_numBands);
 		for (int j = 0; j < m_numBands; j++) {
 			m_pmsplines[i][j].setNumPoints(512);
-			m_pmsplines[i][j].setMaxJump(0.3);
-			m_pmsplines[i][j].setMinJump(0.05);
+			m_pmsplines[i][j].setMaxJump(1);
+			m_pmsplines[i][j].setMinJump(0);
 		}
 	}
 	// Number of streams is number of channels + 1
@@ -147,6 +147,7 @@ void Modulators::setMaxJump(double max)
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
 			m_pmsplines[i][j].setMaxJump(max);
+			m_amsplines[i][j].setMaxJump(max);
 		}
 	}
 }
@@ -160,6 +161,7 @@ void Modulators::setMinJump(double min)
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
 			m_pmsplines[i][j].setMinJump(min);
+			m_amsplines[i][j].setMinJump(min);
 		}
 	}
 }
@@ -169,6 +171,7 @@ void Modulators::setNumPoints(int points)
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
 			m_pmsplines[i][j].setNumPoints(points);
+			m_amsplines[i][j].setNumPoints(points);
 		}
 	}
 }
