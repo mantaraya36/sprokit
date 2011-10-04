@@ -212,6 +212,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 			ret = synth.processBuffer();
 			processed += ret;
 			ui->progressBar->setValue(synth.percentageDone());
+			qApp->processEvents();
 			// winsize + 2*hopsize / buffer size (rounded upwards)
 		}
 		qDebug() << "FileSynth::syntheziseFile() " << outputName
