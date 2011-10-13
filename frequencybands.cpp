@@ -33,3 +33,9 @@ Ratios FrequencyBands::getRatios(double frequency)
 	}
 	return rat;
 }
+
+int FrequencyBands::getFrequency(int index)
+{
+	assert(index >= 0 && index < m_bands.size());
+	return m_bands[index];
+}

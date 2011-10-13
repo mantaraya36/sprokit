@@ -14,6 +14,7 @@
 #include <limits.h> // for UINT_MAX value
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
+#include "Loris/AssociateBandwidth.h"
 
 //#define SP_DIAGNOSTICS
 //#define SP_DEEP_DIAGNOSTICS
@@ -146,7 +147,7 @@ void LorisAnalysis::setResolution(double resolution)
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
 #endif
-	std::cerr << "Kaiser window " << windowSize() << " shape: " << winShape() << " Hopsize: " << hop() * m_srate <<std::endl;
+	std::cerr << "Kaiser window " << windowSize() << " shape: " << winShape() << " Hopsize: " << hop() <<std::endl;
 }
 
 void LorisAnalysis::setHop(double hop)
@@ -181,6 +182,9 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 	while (totalsamps >= m_winsize) {
 		//    const double currentFrameSamples = m_processedSamples + m_winsize/2;
 		buf = m_winBuffer;
+
+		std::auto_ptr< Loris::AssociateBandwidth > bwAssociator;
+		bwAssociator.reset( new Loris::AssociateBandwidth( 2000, m_srate ) );
 #ifdef SP_INTERNAL_ANALYSIS
 		double *winfn;
 		winfn = m_windowfn;
@@ -222,6 +226,12 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		}
 #endif
 		Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples );
+		// Mixed phase derivative is stored on the bw parameter (as a hack), so clear it
+		for ( Loris::Peaks::iterator it = peaks.begin(); it != peaks.end(); ++it ) {
+			Loris::SpectralPeak & pk = *it;
+			pk.setBandwidth( 0 );
+		}
+		bwAssociator->associateBandwidth( peaks.begin(), rejected, peaks.end() );
 		peaks.erase(rejected, peaks.end());
 #ifdef SP_DEEP_DIAGNOSTICS
 		std::cerr << "Peaks left after rejection testing: " << std::endl;

@@ -42,11 +42,6 @@ public:
 	*/
 	void setMaxJump(double jump) {m_maxJump = jump;}
 
-	/** \brief Set minimum jump
-	*/
-	void setMinJump(double jump) {m_minJump = jump;}
-
-
 	/** \brief Set the constraints for spline randomness
 	* \param limit The bipolar limit for the curve value
 	* \param mode Constraint mode (how the constraint value should be avoided)
@@ -85,8 +80,6 @@ private:
 	double m_limit;
 	/// Maximum jump
 	double m_maxJump;
-	/// Minimum jump
-	double m_minJump;
 	/// Constraint mode
 	ConstraintMode m_mode;
 	/// Number of points between new breakpoint

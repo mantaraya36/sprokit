@@ -43,10 +43,9 @@ public:
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,
-		SP_PARAM_PMDEPTH,
+		SP_PARAM_FMDEPTH,
 		SP_PARAM_MIX,
 		SP_PARAM_MAXJUMP,
-		SP_PARAM_MINJUMP,
 		SP_PARAM_RANDOMFREQ,
 		SP_PARAM_GAIN,
 		SP_PARAM_END
@@ -97,6 +96,8 @@ protected:
 							 double *inbuf, double **outbufs);
 	void interleaveBuffers(int numFileChnls, int bufferSize,
 						   double **inbufs, double *outbuf);
+	/// Only for testing, should not be used
+	PartialCollection *getPartialCollection() {return m_partialCollection;}
 
 	/// An array to be passed to oscillators for oscillation waveform. contains guard point for interpolation
 	double *m_table;
@@ -116,8 +117,8 @@ protected:
 	int m_latency;
 
 	// Configuration
-	/// Depth of phase modulation
-	double m_pmDepth;
+	/// Depth of frequency modulation
+	double m_fmDepth;
 	/// Depth of amplitude modulation
 	double m_amDepth;
 	/// Dry-wet mix factor

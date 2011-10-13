@@ -15,6 +15,10 @@ Synth::Synth(int numOutChnls, int numOscillators,
 
 	m_numOutChnls = numOutChnls;
 	m_sampleRate = sampleRate;
+	m_fmDepth = 0;
+	m_amDepth = 0;
+	m_mix = 1;
+	m_gain = 1;
 
 	std::vector<double> bands;
 	// By default use Bark Scale
@@ -25,11 +29,12 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	bands.assign(bandFrequencies,bandFrequencies+26);   // assigning from array.
 	m_modulators = new Modulators(m_numOutChnls, bands);
 	m_modulators->setMode(BAND_LINEAR);
+	m_modulators->setNoiseBandwidth(1, m_sampleRate);
 	m_topology = Topology(m_numOutChnls);
 
 	m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
 	for (int i = 0; i < OSCILLATOR_TABLE_SIZE + 1; i++) {
-		m_table[i] = sin(2.0 * M_PI * i / (double) OSCILLATOR_TABLE_SIZE);
+		m_table[i] = cos(2.0 * M_PI * i / (double) OSCILLATOR_TABLE_SIZE);
 	}
 
 	// Create partials collection
@@ -69,9 +74,6 @@ Synth::Synth(int numOutChnls, int numOscillators,
 		node = node->next;
 	}
 	m_loris = new LorisAnalysis(m_partialCollection, sampleRate);
-
-	m_latency = m_loris->windowSize() + (m_loris->hop() * 2);
-	std::cerr << "Synth::Synth latency set to " << m_latency;
 	m_intBuf = NULL;
 	m_outBufs = NULL;
 }
@@ -89,6 +91,8 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	switch (pt) {
 	case SP_PARAM_RESOLUTION:
 		m_loris->setResolution(value);
+		m_latency = m_loris->windowSize() * 2;
+		std::cerr << "Synth::Synth latency set to " << m_latency << std::endl;
 		break;
 	case SP_PARAM_HOP:
 		if (value != -1) {
@@ -98,17 +102,14 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_AMDEPTH:
 		m_amDepth = value;
 		break;
-	case SP_PARAM_PMDEPTH:
-		m_pmDepth = value;
+	case SP_PARAM_FMDEPTH:
+		m_fmDepth = value;
 		break;
 	case SP_PARAM_MIX:
 		m_mix = value;
 		break;
 	case SP_PARAM_MAXJUMP:
 		m_modulators->setMaxJump(value);
-		break;
-	case SP_PARAM_MINJUMP:
-		m_modulators->setMinJump(value);
 		break;
 	case SP_PARAM_RANDOMFREQ:
 		m_modulators->setNumPoints(m_sampleRate/value);
@@ -174,9 +175,17 @@ void Synth::synthesizeBuffer(int bufsize)
 			}
 			for (int i = 0; i < m_numOutChnls; i++) {
 				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
-				double value = p->partial->m_oscillators[i].next(bp.frequency(),
-																 mod.pm * m_pmDepth,
-																 bp.amplitude() * (1 + (mod.am * m_amDepth)));
+				double bwmod = sqrt(1 - bp.bw()) + (mod.bw * sqrt(2*bp.bw())); // From Loris
+				/// \todo use phase value from partials
+				//
+//				double value
+//						= p->partial->m_oscillators[i].next(bp.frequency() * (1 + mod.pm * m_fmDepth),
+//															bp.phase(),
+//															bp.amplitude() * (1 + (mod.am * m_amDepth)) * bwmod);
+				double value
+						= p->partial->m_oscillators[i].next(bp.frequency() * (1 + mod.pm * m_fmDepth),
+															0,
+															bp.amplitude() * (1 + (mod.am * m_amDepth)) * bwmod);
 				m_outBufs[i][j] += (value * m_mix);
 			}
 			m_modulators->nextPosition();

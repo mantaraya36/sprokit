@@ -40,7 +40,7 @@ public:
 	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
 
 	int windowSize() {return m_winsize;}
-	double hop() {return (double) m_hopsize/m_srate;}
+	int hop() {return m_hopsize;}
 	double winShape() {return m_winshape;}
 
 	/// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.

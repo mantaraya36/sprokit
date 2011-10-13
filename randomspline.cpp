@@ -10,7 +10,6 @@ RandomSpline::RandomSpline(int seed)
 	m_value = 0.0;
 	m_limit = 1.0;
 	m_maxJump = 1;
-	m_minJump = 0;
 	m_mode = REDUCE;
 	//  assert(m_limit > m_range);
 	setNumPoints(512);
@@ -40,16 +39,12 @@ RandomSpline::RandomSpline(int seed)
 
 double RandomSpline::next()
 {
-	//  double oldvalue = m_value;
 	if (m_counter >= m_numPoints) { // Time to generate a new value
 		newBreakpoint();
 		m_counter = 0;
 	}
-	//  m_value = m_startBreakpoint + ( (m_endBreakpoint - m_startBreakpoint)
-	//                 * (m_counter / (double) m_numPoints) );
 	m_value = cubicInterpolation(m_counter / (double) m_numPoints);
 	m_counter++;
-	//  assert(fabs(m_value - oldvalue) < 0.01);
 	return m_value;
 }
 
@@ -83,13 +78,11 @@ void RandomSpline::newBreakpoint()
 	m_previousBreakpoint = m_startBreakpoint;  // Old history
 	m_startBreakpoint = m_endBreakpoint;
 	m_endBreakpoint = m_nextBreakpoint;
-	do {
 #ifdef USE_MERSENNE_TWISTER
-		newValue = base + ( (*m_mt)() * temprange); // Upcoming value
+	newValue = base + ( (*m_mt)() * temprange); // Upcoming value
 #else
-		newValue = base + (temprange * rand()/(double)RAND_MAX);
+	newValue = base + (temprange * rand()/(double)RAND_MAX);
 #endif
-	} while (fabs(newValue - m_nextBreakpoint) < m_minJump);
 	m_nextBreakpoint = newValue;
 	assert(m_nextBreakpoint <= m_limit && m_nextBreakpoint >= -m_limit);
 	// Calculate new coefficients for interpolation

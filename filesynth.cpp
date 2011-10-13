@@ -98,8 +98,8 @@ int FileSynth::percentageDone()
 int FileSynth::getBuffer()
 {
 	sf_count_t framesRead = 0;
-	framesRead = m_infile->read(m_intBuf, m_bufferSize);
-	deinterleaveBuffer(m_numInFileChnls, m_bufferSize, m_intBuf, m_inBufs);
+	framesRead = m_infile->readf(m_intBuf, m_bufferSize);
+	deinterleaveBuffer(m_numInFileChnls, framesRead, m_intBuf, m_inBufs);
 	m_inBuf = m_inBufs[m_inChannel];
 	return framesRead;
 }

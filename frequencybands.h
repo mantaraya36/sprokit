@@ -42,6 +42,7 @@ public:
 	  \retval The Ratio class containing the coefficients for the upper and lower bands where the frequency is contained, already normalized.
 	*/
 	Ratios getRatios(double frequency);
+	int getFrequency(int index);
 
 private:
 	/// vector containing the central frequency of the bands.

@@ -48,14 +48,12 @@ SOURCES = main.cpp \
     mainwindow.cpp \
     oscillator.cpp \
     randomspline.cpp \
-    randomstream.cpp \
     sdifsynth.cpp \
     filesynth.cpp \
     modulators.cpp \
     topology.cpp \
     synth.cpp \
     frequencybands.cpp \
-    lpfilter.cpp \
     lorisanalysis.cpp \
     Loris/LorisExceptions.C \
     Loris/AssociateBandwidth.C \
@@ -71,18 +69,17 @@ SOURCES = main.cpp \
     Loris/SpectralPeakSelector.C \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
     rtpartial.cpp \
-    rtpartialbuilder.cpp
+    rtpartialbuilder.cpp \
+    testsynth.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
-    randomstream.h \
     sdifsynth.h \
     filesynth.h \
     modulators.h \
     topology.h \
     synth.h \
     frequencybands.h \
-    lpfilter.h \
     lorisanalysis.h \
     Loris/LorisExceptions.h \
     Loris/AssociateBandwidth.h \
@@ -101,13 +98,20 @@ HEADERS = mainwindow.h \
     Loris/SpectralPeakSelector.h \
     Loris/BreakpointEnvelope.h \ # Loris/phasefix.h # trajectorygenerator.h \
     rtpartial.h \
-    rtpartialbuilder.h
+    rtpartialbuilder.h \
+    testsynth.h
 FORMS = mainwindow.ui
 SP_USE_JACK { 
     SOURCES += rtsynth.cpp
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
+
+
+
+
 
 
 

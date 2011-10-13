@@ -32,24 +32,12 @@ public:
 	void setTable(double *table);
 
 	/** \brief Forces the oscillator to a certain phase value
-	  \param phase Phase value in radians. Must be between 0 -> 2pi
+	  \param phase Phase value in radians. Must be between 0 -> 2pi. Unlike most other places, phase is given here in radians.
 	  */
 	void setPhase(double phase);
-
-	/** \brief Fills output buffer
-	  Currently unused as to enable interleaving, the oscillators need to run sample by sample.
-	  \param output Preallocated buffer where the output will be stored
-	  \param size Number of samples allocated in the buffer
-	* \param frequency The frequency of the oscillator
-	* \param phaseOffset The amount of phaseOffset for the oscillator. In radians.
-	* \param amplitude The amplitude of the next sample
-	* \return a negative number on error, 0 if all is well.
-	*/
-	int fillBuffer(double *output, int size,
-				   double frequency, double phaseOffset, double amplitude);
 	/** \brief Produces next sample
 	* \param frequency The frequency of the oscillator
-	* \param phaseOffset The amount of phaseOffset for the oscillator. In the range -1 to 1.
+	* \param phaseOffset The amount of phaseOffset for the oscillator. Phase is in radians (0 -> 2pi)
 	* \param amplitude The amplitude of the next sample
 	* \return The oscillator sample
 	*/
@@ -59,12 +47,10 @@ private:
 	/// one over audio sampling rate
 	double m_samplePeriod;
 
-	/// Stores current accumulated phase.
+	/// Stores current accumulated phase in points from the oscillator table
 	double m_currentPhase;
 	/// Stores current phase skip per sample
 	double m_phaseSkip;
-	/// Stores frequency from previous sample to reduce calculation
-	double m_lastFrequency;
 
 	/// Array containing the oscillation table, must be allocated to contain OSCILLATOR_TABLE_SIZE + 1 points
 	double *m_table;

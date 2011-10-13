@@ -39,35 +39,29 @@ void Oscillator::setPhase(double phase)
 #endif
 }
 
-int Oscillator::fillBuffer(double *output, int size,
-						   double frequency, double phaseOffset, double amplitude)
-{
-	while (size-- > 0) {
-		*output = next(frequency, phaseOffset, amplitude);
-		output++;
-	}
-	return 0;
-}
-
-/// \todo Some frequencies are appearing above Nyquist... Why???
 double Oscillator::next(double frequency, double phaseOffset, double amplitude)
 {
-	assert(frequency >= 0 && frequency < 1.0/(m_samplePeriod * 2.0) && m_currentPhase >= 0);
+//	assert(frequency >= 0 && frequency < 1.0/(m_samplePeriod * 2.0) && m_currentPhase >= 0);
+	assert(m_currentPhase >= 0);
+	if (frequency > 1.0/(m_samplePeriod * 2.0)) {
+		frequency =  1.0/(m_samplePeriod * 2.0);
+	} else if (frequency < 30) {
+		frequency = 30;
+	}
 	//  assert(phaseOffset == 0);
 	double out;
 #ifdef OSC_SINE_FUNC
-	out = amplitude * sin(m_currentPhase + (phaseOffset * 2 * 3.14159);
-			m_phaseSkip = 2 * M_PI * m_samplePeriod * frequency;
+	out = amplitude * sin(m_currentPhase + phaseOffset);
+	m_phaseSkip = 2 * M_PI * m_samplePeriod * frequency;
 #else
 	assert(m_table != 0);
 	double frac, delta, offset;
 	int ibase,inext;
 	m_phaseSkip = OSCILLATOR_TABLE_SIZE * frequency * m_samplePeriod;
-	m_lastFrequency = frequency;
-	offset = phaseOffset * OSCILLATOR_TABLE_SIZE;
+	offset = phaseOffset * OSCILLATOR_TABLE_SIZE / (2 * M_PI);
 	//  std::cerr << "Oscillator::next " << frequency << "--" << offset << std::endl;
-	ibase = (int) (m_currentPhase + offset);
-	frac = m_currentPhase + offset - ibase;
+	ibase = (int) (m_currentPhase + offset);  // Integer index
+	frac = m_currentPhase + offset - ibase; // Fraction for interpolation
 	while (ibase >= OSCILLATOR_TABLE_SIZE) {
 		ibase -= OSCILLATOR_TABLE_SIZE;
 	}

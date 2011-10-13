@@ -159,7 +159,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="label_4">
         <property name="text">
-         <string>PM Amount</string>
+         <string>FM Amount</string>
         </property>
        </widget>
       </item>
@@ -280,30 +280,13 @@
        </widget>
       </item>
       <item row="1" column="4">
-       <widget class="QLabel" name="label_11">
-        <property name="text">
-         <string>Min Jump</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="5">
-       <widget class="QDoubleSpinBox" name="minJumpSpinBox">
-        <property name="maximum">
-         <double>2.000000000000000</double>
-        </property>
-        <property name="singleStep">
-         <double>0.050000000000000</double>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="4">
        <widget class="QLabel" name="label_12">
         <property name="text">
          <string>Random freq.</string>
         </property>
        </widget>
       </item>
-      <item row="2" column="5">
+      <item row="1" column="5">
        <widget class="QDoubleSpinBox" name="randomFreqSpinBox"/>
       </item>
      </layout>

@@ -7,10 +7,13 @@
 int main(int argc, char *argv[])
 {
   RandomSpline r;
-  r.setNumPoints(64);
-  r.setMaxJump(0.3);
-  r.setMinJump(0.25);
+  r.setNumPoints(1000);
+  r.setMaxJump(1);
+  r.setMinJump(0);
   for (int i = 0; i < 441000; i++) {
-    std::cout << r.next() << std::endl;
+//    std::cout << r.next() << std::endl;
   }
+  // Test in ipython with: randomsplinetest > spline.txt
+//  data = numpy.loadtxt("spline.txt")
+//  plot(data)
 }
