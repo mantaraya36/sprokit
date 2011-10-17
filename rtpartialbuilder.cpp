@@ -18,6 +18,10 @@ void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, PartialCollection *pa
 {
 	// Scan all peaks
 	//  PartialNode *lowPartial = partialCollection->partialsHead;
+#ifdef SP_STORE_INTERNAL_DATA
+	m_numRejected = 0;
+	m_unavailable = 0;
+#endif
 	for (unsigned int p = 0; p < peaks.size(); p++) {
 		Loris::SpectralPeak *peak = &peaks[p];
 		findMatch(peak, peaks, partialCollection,
@@ -85,10 +89,13 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 				p->number = ++partialCollection->partialCount;
 			}
 		}
+#ifdef SP_STORE_INTERNAL_DATA
 		else  {  // No free partials
-			std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
+			m_unavailable++;
+//			std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
 			return startPartial;
 		}
+#endif
 	}  // If partial was the last active one on the list, the finishBuild function ensures the last partial is marked, as the marker (-1) will be overwritten here
 	if (isNewTrack) {
 		p->partial->startTrack(peak->timeSamples(),frameTime, peak->frequency(),
@@ -122,6 +129,9 @@ void RtPartialBuilder::finishBuild(PartialCollection *partialCollection, unsigne
 				partialCollection->freeNodes = p;
 				p->partial->reset();
 				p = oldp;
+#ifdef SP_STORE_INTERNAL_DATA
+				m_numRejected++;
+#endif
 			} else {
 				p->partial->closeTrack();
 			}

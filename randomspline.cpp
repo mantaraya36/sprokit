@@ -50,7 +50,7 @@ double RandomSpline::next()
 
 void RandomSpline::newBreakpoint()
 {
-	double base, temprange;
+	double base = 0, temprange;
 	double newValue = m_nextBreakpoint;
 	temprange = m_maxJump * 2;
 	if (m_mode == CLAMP) {

@@ -13,6 +13,10 @@ public:
 
 	void buildPartials(Loris::Peaks & peaks, PartialCollection *partialCollection,
 					   unsigned long frameTime );
+#ifdef SP_STORE_INTERNAL_DATA
+	int getNumRejected() {return m_numRejected;}
+	int getNumUnavailable() {return m_unavailable;}
+#endif
 
 private:
 	/// Find a match for SpectralPeak peak which is part of the original list peaks, in the current partials list for frameTime
@@ -32,6 +36,12 @@ private:
 	double m_driftFactor;
 	/// Minimum number of windows where a peak must be present to qualify as a partial
 	int m_minNumWindows;
+#ifdef SP_STORE_INTERNAL_DATA
+	/// Number of partials in the group which were rejected
+	int m_numRejected;
+	/// Number of peaks which couldn't be assigned because all available partials are already being used
+	int m_unavailable;
+#endif
 
 };
 

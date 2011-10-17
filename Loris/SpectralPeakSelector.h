@@ -63,7 +63,15 @@ public:
     //  There are two strategies for doing. Probably each one should be a 
     //  separate class, but for now, they are just separate functions.
     Peaks selectPeaks( ReassignedSpectrum & spectrum, double minFrequency = 0 );
-    
+
+#ifdef SP_STORE_INTERNAL_DATA
+	double m_maxAbsReassignment;
+	double m_minAbsReassignment;
+	double m_avgReassignment;
+	double m_avgReassignmentCounter;
+	double m_maxReassignment;
+	double m_minReassignment;
+#endif
     	
 // --- implementation ---
 private:
@@ -80,7 +88,9 @@ private:
 // --- member data ---
 	
 	double mSampleRate;
-        double mMaxTimeOffsetSamples;
+
+	double mMaxTimeOffsetSamples;
+
 
 	
 };	//	end of class SpectralPeakSelector

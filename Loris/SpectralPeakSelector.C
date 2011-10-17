@@ -105,8 +105,16 @@ SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum,
 	const double sampsToHz = mSampleRate / spectrum.size();
 //	const double oneOverSR = 1. / mSampleRate;
 	const double minFreqSample = minFrequency / sampsToHz;
-        const double maxCorrectionSamples = mMaxTimeOffsetSamples;
-	
+	const double maxCorrectionSamples = mMaxTimeOffsetSamples;
+
+#ifdef SP_STORE_INTERNAL_DATA
+	m_maxAbsReassignment = 0;
+	m_minAbsReassignment = 9999;
+	m_maxReassignment = 0;
+	m_minReassignment = 0;
+	m_avgReassignment = 0;
+	m_avgReassignmentCounter = 0;
+#endif
 	Peaks peaks;
 	
 	int start_j = 1, end_j = (spectrum.size() / 2) - 2;
@@ -164,7 +172,23 @@ SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum,
 //                    double time = timeCorrectionSamps * oneOverSR;
                     Breakpoint bp( freq, mag, bw, phase );
                     peaks.push_back( SpectralPeak( timeCorrectionSamps, bp ) );
-                }
+#ifdef SP_STORE_INTERNAL_DATA
+					if (m_maxAbsReassignment < fabs(timeCorrectionSamps)) {
+						m_maxAbsReassignment = fabs(timeCorrectionSamps);
+					}
+					if (m_minAbsReassignment > fabs(timeCorrectionSamps)) {
+						m_minAbsReassignment = fabs(timeCorrectionSamps);
+					}
+					if (m_maxReassignment < timeCorrectionSamps) {
+						m_maxReassignment = timeCorrectionSamps;
+					}
+					if (m_minReassignment > timeCorrectionSamps) {
+						m_minReassignment = timeCorrectionSamps;
+					}
+					m_avgReassignment += timeCorrectionSamps;
+					m_avgReassignmentCounter++;
+#endif
+				}
             }
                 	        
 	    }
@@ -193,7 +217,7 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 	const double oneOverSR = 1. / mSampleRate;
 	const double minFreqSample = minFrequency / sampsToHz;
         const double maxCorrectionSamples = mMaxTimeOffsetSamples;
-	
+
 	Peaks peaks;
 	
 	int start_j = 1, end_j = (spectrum.size() / 2) - 2;
@@ -216,8 +240,9 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 
 			//	skip peaks with large time corrections:
 			double timeCorrectionSamps = spectrum.reassignedTime( j );
-			if ( fabs(timeCorrectionSamps) > maxCorrectionSamples )
+			if ( fabs(timeCorrectionSamps) > maxCorrectionSamples ) {
 				continue;
+			}
 				
 			double mag = spectrum.reassignedMagnitude( j );
 			double phase = spectrum.reassignedPhase( j );

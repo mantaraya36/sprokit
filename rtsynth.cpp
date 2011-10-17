@@ -7,7 +7,7 @@
 #define MAX_OUTPUTS 64
 
 RtSynth::RtSynth(int numInChnls, int numOutChnls,
-				 int numOscillators, int numControlBands)
+				 int numOscillators)
 	: Synth(numOutChnls, numOscillators)
 {
 	std::cerr << "RtSynth::RtSynth" << std::endl;

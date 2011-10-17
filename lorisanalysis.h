@@ -21,6 +21,69 @@ public:
 
 };
 
+//#define SP_DIAGNOSTICS
+//#define SP_DEEP_DIAGNOSTICS
+
+#ifdef SP_STORE_INTERNAL_DATA
+#include <QList>
+
+class InternalData
+{
+public:
+	QList<int> samples; // List of frame samples
+	QList<int> winsize; // List of window sizes for each frame
+	QList<int> numRejected; //Number of rejected peaks in frame
+	QList<double> maxAbsReassignment; // Maximum absolute value for time reassignment
+	QList<double> minAbsReassignment; // Number of peaks with high value for time reassignment
+	QList<double> avgReassignment; // Number of peaks with high value for time reassignment
+	QList<double> maxReassignment; // Maximum value for time reassignment
+	QList<double> minReassignment; // Minimum value for time reassignment
+
+	void newWindow(int samples_, int winsize_) {
+		currentWindow++;
+		samples << samples_;
+		winsize << winsize_;
+		numRejected << 0;
+		maxAbsReassignment << 0;
+		minAbsReassignment << 0;
+		avgReassignment << 0;
+		maxReassignment << 0;
+		minReassignment << 0;
+	}
+	void addRejected(int num) {
+		numRejected.back() += num;
+	}
+	void setMaxAbsReassignment(double max) {
+		maxAbsReassignment.back() = max;
+	}
+	void setMinAbsReassignment(double min) {
+		minAbsReassignment.back() = min;
+	}
+	void setMaxReassignment(double max) {
+		maxReassignment.back() = max;
+	}
+	void setMinReassignment(double min) {
+		minReassignment.back() = min;
+	}
+	void setAvgReassignment(double value) {
+		avgReassignment.back() = value;
+	}
+
+	void clear() {
+		samples.clear();
+		winsize.clear();
+		numRejected.clear();
+		maxAbsReassignment.clear();
+
+		currentWindow = -1;
+	}
+
+private:
+	int currentWindow;
+};
+
+#endif
+
 class LorisAnalysis
 {
 public:
@@ -49,6 +112,9 @@ public:
 #ifdef SP_INTERNAL_ANALYSIS
 	BreakPoint *m_breakPoints;
 	int m_numBreakPoints;
+#endif
+#ifdef SP_STORE_INTERNAL_DATA
+	InternalData m_internalData;
 #endif
 
 private:

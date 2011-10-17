@@ -16,9 +16,6 @@
 #include "Loris/BreakpointEnvelope.h"
 #include "Loris/AssociateBandwidth.h"
 
-//#define SP_DIAGNOSTICS
-//#define SP_DEEP_DIAGNOSTICS
-
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
 #define IS_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) == 0)
 #define IS_ALMOST_DENORMAL(f) (fabs(f) < 3.e-34)
@@ -205,6 +202,10 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 			}
 			m_winBuffer[i] = m_inputBuffer[winindex];
 		}
+
+#ifdef SP_STORE_INTERNAL_DATA
+		m_internalData.newWindow(m_processedSamples, m_winsize);
+#endif
 		m_spectrum->transform(m_winBuffer, m_winBuffer + m_winsize/2, m_winBuffer + m_winsize);
 		// Store analysis in buffer
 //		m_ftBuffer[m_specIndex] = m_spectrum->getMagnitudeTransform();
@@ -224,7 +225,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 			std::cerr << "Peak " << c << ":" << (*itp).frequency() << " Hz - " << (*itp).amplitude() << std::endl;
 			itp++; c++;
 		}
-#endif
+#endif // SP_DEEP_DIAGNOSTICS
 		Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples );
 		// Mixed phase derivative is stored on the bw parameter (as a hack), so clear it
 		for ( Loris::Peaks::iterator it = peaks.begin(); it != peaks.end(); ++it ) {
@@ -242,9 +243,17 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 					  << (*itp).amplitude() /*<< " phase:" << (*itp).phase()*/ << std::endl;
 			itp++; c++;
 		}
-#endif
+#endif // SP_DEEP_DIAGNOSTICS
 		m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples + (m_winsize/2) ); // Time is middle of window
-#endif
+#ifdef SP_STORE_INTERNAL_DATA
+		m_internalData.addRejected(m_builder->getNumRejected());
+		m_internalData.setMaxAbsReassignment(m_selector->m_maxAbsReassignment);
+		m_internalData.setMinAbsReassignment(m_selector->m_minAbsReassignment);
+		m_internalData.setMaxReassignment(m_selector->m_maxReassignment);
+		m_internalData.setMinReassignment(m_selector->m_minReassignment);
+		m_internalData.setAvgReassignment(m_selector->m_avgReassignment/m_selector->m_avgReassignmentCounter);
+#endif // SP_STORE_INTERNAL_DATA
+#endif // !SP_INTERNAL_ANALYSIS
 		totalsamps -= m_hopsize;
 		m_inBufferRead += m_hopsize;
 		while (m_inBufferRead > m_winsize * 2) {

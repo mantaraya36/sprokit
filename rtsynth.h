@@ -13,7 +13,7 @@ class RtSynth: public Synth
 {
 public:
 	RtSynth(int numInChnls = 1, int numOutChnls = 2,
-			int numOscillators = 1024, int numControlBands = 24);
+			int numOscillators = 1024);
 	~RtSynth();
 
 	int run();

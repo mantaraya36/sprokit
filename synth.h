@@ -60,6 +60,10 @@ a buffer of samples
 	int processBuffer();
 	int processBufferInterleaved();
 
+#ifdef SP_STORE_INTERNAL_DATA
+	InternalData &getAnalysisData() {return m_loris->m_internalData;}
+#endif
+
 protected:
 	/** \brief Fill array with one buffer of audio samples. The input should be stored in the internal input buffers
    \return the number of audio samples in buffer

@@ -207,8 +207,19 @@ void MainWindow::processFile(QString inputName, QString outputName,
 			ret = synth.processBuffer();
 			processed += ret;
 			ui->progressBar->setValue(synth.percentageDone());
+			qApp->processEvents();
 			// winsize + 2*hopsize / buffer size (rounded upwards)
 		}
+#ifdef SP_STORE_INTERNAL_DATA
+		InternalData d = synth.getAnalysisData();
+		for (int i = 0; i < d.samples.size(); i++) {
+			std::cout << d.samples[i] << " " << d.winsize[i] << " " << d.numRejected[i] << " " << d.maxAbsReassignment[i]
+					  << " " << (d.minAbsReassignment[i] == 9999 ? 0 : d.minAbsReassignment[i])
+					  << " " << d.avgReassignment[i] << " " << d.minReassignment[i]
+					  << " " << d.maxReassignment[i] << std::endl;
+		}
+
+#endif
 		qDebug() << "FileSynth::syntheziseFile() " << outputName
 				  << " process time:" << (clock() - startTime)/(double) CLOCKS_PER_SEC
 				  << " secs.";
