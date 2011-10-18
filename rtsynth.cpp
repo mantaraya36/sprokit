@@ -6,13 +6,11 @@
 
 #define MAX_OUTPUTS 64
 
-RtSynth::RtSynth(int numInChnls, int numOutChnls,
-				 int numOscillators)
+RtSynth::RtSynth(int numOutChnls, int numOscillators)
 	: Synth(numOutChnls, numOscillators)
 {
 	std::cerr << "RtSynth::RtSynth" << std::endl;
 	m_loris = NULL;
-	m_numInChnls = numInChnls;
 	m_jackClient = NULL;
 	run();
 }
@@ -33,37 +31,57 @@ int RtSynth::run()
 //	}
 //	m_jackClient = jack_client_open("SpatialProcessor",
 //									JackNoStartServer, &status);
+	jack_status_t status;
+	int sampleRate;
+	jack_set_error_function(RtSynth::jack_error);
+	if (m_jackClient) {
+		stop();
+	}
+	m_jackClient = jack_client_open("SpatialProcessor",
+									JackNoStartServer, &status);
 
 //	if (!status & JackServerStarted) {
 //		return -1;
 //	}
 //	m_sampleRate = jack_get_sample_rate (m_jackClient);
 //	m_bufferSize = (unsigned int) jack_get_buffer_size (m_jackClient);
+	if (!status & JackServerStarted) {
+		return -1;
+	}
+	sampleRate = jack_get_sample_rate (m_jackClient);
+	m_bufferSize = (unsigned int) jack_get_buffer_size (m_jackClient);
 
 //	m_loris = new LorisAnalysis(PartialCollection *partialCollection,
 //								m_sampleRate);
 //	jack_set_process_callback (m_jackClient, RtSynth::jack_process, (void *) this);
 //	jack_set_sample_rate_callback (m_jackClient, RtSynth::jack_srate, (void *) this);
 //	jack_on_shutdown (m_jackClient, RtSynth::jack_shutdown, 0);
+	jack_set_process_callback (m_jackClient, RtSynth::jack_process, (void *) this);
+	jack_set_sample_rate_callback (m_jackClient, RtSynth::jack_srate, (void *) this);
+	jack_on_shutdown (m_jackClient, RtSynth::jack_shutdown, 0);
 
-//	m_inputPorts = (jack_port_t **) calloc(m_numInChnls, sizeof(jack_port_t *));
-//	for (int i = 0; i < m_numInChnls; i++) {
-//		char name[64];
-//		sprintf(name, "input-%i", i + 1);
-//		m_inputPorts[i] = jack_port_register (m_jackClient, name,
-//											  JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
-//	}
-//	m_outputPorts = (jack_port_t **) calloc(m_numOutChnls, sizeof(jack_port_t *));
-//	for (unsigned int i = 0; i < m_numOutChnls; i++) {
-//		char name[64];
-//		sprintf(name, "output-%i", i + 1);
-//		m_outputPorts[i] = jack_port_register (m_jackClient, name,
-//											   JACK_DEFAULT_AUDIO_TYPE, JackPortIsOutput, 0);
-//	}
-//	if (jack_activate(m_jackClient) != 0) {
-//		stop();
-//		return -1;
-//	}
+	m_inputPorts = (jack_port_t **) calloc(1, sizeof(jack_port_t *));
+	m_inBufs =  (double **) calloc(1, sizeof(double *));
+	for (int i = 0; i < 1; i++) {
+		char name[64];
+		sprintf(name, "input-%i", i + 1);
+		m_inBufs[i] = (double *) calloc(m_bufferSize, sizeof(double));
+		m_inputPorts[i] = jack_port_register (m_jackClient, name,
+											  JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
+	}
+	m_outputPorts = (jack_port_t **) calloc(m_numOutChnls, sizeof(jack_port_t *));
+	m_outBufs = (double **) calloc(m_numOutChnls, sizeof(double *));
+	for (unsigned int i = 0; i < m_numOutChnls; i++) {
+		char name[64];
+		sprintf(name, "output-%i", i + 1);
+		m_outBufs[i] = (double *) calloc(m_bufferSize, sizeof(double));
+		m_outputPorts[i] = jack_port_register (m_jackClient, name,
+											   JACK_DEFAULT_AUDIO_TYPE, JackPortIsOutput, 0);
+	}
+	if (jack_activate(m_jackClient) != 0) {
+		stop();
+		return -1;
+	}
 	return 0;
 }
 
@@ -88,17 +106,16 @@ int RtSynth::stop()
 	return 0;
 }
 
-int RtSynth::fillPathsFrame(int /*channel*/)
-{
-	std::cerr << "RtSynth::fillPathsFrame not implemented for RtSynth" << std::endl;
-	return 0;
-}
-
 int RtSynth::jack_srate (jack_nframes_t nframes, void *arg)
 {
 	printf ("the sample rate is now %i/sec\n", nframes);
 	RtSynth *s = (RtSynth *) arg;
-	s->m_sampleRate = nframes;
+	if (nframes != s->m_sampleRate) {
+		s->m_sampleRate = nframes;
+		delete s->m_loris;
+		// Can this be done some other way, to avoid having to move loris and partial collection to protected?
+		s->m_loris = new LorisAnalysis(s->m_partialCollection,s->m_sampleRate);
+	}
 	return 0;
 }
 
@@ -121,27 +138,30 @@ int RtSynth::jack_process (jack_nframes_t nframes, void *arg)
 	RtSynth *s = (RtSynth *) arg;
 	jack_default_audio_sample_t *in =
 			(jack_default_audio_sample_t *) jack_port_get_buffer(s->m_inputPorts[0], nframes);
-	jack_default_audio_sample_t *out;
-	//  s->m_loris->processFloatBuffer(in, (unsigned int) nframes);
-	//  for (unsigned int i = 0; i < s->m_loris->m_numBreakPoints; i++) {
-	//    for (unsigned int j = 0; j < m_numOscillators; j++) {
-	////      std::cerr << "s->m_loris->m_breakPoints->freq[j] " << j << "--" << s->m_loris->m_breakPoints->freq[j] << std::endl;
-	////      printf("amp %f\n", s->m_loris->m_breakPoints->amp[j]);
-	//      s->m_amps[j] = s->m_loris->m_breakPoints[i].amp[j];
-	//      s->m_freqs[j] = s->m_loris->m_breakPoints[i].freq[j];
-	//      s->m_bws[j] = s->m_loris->m_breakPoints[i].bw[j];
-	//    }
-	//     s->m_freqs[128] = -1;
-	//  }
-#ifdef SP_INTERNAL_ANALYSIS
-	for (unsigned int i = 0; i < s->m_numOutChnls; i++) {
-		out = (jack_default_audio_sample_t *) jack_port_get_buffer(s->m_outputPorts[i], nframes);
-		s->fillFloatOutputBuffers(i, out, s->m_loris->m_partials);
+	for (int i = 0; i < s->m_bufferSize; i++) {
+		s->m_inBufs[0][i] = (double) in[i];
 	}
-	s->m_loris->m_numBreakPoints = 0;  // Clear breakpoint buffer
-	s->m_elapsedSamples += s->m_bufferSize;
-#else
-
-#endif
+	s->analyseBuffer(nframes);
+	s->synthesizeBuffer(nframes);
+	// FIXME mix in original signal
+	for (int chan = 0; chan < s->m_numOutChnls; chan++) {
+		jack_default_audio_sample_t *out = (jack_default_audio_sample_t *) jack_port_get_buffer(s->m_outputPorts[chan], nframes);
+		for (int i = 0; i < s->m_bufferSize; i++) {
+			out[i] = (jack_default_audio_sample_t) s->m_outBufs[chan][i];
+		}
+	}
 	return 0;
+}
+
+int RtSynth::getBuffer()
+{
+	return -1;
+}
+
+void RtSynth::putBuffers(int nsamps)
+{
+}
+
+void RtSynth::putBufferInterleaved(int nsamps)
+{
 }

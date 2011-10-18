@@ -13,14 +13,13 @@ CONFIG+= SP_USE_JACK
 LIBSDIFPATH = /usr/local/lib
 SDIFHEADERPATH = /usr/local/include
 macx { 
-    CONFIG += x86
+	CONFIG += x86
     
     # CONFIG += x86_64 ppc64
     LIBS += $${LIBSDIFPATH}/libsdif.dylib
     LIBS += -lsndfile \
         -lfftw3 \
-        -lm \
-        -ljack
+		 -lm
     INCLUDEPATH += $${SDIFHEADERPATH}
     message(Building for OS X.)
 }
@@ -29,8 +28,7 @@ else {
         LIBS += $${LIBSDIFPATH}/libsdif.so
         LIBS += -lsndfile \
             -lfftw3 \
-            -lm \
-            -ljack
+			-lm
         INCLUDEPATH += $${SDIFHEADERPATH}
     }
     win32 { 
@@ -102,6 +100,7 @@ HEADERS = mainwindow.h \
     testsynth.h
 FORMS = mainwindow.ui
 SP_USE_JACK { 
+	LIBS += -ljack
     SOURCES += rtsynth.cpp
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK

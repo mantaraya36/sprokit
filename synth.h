@@ -119,6 +119,10 @@ protected:
 	double *m_outBuf;
 	/// Number of samples to delay resynth by to accomodate analysis
 	int m_latency;
+	/// Loris analyser
+	LorisAnalysis *m_loris;
+	/// Collection of partial tracks
+	PartialCollection *m_partialCollection;
 
 	// Configuration
 	/// Depth of frequency modulation
@@ -134,10 +138,6 @@ protected:
 	std::string m_error;
 
 private:
-	/// Loris analyser
-	LorisAnalysis *m_loris;
-	/// Collection of partial tracks
-	PartialCollection *m_partialCollection;
 	Modulators *m_modulators;
 	Topology m_topology;
 };

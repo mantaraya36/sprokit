@@ -12,8 +12,7 @@
 class RtSynth: public Synth
 {
 public:
-	RtSynth(int numInChnls = 1, int numOutChnls = 2,
-			int numOscillators = 1024);
+	RtSynth(int numOutChnls = 2, int numOscillators = 1024);
 	~RtSynth();
 
 	int run();
@@ -26,14 +25,13 @@ public:
 	static int jack_process (jack_nframes_t nframes, void *arg);
 
 protected:
-	virtual int fillPathsFrame(int channel);
+	// Implementation of functions from pure virtual parent class
+	virtual int getBuffer();
+	virtual void putBuffers(int nsamps);
+	virtual void putBufferInterleaved(int nsamps);
 private:
-	//#ifdef SP_INTERNAL_ANALYSIS
-	//    int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, BreakPoint *breakPoints);
-	//#else
-	//    int fillFloatOutputBuffers(int channel, jack_default_audio_sample_t *outBuf, std::list<RtPartial> & partials);
-	//#endif
-	int m_numInChnls;
+
+	int m_bufferSize;
 
 	jack_client_t* m_jackClient;
 	jack_nframes_t m_sampleRate;
