@@ -106,7 +106,7 @@ int FileSynth::getBuffer()
 
 void FileSynth::putBuffers(int nsamps)
 {
-	m_outfile->writef(m_outBuf, nsamps);
+//	m_outfile->writef(m_outBufs, nsamps);
 }
 
 void FileSynth::putBufferInterleaved(int nsamps)

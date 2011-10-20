@@ -94,14 +94,17 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	switch (pt) {
 	case SP_PARAM_RESOLUTION:
 		m_loris->setResolution(value);
-		m_latency = m_loris->windowSize() * 2;
-		std::cerr << "Synth::Synth latency set to " << m_latency << std::endl;
+		m_latency = m_loris->windowSize() + (m_loris->hop() * 2);
 		break;
 	case SP_PARAM_HOP:
 		if (value != -1) {
 			m_loris->setHop(value/1000.0);
+			m_latency = m_loris->windowSize() + (m_loris->hop() * 2);
 		}
 		break;
+	case SP_PARAM_SIDELOBES:
+		m_loris->setSidelobeLevel(value);
+		m_latency = m_loris->windowSize() + (m_loris->hop() * 2);
 	case SP_PARAM_SYNTH_BW:
 		m_synthBw = value != 0;
 		break;
@@ -265,8 +268,8 @@ void Synth::interleaveBuffers(int numFileChnls, int bufferSize,
 							  double **inbufs, double *outbuf)
 {
 	double *buf = outbuf;
-	for (int i = 0; i < numFileChnls; i ++) {
-		for (int j = 0; j < bufferSize; j++) {
+	for (int j = 0; j < bufferSize; j++) {
+		for (int i = 0; i < numFileChnls; i ++) {
 			*buf = inbufs[i][j];
 			buf++;
 		}

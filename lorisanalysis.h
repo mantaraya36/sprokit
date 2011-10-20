@@ -94,6 +94,7 @@ public:
 
 	void reset();
 	void setResolution(double resolution);
+	void setSidelobeLevel(double level);
 	void setHop(double hop);
 	void setDriftFactor(double factor) {m_driftFactor = factor;}
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}

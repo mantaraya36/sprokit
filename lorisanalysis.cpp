@@ -45,7 +45,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 	m_driftFactor = 0.05;
 	m_windowWidth = windowWidthHz;
 	m_sideLobeHysteresis = 30.0;
-	m_sideLobeLevel = -m_ampFloor;
+	m_sideLobeLevel = m_ampFloor;
 	m_partialCollection = partialCollection;
 	setResolution(windowWidthHz);
 
@@ -113,7 +113,7 @@ void LorisAnalysis::setResolution(double resolution)
 
 #else
 	m_windowWidth = resolution * 2;
-	m_winshape = Loris::KaiserWindow::computeShape(m_sideLobeLevel );
+	m_winshape = Loris::KaiserWindow::computeShape(-m_sideLobeLevel );
 	m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, m_winshape );
 	if (! (m_winsize % 2)) {
 		++m_winsize;
@@ -145,6 +145,14 @@ void LorisAnalysis::setResolution(double resolution)
 	m_inBufferRead = 0;
 #endif
 	std::cerr << "Kaiser window " << windowSize() << " shape: " << winShape() << " Hopsize: " << hop() <<std::endl;
+}
+
+
+void LorisAnalysis::setSidelobeLevel(double level)
+{
+	m_sideLobeLevel = level;
+	m_ampFloor = level;
+	setResolution(m_windowWidth/2);
 }
 
 void LorisAnalysis::setHop(double hop)

@@ -7,7 +7,7 @@ OBJECTS_DIR = build
 MOC_DIR = build/moc
 UI_DIR = build/ui
 
-CONFIG+= SP_USE_JACK
+#CONFIG+= SP_USE_JACK
 # TEMPLATE = app
 # Dependencies
 LIBSDIFPATH = /usr/local/lib

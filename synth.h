@@ -40,6 +40,7 @@ public:
 		/* analysis parameters first */
 		SP_PARAM_RESOLUTION,
 		SP_PARAM_HOP,
+		SP_PARAM_SIDELOBES,
 		SP_PARAM_SYNTH_BW,
 		SP_PARAM_BW,
 		SP_PARAM_ATT_TIME,
