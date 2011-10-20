@@ -139,7 +139,7 @@ void LorisAnalysis::setResolution(double resolution)
 	if (m_inputBuffer == 0) {
 		free(m_inputBuffer);
 	}
-	m_winBuffer = (double *) calloc (m_winsize, sizeof(double));
+	m_winBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
 	m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
@@ -195,7 +195,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		/* fftwf_  could be used to avoid the conversion to doubles, but this seems fast enough anyway and you get double precision */
 		fftw_execute(m_plan); // Remember to put windowing back if using this!
 #else
-		for (int i = 0; i < m_winsize; i++) {
+		for (int i = 0; i < m_winsize + 1; i++) {
 			int winindex = m_inBufferRead + i;
 			while (winindex >= m_winsize * 2) {
 				winindex = winindex - m_winsize * 2;

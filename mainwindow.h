@@ -32,6 +32,8 @@ private:
 					 double amAmount,
 					 double mix, double gain,
 					 double resolution, double hop,
+					 bool synthbw, double bw,
+					 double att, double rel,
 					 double maxJump, double randomFreq);
 
 private slots:

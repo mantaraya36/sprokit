@@ -71,6 +71,8 @@ public:
 	/// Configure the partial
 	void configure(int sampleRate, int bpBufferSize, double attTime,
 				   double closeTime);
+	void setAttackTime(double attTime);
+	void setReleaseTime(double relTime);
 	/// The caller must ensure it is consuming breakpoints at the same speed as it is writing them
 	/// timeOffset is in seconds while timeSamples is in samples (to avoid deeper changes in Loris for now
 	void newBreakpoint(int timeOffsetSamples, long timeSamples,

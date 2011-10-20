@@ -40,6 +40,10 @@ public:
 		/* analysis parameters first */
 		SP_PARAM_RESOLUTION,
 		SP_PARAM_HOP,
+		SP_PARAM_SYNTH_BW,
+		SP_PARAM_BW,
+		SP_PARAM_ATT_TIME,
+		SP_PARAM_REL_TIME,
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,
@@ -133,6 +137,8 @@ protected:
 	double m_mix;
 	/// Output gain factor
 	double m_gain;
+	/// Synthesize noise bandwidth
+	bool m_synthBw;
 
 	// Error
 	std::string m_error;

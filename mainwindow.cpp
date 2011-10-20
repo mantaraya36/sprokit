@@ -38,11 +38,17 @@ MainWindow::MainWindow(QWidget *parent) :
 			double gain = 1.0;
 			double resolution = 120;
 			double hop = -1;
+			bool synthbw = true;
+			double bw = 1.0;
+			double att = 0.01;
+			double rel = 0.01;
 			double maxJump = 0.5;
 			double randomFreq = 85.0;
 			qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
 			processFile(samplePath + QDir::separator() + file, file,
 						2, modAmount, amAmount, mix, gain, resolution, hop,
+						synthbw, bw,
+						att, rel,
 						maxJump, randomFreq);
 
 		}
@@ -97,12 +103,18 @@ void MainWindow::process()
 	double resolution = ui->resolutionSpinBox->value();
 	double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
 										   Qt::UserRole).toDouble();
+	bool synthbw = ui->bwCheckBox->isChecked();
+	double bw = ui->bwSpinBox->value();
+	double att = ui->attSpinBox->value();
+	double rel = ui->relSpinBox->value();
 	double maxJump = ui->maxJumpSpinBox->value();
 	double randomFreq = ui->randomFreqSpinBox->value();
 	processFile(inputName, outputName,
 				numChnls, modAmount,
 				amAmount, mix, gain,
 				resolution, hop,
+				synthbw, bw,
+				att, rel,
 				maxJump, randomFreq);
 }
 
@@ -130,6 +142,10 @@ void MainWindow::readSettings()
 	ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
 	ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
 	ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
+	ui->bwCheckBox->setChecked(s.value("synthbw", true).toBool());
+	ui->bwSpinBox->setValue(s.value("bw", 1.0).toDouble());
+	ui->attSpinBox->setValue(s.value("att", 0.01).toDouble());
+	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
 	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
 	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
 }
@@ -147,6 +163,10 @@ void MainWindow::writeSettings()
 	s.setValue("gain", ui->gainSpinBox->value());
 	s.setValue("resolution", ui->resolutionSpinBox->value());
 	s.setValue("hop", ui->hopComboBox->currentIndex());
+	s.setValue("bw", ui->bwSpinBox->value());
+	s.setValue("att", ui->attSpinBox->value());
+	s.setValue("rel", ui->relSpinBox->value());
+	s.setValue("synthbw", ui->bwCheckBox->isChecked());
 	s.setValue("maxJump", ui->maxJumpSpinBox->value());
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 }
@@ -156,6 +176,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double amAmount,
 							 double mix, double gain,
 							 double resolution, double hop,
+							 bool synthbw, double bw,
+							 double att, double rel,
 							 double maxJump, double randomFreq)
 {
 	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
@@ -186,11 +208,15 @@ void MainWindow::processFile(QString inputName, QString outputName,
 //		synth.syntheziseFile();
 	}
 	else { // Try to open as soundfile
-		FileSynth synth(sampleRate, -1, numChnls,
+		FileSynth synth(sampleRate, 0, numChnls,
 						inputName.toStdString(), outputName.toStdString(),
 						numOscillators, 1, bufferSize);
 		synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
 		synth.setParameter(Synth::SP_PARAM_HOP, hop);
+		synth.setParameter(Synth::SP_PARAM_SYNTH_BW, synthbw);
+		synth.setParameter(Synth::SP_PARAM_BW, bw);
+		synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
+		synth.setParameter(Synth::SP_PARAM_REL_TIME, rel);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);

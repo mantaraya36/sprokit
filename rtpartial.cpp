@@ -262,12 +262,22 @@ void RtPartial::configure(int sampleRate, int bpBufferSize, double attTime,
 	assert(bpBufferSize > 2);
 	m_bp.resize(bpBufferSize);
 	m_sampleRate = sampleRate;
-	m_attTime = attTime;
-	m_closeTime = closeTime;
+	setAttackTime(attTime);
+	setReleaseTime(closeTime);
 	reset();
 }
 
 long RtPartial::numBreakpoints()
 {
 	return m_bpCount;
+}
+
+void RtPartial::setAttackTime(double attTime)
+{
+	m_attTime = attTime;
+}
+
+void RtPartial::setReleaseTime(double relTime)
+{
+	m_closeTime = relTime;
 }

@@ -19,6 +19,7 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_amDepth = 0;
 	m_mix = 1;
 	m_gain = 1;
+	m_synthBw = true;
 
 	std::vector<double> bands;
 	// By default use Bark Scale
@@ -88,6 +89,8 @@ Synth::~Synth()
 
 void Synth::setParameter(Synth::ParameterType pt, double value)
 {
+	PartialNode *node;
+
 	switch (pt) {
 	case SP_PARAM_RESOLUTION:
 		m_loris->setResolution(value);
@@ -97,6 +100,36 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_HOP:
 		if (value != -1) {
 			m_loris->setHop(value/1000.0);
+		}
+		break;
+	case SP_PARAM_SYNTH_BW:
+		m_synthBw = value != 0;
+		break;
+	case SP_PARAM_BW:
+		m_modulators->setNoiseBandwidth(value, m_sampleRate);
+		break;
+	case SP_PARAM_ATT_TIME:
+		node = m_partialCollection->partialsHead;
+		while (node) {
+			node->partial->setAttackTime(value);
+			node = node->next;
+		}
+		node = m_partialCollection->freeNodes;
+		while (node) {
+			node->partial->setAttackTime(value);
+			node = node->next;
+		}
+		break;
+	case SP_PARAM_REL_TIME:
+		node = m_partialCollection->partialsHead;
+		while (node) {
+			node->partial->setReleaseTime(value);
+			node = node->next;
+		}
+		node = m_partialCollection->freeNodes;
+		while (node) {
+			node->partial->setReleaseTime(value);
+			node = node->next;
 		}
 		break;
 	case SP_PARAM_AMDEPTH:
@@ -153,7 +186,7 @@ int Synth::processBufferInterleaved()
 
 void Synth::analyseBuffer(int bufsize)
 {
-	m_loris->processBuffer(m_intBuf, bufsize);
+	m_loris->processBuffer(m_inBuf, bufsize);
 }
 
 void Synth::synthesizeBuffer(int bufsize)
@@ -175,7 +208,10 @@ void Synth::synthesizeBuffer(int bufsize)
 			}
 			for (int i = 0; i < m_numOutChnls; i++) {
 				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
-				double bwmod = sqrt(1 - bp.bw()) + (mod.bw * sqrt(2*bp.bw())); // From Loris
+				double bwmod = 1;
+				if (m_synthBw) {
+					bwmod = sqrt(1 - bp.bw()) + (mod.bw * sqrt(2*bp.bw())); // From Loris
+				}
 				/// \todo use phase value from partials
 				//
 //				double value
