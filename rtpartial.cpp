@@ -9,6 +9,11 @@ RtPartial::RtPartial(int sampleRate, int bpBufferSize)
 {
 	m_oscillators = 0;
 	configure(sampleRate, bpBufferSize, 0.01, 0.01);
+
+	m_current.setBreakpoint(0,0,
+							0,
+							0,0,
+							0);
 }
 
 RtPartial::~RtPartial()
@@ -65,10 +70,6 @@ void RtPartial::newBreakpoint(int timeOffsetSamples, long timeSamples,
 			m_bp[prev].setBreakpoint(m_bp[cur].offsetSamples() - (m_attTime *m_sampleRate),
 									 m_bp[cur].timeSamples(),
 									 m_bp[cur].frequency(), 0,0,0);
-			m_current.setBreakpoint(0,0,
-									m_bp[cur].frequency(),
-									0,0,
-									m_bp[cur].bw() );
 			break;
 		}
 	}
@@ -86,7 +87,7 @@ void RtPartial::startTrack(int timeOffsetSamples, long timeSamples,
 	newBreakpoint(timeOffsetSamples, timeSamples,
 				  frequency, amplitude, phase, bw);
 	m_bpCount -= 2; // remove "not-real" breakpoints
-	m_current.setBreakpoint(0,0,frequency,0,0,0);
+//	m_current.setBreakpoint(0,0,frequency,0,0,0);
 	m_ampHeight = m_freqHeight = m_phsHeight = m_bwHeight = 0.0;
 }
 
@@ -159,15 +160,22 @@ RtBreakPoint RtPartial::next(long timeSamples)
 			assert(m_current.amplitude() == 0);
 			return m_current;
 		} else {
+			assert(m_bp[m_bpReadIndex].frequency() != -1);
 			//    std::cerr << "RtPartial::next " <<timeSamples << "-" << m_bp[m_bpReadIndex].frequency() << "  " <<m_bp[m_bpReadIndex].amplitude() << std::endl;
-			if (m_bp[m_bpReadIndex].frequency() != -1) {
+			if (m_bp[m_bpReadIndex].amplitude()) {
 				m_current.setBreakpoint(0,0,
 										m_bp[m_bpReadIndex].frequency(),
 										m_bp[m_bpReadIndex].amplitude(),
 										m_bp[m_bpReadIndex].phase(),
 										m_bp[m_bpReadIndex].bw() );
-				updateDeltas();
+			} else { // Lock phase to start phase
+				m_current.setBreakpoint(0,0,
+										m_bp[m_bpReadIndex].frequency(),
+										m_bp[m_bpReadIndex].amplitude(),
+										m_current.phase(),
+										m_bp[m_bpReadIndex].bw() );
 			}
+			updateDeltas();
 		}
 	}
 	assert(m_current.frequency() < 22050 && m_current.frequency() >= 0 && !isnan(m_current.amplitude()));

@@ -24,6 +24,7 @@ protected:
 private:
 	Ui::MainWindow *ui;
 	RtSynth *m_rtsynth;
+	bool m_running;
 
 	void readSettings();
 	void writeSettings();

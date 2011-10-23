@@ -22,6 +22,7 @@ MainWindow::MainWindow(QWidget *parent) :
 	ui(new Ui::MainWindow)
 {
 	QStringList args = qApp->arguments();
+	m_running = false;
 	if (args.size() == 2) { // Single argument, so treat as path
 		QString samplePath = "../Signals/";  //Default path
 		if (QDir(args.at(1)).exists()) {
@@ -101,6 +102,10 @@ MainWindow::~MainWindow()
 
 void MainWindow::process()
 {
+	if (!ui->processButton->isChecked()) {
+		m_running = false;
+		return;
+	}
 	int numChnls = ui->outputChannelsSpinBox->value();
 	QString inputName = ui->inputLineEdit->text();
 	QString outputName = ui->outputLineEdit->text();
@@ -118,6 +123,7 @@ void MainWindow::process()
 	double rel = ui->relSpinBox->value();
 	double maxJump = ui->maxJumpSpinBox->value();
 	double randomFreq = ui->randomFreqSpinBox->value();
+	m_running = true;
 	processFile(inputName, outputName,
 				numChnls, modAmount,
 				amAmount, mix, gain,
@@ -241,13 +247,15 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		int ret = 0;
 		long processed = 0;
 		ui->progressBar->setValue(0);
-		while (ret == 0) {
+		while (ret == 0 && m_running) {
 			ret = synth.processBuffer();
 			processed += ret;
 			ui->progressBar->setValue(synth.percentageDone());
 			qApp->processEvents();
 			// winsize + 2*hopsize / buffer size (rounded upwards)
 		}
+		m_running = false;
+		ui->processButton->setChecked(false);
 #ifdef SP_STORE_INTERNAL_DATA
 		InternalData d = synth.getAnalysisData();
 		for (int i = 0; i < d.samples.size(); i++) {

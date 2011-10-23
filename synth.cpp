@@ -227,16 +227,11 @@ void Synth::synthesizeBuffer(int bufsize)
 				if (m_synthBw) {
 					bwmod = sqrt(1 - bp.bw()) + (mod.bw * sqrt(2*bp.bw())); // From Loris
 				}
-				/// \todo use phase value from partials
-				//
-//				double value
-//						= p->partial->m_oscillators[i].next(bp.frequency() * (1 + mod.pm * m_fmDepth),
-//															bp.phase(),
-//															bp.amplitude() * (1 + (mod.am * m_amDepth)) * bwmod);
-				double value
-						= p->partial->m_oscillators[i].next(bp.frequency() * (1 + mod.pm * m_fmDepth),
-															0,
-															bp.amplitude() * (1 + (mod.am * m_amDepth)) * bwmod);
+				double value;
+				value = p->partial->m_oscillators[i].next(
+							bp.frequency() * (1 + mod.pm * m_fmDepth),
+							bp.phase(),
+							bp.amplitude() * (1 + (mod.am * m_amDepth)) * bwmod);
 				m_outBufs[i][j] += (value * m_mix);
 			}
 			m_modulators->nextPosition();
