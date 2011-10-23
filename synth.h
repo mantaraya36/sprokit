@@ -118,11 +118,16 @@ protected:
 	double *m_intBuf;
 	/// Single input buffer to be analysed
 	double *m_inBuf;
+	/// Interleaved input ring buffer to compensate for analysis delay
+	double *m_intRingBuf;
+	int m_ringBufRead;
+	int m_ringBufWrite;
+	int m_ringBufSize;
 	/// Non-interleaved output buffers
 	double **m_outBufs;
 	/// Interleaved output buffer
 	double *m_outBuf;
-	/// Number of samples to delay resynth by to accomodate analysis
+	/// Number of samples to delay resynth by to accomodate analysis. Set this using setLatency to ensure ring buffer size is changed
 	int m_latency;
 	/// Loris analyser
 	LorisAnalysis *m_loris;
@@ -147,6 +152,8 @@ protected:
 private:
 	Modulators *m_modulators;
 	Topology m_topology;
+
+	void setLatency(int latency);
 };
 
 #endif // SYNTH_H

@@ -101,6 +101,12 @@ int FileSynth::getBuffer()
 	framesRead = m_infile->readf(m_intBuf, m_bufferSize);
 	deinterleaveBuffer(m_numInFileChnls, framesRead, m_intBuf, m_inBufs);
 	m_inBuf = m_inBufs[m_inChannel];
+	for (int i = 0; i < m_bufferSize; i++) {
+		m_intRingBuf[m_ringBufWrite++] = m_inBuf[i];
+		if (m_ringBufWrite == m_ringBufSize) {
+			m_ringBufWrite = 0;
+		}
+	}
 	return framesRead;
 }
 

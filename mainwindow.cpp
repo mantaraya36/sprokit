@@ -3,6 +3,8 @@
 #include <QDebug>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QDesktopServices>
+#include <QUrl>
 
 #include <iostream>
 #include <cmath>
@@ -65,6 +67,10 @@ MainWindow::MainWindow(QWidget *parent) :
 			this, SLOT(browseInput()));
 	connect(ui->browseOutputButton, SIGNAL(released()),
 			this, SLOT(browseOutput()));
+	connect(ui->playInputPushButton, SIGNAL(clicked()),
+			this, SLOT(playInput()));
+	connect(ui->playOutputPushButton, SIGNAL(clicked()),
+			this, SLOT(playOutput()));
 	connect(ui->runRtButton, SIGNAL(toggled(bool)),
 			this, SLOT(runRt(bool)));
 	ui->hopComboBox->addItem("Auto", -1.0);
@@ -280,6 +286,16 @@ void MainWindow::browseOutput()
 	}
 }
 
+void MainWindow::playInput()
+{
+	QDesktopServices::openUrl(QUrl("file://" + ui->inputLineEdit->text()));
+}
+
+void MainWindow::playOutput()
+{
+	QDesktopServices::openUrl(QUrl("file://" + ui->outputLineEdit->text()));
+}
+
 void MainWindow::runRt(bool run)
 {
 	//  qDebug() << "MainWindow::runRt " << run;
@@ -300,3 +316,4 @@ void MainWindow::runRt(bool run)
 	}
 #endif
 }
+

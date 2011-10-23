@@ -39,6 +39,8 @@ private:
 private slots:
 	void browseInput();
 	void browseOutput();
+	void playInput();
+	void playOutput();
 	void runRt(bool run);
 };
 

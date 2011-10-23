@@ -77,6 +77,10 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_loris = new LorisAnalysis(m_partialCollection, sampleRate);
 	m_intBuf = NULL;
 	m_outBufs = NULL;
+	m_intRingBuf = NULL;
+	m_ringBufRead = 0;
+	m_ringBufWrite = 0;
+	m_ringBufSize = 0;
 }
 
 Synth::~Synth()
@@ -94,17 +98,17 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	switch (pt) {
 	case SP_PARAM_RESOLUTION:
 		m_loris->setResolution(value);
-		m_latency = m_loris->windowSize() + (m_loris->hop() * 2);
+		setLatency(m_loris->windowSize() + (m_loris->hop() * 2));
 		break;
 	case SP_PARAM_HOP:
 		if (value != -1) {
 			m_loris->setHop(value/1000.0);
-			m_latency = m_loris->windowSize() + (m_loris->hop() * 2);
+			setLatency(m_loris->windowSize() + (m_loris->hop() * 2));
 		}
 		break;
 	case SP_PARAM_SIDELOBES:
 		m_loris->setSidelobeLevel(value);
-		m_latency = m_loris->windowSize() + (m_loris->hop() * 2);
+		setLatency(m_loris->windowSize() + (m_loris->hop() * 2));
 	case SP_PARAM_SYNTH_BW:
 		m_synthBw = value != 0;
 		break;
@@ -169,12 +173,20 @@ int Synth::processBuffer()
 	analyseBuffer(nsamps);
 	synthesizeBuffer(nsamps);
 	// Now mix in original signal
-	for (int i = 0; i < m_numOutChnls; i++) {
-		for (int j = 0; j < nsamps; j++) {
-			// FIXME must delay this to synchronizae with resynth latency
-		/// \todo allow multiple input channels
-			m_outBufs[i][j] += m_intBuf[j] * (1 - m_mix);
+	for (int j = 0; j < nsamps; j++) {
+		for (int i = 0; i < m_numOutChnls; i++) {
+			/// \todo allow multiple input channels
+			if (m_intRingBuf) {
+				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
+			}
 			m_outBufs[i][j] *= m_gain;
+		}
+		m_ringBufRead++;
+		if (m_ringBufRead == m_ringBufSize) {
+			m_ringBufRead = 0;
+		}
+		if (m_ringBufRead == m_ringBufWrite) {
+			std::cerr << "Synth::processBuffer overflow!" << std::endl;
 		}
 	}
 	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
@@ -275,4 +287,18 @@ void Synth::interleaveBuffers(int numFileChnls, int bufferSize,
 		}
 	}
 
+}
+
+void Synth::setLatency(int latency)
+{
+	m_latency = latency;
+	if (m_intRingBuf) {
+		free(m_intRingBuf);
+	}
+	// FIXME the size of the buffer should be latency + buffersize!
+	m_intRingBuf = (double *) calloc(latency * 2, sizeof(double));
+	memset(m_intRingBuf, 0, sizeof(double));
+	m_ringBufWrite = latency;
+	m_ringBufRead = 0;
+	m_ringBufSize = latency * 2;
 }
