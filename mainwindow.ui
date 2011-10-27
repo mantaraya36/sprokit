@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>649</width>
-    <height>449</height>
+    <height>465</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -132,7 +132,7 @@
       </item>
      </layout>
     </item>
-    <item row="5" column="0">
+    <item row="6" column="0">
      <spacer name="verticalSpacer">
       <property name="orientation">
        <enum>Qt::Vertical</enum>
@@ -245,6 +245,9 @@
       </item>
       <item row="0" column="3">
        <widget class="QSpinBox" name="resolutionSpinBox">
+        <property name="suffix">
+         <string> Hz</string>
+        </property>
         <property name="minimum">
          <number>10</number>
         </property>
@@ -284,7 +287,11 @@
        </widget>
       </item>
       <item row="1" column="5">
-       <widget class="QDoubleSpinBox" name="randomFreqSpinBox"/>
+       <widget class="QDoubleSpinBox" name="randomFreqSpinBox">
+        <property name="suffix">
+         <string>Hz</string>
+        </property>
+       </widget>
       </item>
       <item row="2" column="4">
        <widget class="QCheckBox" name="bwCheckBox">
@@ -362,6 +369,9 @@
       </item>
       <item row="1" column="3">
        <widget class="QDoubleSpinBox" name="sidelobesSpinBox">
+        <property name="suffix">
+         <string>dB</string>
+        </property>
         <property name="minimum">
          <double>-90.000000000000000</double>
         </property>
@@ -372,14 +382,14 @@
       </item>
      </layout>
     </item>
-    <item row="6" column="0">
+    <item row="7" column="0">
      <widget class="QProgressBar" name="progressBar">
       <property name="value">
        <number>0</number>
       </property>
      </widget>
     </item>
-    <item row="4" column="0">
+    <item row="5" column="0">
      <widget class="QPushButton" name="runRtButton">
       <property name="text">
        <string>Run in Realtime</string>
@@ -388,6 +398,9 @@
        <bool>true</bool>
       </property>
      </widget>
+    </item>
+    <item row="4" column="0">
+     <widget class="QWidget" name="freqPlotWidget" native="true"/>
     </item>
    </layout>
   </widget>

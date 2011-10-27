@@ -102,10 +102,12 @@ MainWindow::~MainWindow()
 
 void MainWindow::process()
 {
-	if (!ui->processButton->isChecked()) {
+	if (!ui->processButton->isChecked() || m_running == true) {
 		m_running = false;
+		ui->processButton->setText(tr("Process"));
 		return;
 	}
+	ui->processButton->setText(tr("Stop"));
 	int numChnls = ui->outputChannelsSpinBox->value();
 	QString inputName = ui->inputLineEdit->text();
 	QString outputName = ui->outputLineEdit->text();
@@ -131,6 +133,7 @@ void MainWindow::process()
 				synthbw, bw,
 				att, rel,
 				maxJump, randomFreq);
+	ui->processButton->setText(tr("Process"));
 }
 
 void MainWindow::changeEvent(QEvent *e)
