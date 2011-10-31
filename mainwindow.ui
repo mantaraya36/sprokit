@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>649</width>
+    <width>652</width>
     <height>465</height>
    </rect>
   </property>
@@ -400,7 +400,7 @@
      </widget>
     </item>
     <item row="4" column="0">
-     <widget class="QWidget" name="freqPlotWidget" native="true"/>
+     <layout class="QVBoxLayout" name="plotLayout"/>
     </item>
    </layout>
   </widget>
@@ -409,7 +409,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>649</width>
+     <width>652</width>
      <height>23</height>
     </rect>
    </property>

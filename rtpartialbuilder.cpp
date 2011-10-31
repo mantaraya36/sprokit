@@ -99,11 +99,11 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 	}  // If partial was the last active one on the list, the finishBuild function ensures the last partial is marked, as the marker (-1) will be overwritten here
 	if (isNewTrack) {
 		p->partial->startTrack(peak->timeSamples(),frameTime, peak->frequency(),
-							   peak->amplitude(), 0.0, peak->bandwidth());
+							   peak->amplitude(), peak->createBreakpoint().phase(), peak->bandwidth());
 	}
 	else {
 		p->partial->newBreakpoint(peak->timeSamples(), frameTime, peak->frequency(),
-								  peak->amplitude(), 0.0, peak->bandwidth());
+								  peak->amplitude(), peak->createBreakpoint().phase(), peak->bandwidth());
 	}
 	return p;
 }

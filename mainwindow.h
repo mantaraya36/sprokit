@@ -8,6 +8,7 @@ class MainWindow;
 }
 
 class RtSynth;
+class FrequencyPlot;
 
 class MainWindow : public QMainWindow {
 	Q_OBJECT
@@ -24,6 +25,8 @@ protected:
 private:
 	Ui::MainWindow *ui;
 	RtSynth *m_rtsynth;
+	FrequencyPlot *m_freqPlot1;
+	FrequencyPlot *m_freqPlot2;
 	bool m_running;
 
 	void readSettings();

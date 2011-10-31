@@ -21,6 +21,8 @@
 #define IS_ALMOST_DENORMAL(f) (fabs(f) < 3.e-34)
 //#define IS_ALMOST_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) < 0x08000000)
 
+#define SP_IN_BUFFER_SIZE 1024
+
 // From Loris:
 static unsigned long nextPO2( unsigned long N )
 {
@@ -140,7 +142,7 @@ void LorisAnalysis::setResolution(double resolution)
 		free(m_inputBuffer);
 	}
 	m_winBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
-	m_inputBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
+	m_inputBuffer = (double *) calloc (SP_IN_BUFFER_SIZE, sizeof(double));
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
 #endif
@@ -176,13 +178,13 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 	for (unsigned int i = 0; i < nsamps; i++) {
 		m_inputBuffer[m_inBufferWrite] = *inbuf++;
 		m_inBufferWrite++;
-		if (m_inBufferWrite == m_winsize * 2) {
+		if (m_inBufferWrite == SP_IN_BUFFER_SIZE) {
 			m_inBufferWrite = 0;
 		}
 	}
 	totalsamps = m_inBufferWrite - m_inBufferRead;
 	if (totalsamps < 0) {
-		totalsamps += m_winsize * 2;
+		totalsamps += SP_IN_BUFFER_SIZE;
 	}
 	while (totalsamps >= m_winsize) {
 		//    const double currentFrameSamples = m_processedSamples + m_winsize/2;

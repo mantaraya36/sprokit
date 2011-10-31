@@ -68,7 +68,9 @@ SOURCES = main.cpp \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
     rtpartial.cpp \
     rtpartialbuilder.cpp \
-    testsynth.cpp
+    testsynth.cpp \
+    frequencyplot.cpp \
+    plotpoint.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
@@ -97,7 +99,9 @@ HEADERS = mainwindow.h \
     Loris/BreakpointEnvelope.h \ # Loris/phasefix.h # trajectorygenerator.h \
     rtpartial.h \
     rtpartialbuilder.h \
-    testsynth.h
+    testsynth.h \
+    frequencyplot.h \
+    plotpoint.h
 FORMS = mainwindow.ui
 SP_USE_JACK { 
 	LIBS += -ljack
@@ -105,6 +109,10 @@ SP_USE_JACK {
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
+
+
 
 
 

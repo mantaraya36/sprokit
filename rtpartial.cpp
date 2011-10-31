@@ -178,6 +178,7 @@ RtBreakPoint RtPartial::next(long timeSamples)
 			updateDeltas();
 		}
 	}
+	// \todo frequencies here can actually be greater than 22050!
 	assert(m_current.frequency() < 22050 && m_current.frequency() >= 0 && !isnan(m_current.amplitude()));
 	return m_current;
 }

@@ -13,6 +13,7 @@
 #include "sdifsynth.h"
 #include "filesynth.h"
 #include "ui_mainwindow.h"
+#include "frequencyplot.h"
 #ifdef SP_USE_JACK
 #include "rtsynth.h"
 #endif
@@ -92,6 +93,10 @@ MainWindow::MainWindow(QWidget *parent) :
 #else
 	ui->runRtButton->hide();
 #endif
+
+	m_freqPlot1 = new FrequencyPlot(this);
+	ui->plotLayout->addWidget(m_freqPlot1);
+	m_freqPlot1->show();
 }
 
 MainWindow::~MainWindow()
