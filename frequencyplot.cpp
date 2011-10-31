@@ -1,5 +1,6 @@
 #include "frequencyplot.h"
 #include <QGraphicsLineItem>
+#include "plotpoint.h"
 
 FrequencyPlot::FrequencyPlot(QWidget *parent) :
     QGraphicsView(parent)
@@ -16,6 +17,8 @@ FrequencyPlot::FrequencyPlot(QWidget *parent) :
 	setScene(m_sc);
 	setHorizontalScrollBarPolicy (Qt::ScrollBarAlwaysOff);
 	setVerticalScrollBarPolicy (Qt::ScrollBarAlwaysOff);
+
+	PlotPoint *p = new PlotPoint(m_sc);
 }
 
 void FrequencyPlot::resizeEvent(QResizeEvent *event)

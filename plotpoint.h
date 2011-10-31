@@ -6,7 +6,6 @@
 
 class PlotPoint : public QGraphicsRectItem
 {
-    Q_OBJECT
 public:
 	explicit PlotPoint(QGraphicsScene *parent = 0);
 
@@ -18,15 +17,16 @@ signals:
 public slots:
 
 protected:
-	virtual void mousePressEvent (QGraphicsSceneMouseEvent *);
-	virtual void mouseReleaseEvent (QGraphicsSceneMouseEvent *);
-	virtual void mouseMoveEvent (QGraphicsSceneMouseEvent *);
-	virtual void hoverEnterEvent (QGraphicsSceneHoverEvent *);
-	virtual void hoverLeaveEvent (QGraphicsSceneHoverEvent *);
+	virtual void mousePressEvent (QGraphicsSceneMouseEvent *event);
+	virtual void mouseReleaseEvent (QGraphicsSceneMouseEvent *event);
+	virtual void mouseMoveEvent (QGraphicsSceneMouseEvent *event);
+	virtual void hoverEnterEvent (QGraphicsSceneHoverEvent *event);
+	virtual void hoverLeaveEvent (QGraphicsSceneHoverEvent *event);
 
 private:
 
 	bool m_moving;
+	int m_yOffset, m_xOffset;
 
 	QGraphicsLineItem *m_right;
 	QGraphicsLineItem *m_left;
