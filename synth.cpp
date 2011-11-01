@@ -81,6 +81,16 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_ringBufRead = 0;
 	m_ringBufWrite = 0;
 	m_ringBufSize = 0;
+
+	// Initialize mod breakpoints.
+	ModBreakpoint point;
+	point.frequency = 0.0; point.modulation = 1.0;
+	m_amModBreakpoints << point;
+	m_fmModBreakpoints << point;
+	point.frequency = 22050; point.modulation = 1.0;
+	m_amModBreakpoints << point;
+	m_fmModBreakpoints << point;
+
 }
 
 Synth::~Synth()
@@ -162,6 +172,16 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	}
 }
 
+void Synth::setAmModBreakpoints(QList<ModBreakpoint> amBreakpoints)
+{
+	m_amModBreakpoints = amBreakpoints;
+}
+
+void Synth::setFmModBreakpoints(QList<ModBreakpoint> fmBreakpoints)
+{
+	m_fmModBreakpoints = fmBreakpoints;
+}
+
 void Synth::defineTopology(Topology topology)
 {
 	m_topology = topology;
@@ -229,9 +249,9 @@ void Synth::synthesizeBuffer(int bufsize)
 				}
 				double value;
 				value = p->partial->m_oscillators[i].next(
-							bp.frequency() * (1 + mod.pm * m_fmDepth),
+							bp.frequency() * (1 + (mod.pm * m_fmDepth * fmForFrequency(bp.frequency()))),
 							bp.phase(),
-							bp.amplitude() * (1 + (mod.am * m_amDepth)) * bwmod);
+							bp.amplitude() * (1 + (mod.am * m_amDepth * amForFrequency(bp.frequency()))) * (1 + bwmod));
 				m_outBufs[i][j] += (value * m_mix);
 			}
 			m_modulators->nextPosition();
@@ -296,4 +316,42 @@ void Synth::setLatency(int latency)
 	m_ringBufWrite = latency;
 	m_ringBufRead = 0;
 	m_ringBufSize = latency * 2;
+}
+
+double Synth::amForFrequency(double frequency)
+{
+	Q_ASSERT(frequency < 22050 && frequency > 0.0);
+	QList<ModBreakpoint>::const_iterator it;
+	QList<ModBreakpoint>::const_iterator end = m_amModBreakpoints.constEnd();
+	double oldFreq = 0.0, oldMod = 0.0;
+	double mod = 1.0;
+	for (it = m_amModBreakpoints.constBegin(); it < end; it++) {
+		if ((*it).frequency > frequency) { // frequency falls between these two points
+			mod += ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
+			break;
+		}
+		oldFreq = (*it).frequency;
+		oldMod = (*it).modulation;
+		mod = oldMod;
+	}
+	return mod;
+}
+
+double Synth::fmForFrequency(double frequency)
+{
+	Q_ASSERT(frequency < 22050 && frequency > 0.0);
+	QList<ModBreakpoint>::const_iterator it;
+	QList<ModBreakpoint>::const_iterator end = m_fmModBreakpoints.constEnd();
+	double oldFreq = 0.0, oldMod = 0.0;
+	double mod = 1.0;
+	for (it = m_fmModBreakpoints.constBegin(); it < end; it++) {
+		if ((*it).frequency > frequency) { // frequency falls between these two points
+			mod += ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
+			break;
+		}
+		oldFreq = (*it).frequency;
+		oldMod = (*it).modulation;
+		mod = oldMod;
+	}
+	return mod;
 }

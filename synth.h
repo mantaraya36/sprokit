@@ -18,6 +18,11 @@
 
 class Modulators;
 
+typedef struct {
+	double frequency;
+	double modulation;
+} ModBreakpoint;
+
 /// \ingroup Synthesizer
 class Synth
 {
@@ -59,6 +64,19 @@ public:
 	/** \brief Set Synth parameter
 	  */
 	void setParameter(ParameterType pt, double value);
+
+	/** \brief Set breakpoint list which determines the amount of amplitude modulation
+with respect to frequency. The breakpoints must be monotonic in their frequency component and
+their first frequency value must be 0.
+	  */
+	void setAmModBreakpoints(QList<ModBreakpoint> amBreakpoints);
+
+	/** \brief Set breakpoint list which determines the amount of frequency modulation
+with respect to frequency. The breakpoints must be monotonic in their frequency component and
+their first frequency value must be 0.
+	  */
+	void setFmModBreakpoints(QList<ModBreakpoint> fmBreakpoints);
+
 	/** \brief This is the function that should be called to process
 a buffer of samples
 */
@@ -72,20 +90,17 @@ a buffer of samples
 protected:
 	/** \brief Fill array with one buffer of audio samples. The input should be stored in the internal input buffers
    \return the number of audio samples in buffer
-   \todo allow multiple input channels
-*/
+   \todo allow multiple input channels */
 	virtual int getBuffer() = 0;
 
 	/** \brief Write buffer of audio samples to output
    \param samples number of samples to copy
-   \return the number of audio samples in buffer
-*/
+   \return the number of audio samples in buffer */
 	virtual void putBuffers(int samples) = 0;
 
 	/** \brief Write buffer of audio samples to output
    \param samples number of samples to copy
-   \return the number of audio samples in buffer
-*/
+   \return the number of audio samples in buffer */
 	virtual void putBufferInterleaved(int samples) = 0;
 
 	// Analyses one channel stored in the non-interleaved buffer
@@ -150,8 +165,12 @@ protected:
 	std::string m_error;
 
 private:
+	double amForFrequency(double frequency);
+	double fmForFrequency(double frequency);
 	Modulators *m_modulators;
 	Topology m_topology;
+	QList<ModBreakpoint> m_fmModBreakpoints;
+	QList<ModBreakpoint> m_amModBreakpoints;
 
 	void setLatency(int latency);
 };

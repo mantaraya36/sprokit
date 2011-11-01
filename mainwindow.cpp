@@ -43,7 +43,6 @@ MainWindow::MainWindow(QWidget *parent) :
 			double resolution = 120;
 			double hop = -1;
 			double sidelobes = -75.0;
-			double minJump = 0.0;
 			bool synthbw = true;
 			double bw = 1.0;
 			double att = 0.01;
