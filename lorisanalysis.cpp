@@ -21,7 +21,7 @@
 #define IS_ALMOST_DENORMAL(f) (fabs(f) < 3.e-34)
 //#define IS_ALMOST_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) < 0x08000000)
 
-#define SP_IN_BUFFER_SIZE 1024
+#define SP_IN_BUFFER_SIZE 4096
 
 // From Loris:
 static unsigned long nextPO2( unsigned long N )
@@ -186,7 +186,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 	if (totalsamps < 0) {
 		totalsamps += SP_IN_BUFFER_SIZE;
 	}
-	while (totalsamps >= m_winsize) {
+	while (totalsamps > m_winsize) {
 		//    const double currentFrameSamples = m_processedSamples + m_winsize/2;
 		buf = m_winBuffer;
 
@@ -207,8 +207,8 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 #else
 		for (int i = 0; i < m_winsize + 1; i++) {
 			int winindex = m_inBufferRead + i;
-			while (winindex >= m_winsize * 2) {
-				winindex = winindex - m_winsize * 2;
+			while (winindex >= SP_IN_BUFFER_SIZE) {
+				winindex = winindex - SP_IN_BUFFER_SIZE;
 			}
 			m_winBuffer[i] = m_inputBuffer[winindex];
 		}
@@ -266,8 +266,8 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 #endif // !SP_INTERNAL_ANALYSIS
 		totalsamps -= m_hopsize;
 		m_inBufferRead += m_hopsize;
-		while (m_inBufferRead > m_winsize * 2) {
-			m_inBufferRead = m_inBufferRead - m_winsize * 2;
+		while (m_inBufferRead > SP_IN_BUFFER_SIZE) {
+			m_inBufferRead = m_inBufferRead - SP_IN_BUFFER_SIZE;
 		}
 		m_processedSamples += m_hopsize;
 #ifdef SP_INTERNAL_ANALYSIS
