@@ -59,9 +59,12 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
 	int ibase,inext;
 	m_phaseSkip = OSCILLATOR_TABLE_SIZE * frequency * m_samplePeriod;
 	offset = phaseOffset * OSCILLATOR_TABLE_SIZE / (2 * M_PI);
+	if (amplitude == 0) {
+		m_currentPhase = offset; // Lock phase to starting value
+	}
 	//  std::cerr << "Oscillator::next " << frequency << "--" << offset << std::endl;
-	ibase = (int) (m_currentPhase + offset);  // Integer index
-	frac = m_currentPhase + offset - ibase; // Fraction for interpolation
+	ibase = (int) (m_currentPhase);  // Integer index
+	frac = m_currentPhase - ibase; // Fraction for interpolation
 	while (ibase >= OSCILLATOR_TABLE_SIZE) {
 		ibase -= OSCILLATOR_TABLE_SIZE;
 	}

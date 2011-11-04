@@ -37,11 +37,11 @@ public:
 	void setPhase(double phase);
 	/** \brief Produces next sample
 	* \param frequency The frequency of the oscillator
-	* \param phaseOffset The amount of phaseOffset for the oscillator. Phase is in radians (0 -> 2pi)
+	* \param phase The phase for the current breakpoint for the oscillator. Phase is in radians (0 -> 2pi)
 	* \param amplitude The amplitude of the next sample
 	* \return The oscillator sample
 	*/
-	double next(double frequency, double phaseOffset, double amplitude);
+	double next(double frequency, double phase, double amplitude);
 
 private:
 	/// one over audio sampling rate
