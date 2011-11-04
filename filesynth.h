@@ -8,6 +8,7 @@
 #define FILESYNTH_H
 
 #include <string>
+#include <vector>
 
 #include "synth.h"
 
@@ -28,18 +29,14 @@ public:
 	  \param numOscillators number of oscillators in the resynthesis bank
 	  \param outBitDepth bit depth of output file (0=16 bit, 1=24 bit, 2=32 bit floats)
 	  \param bufferSize internal processing block size
+	  \param multipleFiles true if multiple mono files rather than a multichannel file will be written
   */
 	FileSynth(double sampleRate,
 			  int inChannel, int numOutChnls,
 			  std::string inputName,  std::string outputName,
-			  int numOscillators = 1024, int outBitDepth = 1, int bufferSize = 512);
+			  int numOscillators = 1024, int outBitDepth = 1, int bufferSize = 512,
+			  bool multipleFiles = true);
 	~FileSynth();
-
-	/** \brief Generate an audio file.
-	  Internally calls the virtual method fillPathsFrame() which will be reimplemented by all children classes
-	  to produce the paths/trajectories that drive the oscillator bank
-	  \retval int Returns a negative error code on failure
-	*/
 
 	int percentageDone();
 
@@ -54,12 +51,13 @@ protected:
 
 private:
 	SndfileHandle *m_infile;
-	SndfileHandle *m_outfile;
+	std::vector<SndfileHandle *> m_outfiles;
 	int m_numInFileChnls;
 	/// Filename length in samples
 	long m_lenSamples;
 	int m_inChannel;
 	int m_bufferSize;
+	bool m_multipleFiles; // multiple mono files rather than a single multichannel file will be generated
 };
 
 #endif // FILESYNTH_H

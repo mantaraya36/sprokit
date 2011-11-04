@@ -49,12 +49,13 @@ MainWindow::MainWindow(QWidget *parent) :
 			double rel = 0.01;
 			double maxJump = 0.5;
 			double randomFreq = 85.0;
+			bool multipleFiles = true;
 			qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
 			processFile(samplePath + QDir::separator() + file, file,
 						2, modAmount, amAmount, mix, gain, resolution, hop, sidelobes,
 						synthbw, bw,
 						att, rel,
-						maxJump, randomFreq);
+						maxJump, randomFreq, multipleFiles);
 
 		}
 	}
@@ -129,6 +130,7 @@ void MainWindow::process()
 	double rel = ui->relSpinBox->value();
 	double maxJump = ui->maxJumpSpinBox->value();
 	double randomFreq = ui->randomFreqSpinBox->value();
+	bool multipleFiles = ui->multipleFilesCheckBox->isChecked();
 	m_running = true;
 	processFile(inputName, outputName,
 				numChnls, modAmount,
@@ -136,7 +138,8 @@ void MainWindow::process()
 				resolution, hop, sidelobes,
 				synthbw, bw,
 				att, rel,
-				maxJump, randomFreq);
+				maxJump, randomFreq,
+				multipleFiles);
 	ui->processButton->setText(tr("Process"));
 }
 
@@ -171,6 +174,7 @@ void MainWindow::readSettings()
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
 	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
 	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
+	ui->multipleFilesCheckBox->setChecked(s.value("multipleFiles").toBool());
 }
 
 void MainWindow::writeSettings()
@@ -193,6 +197,7 @@ void MainWindow::writeSettings()
 	s.setValue("synthbw", ui->bwCheckBox->isChecked());
 	s.setValue("maxJump", ui->maxJumpSpinBox->value());
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
+	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
 }
 
 void MainWindow::processFile(QString inputName, QString outputName,
@@ -202,7 +207,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double resolution, double hop, double sidelobes,
 							 bool synthbw, double bw,
 							 double att, double rel,
-							 double maxJump, double randomFreq)
+							 double maxJump, double randomFreq,
+							 bool multipleFiles)
 {
 	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 	//       <<  outputName << " " << numChnls << modAmount;
@@ -234,7 +240,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 	else { // Try to open as soundfile
 		FileSynth synth(sampleRate, 0, numChnls,
 						inputName.toStdString(), outputName.toStdString(),
-						numOscillators, 1, bufferSize);
+						numOscillators, 1, bufferSize, multipleFiles);
 		synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
 		synth.setParameter(Synth::SP_PARAM_HOP, hop);
 		synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
@@ -255,7 +261,11 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		long processed = 0;
 		ui->progressBar->setValue(0);
 		while (ret == 0 && m_running) {
-			ret = synth.processBuffer();
+			if (multipleFiles) {
+				ret = synth.processBuffer();
+			} else {
+				ret = synth.processBufferInterleaved();
+			}
 			processed += ret;
 			ui->progressBar->setValue(synth.percentageDone());
 			qApp->processEvents();

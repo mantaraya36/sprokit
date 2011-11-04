@@ -209,14 +209,37 @@ int Synth::processBuffer()
 			std::cerr << "Synth::processBuffer overflow!" << std::endl;
 		}
 	}
-	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
-	putBufferInterleaved(nsamps);
+//	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
+	putBuffers(nsamps);
 	return (nsamps != 0 ? 0 : -1);
 }
 
 int Synth::processBufferInterleaved()
 {
-	assert(false);
+
+	int nsamps = getBuffer();
+	analyseBuffer(nsamps);
+	synthesizeBuffer(nsamps);
+	// Now mix in original signal
+	for (int j = 0; j < nsamps; j++) {
+		for (int i = 0; i < m_numOutChnls; i++) {
+			/// \todo allow multiple input channels
+			if (m_intRingBuf) {
+				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
+			}
+			m_outBufs[i][j] *= m_gain;
+		}
+		m_ringBufRead++;
+		if (m_ringBufRead == m_ringBufSize) {
+			m_ringBufRead = 0;
+		}
+		if (m_ringBufRead == m_ringBufWrite) {
+			std::cerr << "Synth::processBuffer overflow!" << std::endl;
+		}
+	}
+	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
+	putBufferInterleaved(nsamps);
+	return (nsamps != 0 ? 0 : -1);
 }
 
 void Synth::analyseBuffer(int bufsize)
@@ -251,7 +274,7 @@ void Synth::synthesizeBuffer(int bufsize)
 				value = p->partial->m_oscillators[i].next(
 							bp.frequency() * (1 + (mod.pm * m_fmDepth * fmForFrequency(bp.frequency()))),
 							bp.phase(),
-							bp.amplitude() * (1 + (mod.am * m_amDepth * amForFrequency(bp.frequency()))) * (1 + bwmod));
+							bp.amplitude() * (1 + (mod.am * m_amDepth * amForFrequency(bp.frequency()))) * bwmod);
 				m_outBufs[i][j] += (value * m_mix);
 			}
 			m_modulators->nextPosition();

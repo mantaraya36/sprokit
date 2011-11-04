@@ -12,10 +12,11 @@
 
 FileSynth::FileSynth(double sampleRate, int inChannel, int numOutChnls,
 					 std::string inputName,   std::string outputName,
-					 int numOscillators, int outBitDepth, int bufferSize)
+					 int numOscillators, int outBitDepth, int bufferSize,
+					 bool multipleFiles)
 	: Synth(numOutChnls, numOscillators, sampleRate)
 {
-	m_outfile = NULL;
+//	m_outfile = NULL;
 	m_outBufs = NULL;
 
 	m_inChannel = inChannel;
@@ -57,10 +58,28 @@ FileSynth::FileSynth(double sampleRate, int inChannel, int numOutChnls,
 	for (int i = 0; i < numOutChnls; i++) {
 		m_outBufs[i] = (double *) calloc (bufferSize, sizeof(double));
 	}
-	m_outfile = new SndfileHandle(m_outputName, SFM_WRITE,
-								  SF_FORMAT_WAV | bitFormat,
-								  m_numOutChnls, m_sampleRate);
-	m_outfile->command(SFC_SET_CLIPPING, NULL, SF_TRUE); // Do clipping instead of wrapping
+	assert(numOutChnls > 0);
+
+	if (multipleFiles) {
+		m_outfiles.resize(numOutChnls);
+		for (int i = 0 ; i < numOutChnls; i++) {
+			std::string outName = m_outputName;
+			std::stringstream ss;
+			ss << "-" << i;
+			outName.insert(outName.rfind("."), ss.str());
+			m_outfiles[i] = new SndfileHandle(outName, SFM_WRITE,
+										  SF_FORMAT_WAV | bitFormat,
+										  1, m_sampleRate);
+			m_outfiles[i]->command(SFC_SET_CLIPPING, NULL, SF_TRUE); // Do clipping instead of wrapping
+		}
+	} else {
+		m_outfiles.resize(1);
+		m_outfiles[0] = new SndfileHandle(m_outputName, SFM_WRITE,
+									  SF_FORMAT_WAV | bitFormat,
+									  m_numOutChnls, m_sampleRate);
+		m_outfiles[0]->command(SFC_SET_CLIPPING, NULL, SF_TRUE); // Do clipping instead of wrapping
+
+	}
 
 	m_outBuf = (double *) malloc(bufferSize*m_numOutChnls*sizeof(double));
 }
@@ -70,8 +89,10 @@ FileSynth::~FileSynth()
 	if (m_infile) {
 		delete m_infile;
 	}
-	if (m_outfile) {
-		delete m_outfile;
+	while (m_outfiles.size() > 0) {
+		SndfileHandle *sf = m_outfiles.back();
+		delete sf;
+		m_outfiles.pop_back();
 	}
 	free(m_intBuf);
 	int i = 0;
@@ -112,10 +133,12 @@ int FileSynth::getBuffer()
 
 void FileSynth::putBuffers(int nsamps)
 {
-//	m_outfile->writef(m_outBufs, nsamps);
+	for(unsigned int i = 0; i < m_outfiles.size(); i++) {
+		m_outfiles[i]->writef(m_outBufs[i], nsamps);
+	}
 }
 
 void FileSynth::putBufferInterleaved(int nsamps)
 {
-	m_outfile->writef(m_outBuf, nsamps);
+	m_outfiles[0]->writef(m_outBuf, nsamps);
 }

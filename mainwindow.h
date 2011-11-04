@@ -38,7 +38,8 @@ private:
 					 double resolution, double hop,
 					 bool synthbw, double bw,
 					 double att, double rel,
-					 double maxJump, double randomFreq);
+					 double maxJump, double randomFreq,
+					 bool multipleFiles);
 
 private slots:
 	void browseInput();
