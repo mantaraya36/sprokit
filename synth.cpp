@@ -349,8 +349,8 @@ double Synth::amForFrequency(double frequency)
 	double oldFreq = 0.0, oldMod = 0.0;
 	double mod = 1.0;
 	for (it = m_amModBreakpoints.constBegin(); it < end; it++) {
-		if ((*it).frequency > frequency) { // frequency falls between these two points
-			mod += ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
+		if ((*it).frequency > frequency || (it+1) == end) { // frequency falls between these two points
+			mod += (frequency - oldFreq) * ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
 			break;
 		}
 		oldFreq = (*it).frequency;
@@ -368,8 +368,8 @@ double Synth::fmForFrequency(double frequency)
 	double oldFreq = 0.0, oldMod = 0.0;
 	double mod = 1.0;
 	for (it = m_fmModBreakpoints.constBegin(); it < end; it++) {
-		if ((*it).frequency > frequency) { // frequency falls between these two points
-			mod += ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
+		if ((*it).frequency > frequency || (it+1) == end) { // frequency falls between these two points
+			mod +=  (frequency - oldFreq) * ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
 			break;
 		}
 		oldFreq = (*it).frequency;

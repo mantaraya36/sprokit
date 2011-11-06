@@ -39,7 +39,9 @@ private:
 					 bool synthbw, double bw,
 					 double att, double rel,
 					 double maxJump, double randomFreq,
-					 bool multipleFiles);
+					 bool multipleFiles,
+					 QList<QPointF> fmPoints,
+					 QList<QPointF> amPoints);
 
 private slots:
 	void browseInput();

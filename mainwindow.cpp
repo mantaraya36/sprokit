@@ -50,12 +50,23 @@ MainWindow::MainWindow(QWidget *parent) :
 			double maxJump = 0.5;
 			double randomFreq = 85.0;
 			bool multipleFiles = true;
+			QPointF bp;
+			QList<QPointF> fmPoints;
+			QList<QPointF> amPoints;
+			bp.setY(1.0);
+			bp.setX(0.0);
+			fmPoints << bp;
+			amPoints << bp;
+			bp.setX(22050.0);
+			fmPoints << bp;
+			amPoints << bp;
+
 			qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
 			processFile(samplePath + QDir::separator() + file, file,
 						2, modAmount, amAmount, mix, gain, resolution, hop, sidelobes,
 						synthbw, bw,
 						att, rel,
-						maxJump, randomFreq, multipleFiles);
+						maxJump, randomFreq, multipleFiles, fmPoints, amPoints);
 
 		}
 	}
@@ -87,7 +98,6 @@ MainWindow::MainWindow(QWidget *parent) :
 	ui->hopComboBox->addItem("12ms", 12.0);
 	ui->hopComboBox->addItem("15ms", 15.0);
 	ui->hopComboBox->addItem("20ms", 20.0);
-	readSettings();
 #ifdef SP_USEJACK
 	m_rtsynth = 0;
 #else
@@ -97,6 +107,16 @@ MainWindow::MainWindow(QWidget *parent) :
 	m_freqPlot1 = new FrequencyPlot(this);
 	ui->plotLayout->addWidget(m_freqPlot1);
 	m_freqPlot1->show();
+	QLabel *t = new QLabel("Frequency modulation");
+	ui->plotLayout->addWidget(t, 0, Qt::AlignHCenter);
+	m_freqPlot2 = new FrequencyPlot(this);
+	m_freqPlot2->hide();
+	ui->plotLayout->addWidget(m_freqPlot2);
+	m_freqPlot2->show();
+	t = new QLabel("Amplitude modulation");
+	ui->plotLayout->addWidget(t, 0, Qt::AlignHCenter);
+
+	readSettings();
 }
 
 MainWindow::~MainWindow()
@@ -131,6 +151,8 @@ void MainWindow::process()
 	double maxJump = ui->maxJumpSpinBox->value();
 	double randomFreq = ui->randomFreqSpinBox->value();
 	bool multipleFiles = ui->multipleFilesCheckBox->isChecked();
+	QList<QPointF> fmPoints = m_freqPlot1->getPoints();
+	QList<QPointF> amPoints = m_freqPlot2->getPoints();
 	m_running = true;
 	processFile(inputName, outputName,
 				numChnls, modAmount,
@@ -139,7 +161,7 @@ void MainWindow::process()
 				synthbw, bw,
 				att, rel,
 				maxJump, randomFreq,
-				multipleFiles);
+				multipleFiles, fmPoints, amPoints);
 	ui->processButton->setText(tr("Process"));
 }
 
@@ -175,6 +197,18 @@ void MainWindow::readSettings()
 	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
 	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
 	ui->multipleFilesCheckBox->setChecked(s.value("multipleFiles").toBool());
+	QList<QVariant> points = s.value("fmPoints").toList();
+	QList<QPointF> finalPoints;
+	for (int i = 0; i < points.size(); i++) {
+		finalPoints << points[i].toPointF();
+	}
+	m_freqPlot1->setPoints(finalPoints);
+	points = s.value("amPoints").toList();
+	finalPoints.clear();
+	for (int i = 0; i < points.size(); i++) {
+		finalPoints << points[i].toPointF();
+	}
+	m_freqPlot2->setPoints(finalPoints);
 }
 
 void MainWindow::writeSettings()
@@ -198,6 +232,18 @@ void MainWindow::writeSettings()
 	s.setValue("maxJump", ui->maxJumpSpinBox->value());
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
+	QList<QPointF> points = m_freqPlot1->getPoints();
+	QVariantList finalPoints;
+	for (int i = 0; i < points.size(); i++) {
+		finalPoints << QVariant(points[i]);
+	}
+	s.setValue("fmPoints", finalPoints);
+	points = m_freqPlot2->getPoints();
+	finalPoints.clear();
+	for (int i = 0; i < points.size(); i++) {
+		finalPoints << QVariant(points[i]);
+	}
+	s.setValue("amPoints", finalPoints);
 }
 
 void MainWindow::processFile(QString inputName, QString outputName,
@@ -208,7 +254,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 bool synthbw, double bw,
 							 double att, double rel,
 							 double maxJump, double randomFreq,
-							 bool multipleFiles)
+							 bool multipleFiles,
+							 QList<QPointF> fmPoints,
+							 QList<QPointF> amPoints)
 {
 	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 	//       <<  outputName << " " << numChnls << modAmount;
@@ -255,6 +303,23 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
 		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
 		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);
+		QList<ModBreakpoint> fmPoints_;
+		QList<ModBreakpoint> amPoints_;
+		foreach (QPointF bp, fmPoints) {
+			ModBreakpoint bp_;
+			bp_.frequency = bp.x();
+			bp_.modulation = bp.y();
+			fmPoints_ << bp_;
+		}
+		foreach (QPointF bp, amPoints) {
+			ModBreakpoint bp_;
+			bp_.frequency = bp.x();
+			bp_.modulation = bp.y();
+			amPoints_ << bp_;
+		}
+
+		synth.setFmModBreakpoints(fmPoints_);
+		synth.setAmModBreakpoints(amPoints_);
 		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
 		clock_t startTime = clock();
 		int ret = 0;

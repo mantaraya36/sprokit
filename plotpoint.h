@@ -9,12 +9,14 @@ class PlotPoint : public QGraphicsRectItem
 public:
 	explicit PlotPoint(QGraphicsScene *parent = 0);
 
-	void setRight (QGraphicsLineItem *r) {m_right = r;}
-	void setLeft (QGraphicsLineItem *l) {m_left = l;}
+	void setNext(PlotPoint *r);
+	void setPrevious(PlotPoint *l);
+	PlotPoint *getNext() {return m_next;}
 
 signals:
 
 public slots:
+	void refresh();
 
 protected:
 	virtual void mousePressEvent (QGraphicsSceneMouseEvent *event);
@@ -24,14 +26,14 @@ protected:
 	virtual void hoverLeaveEvent (QGraphicsSceneHoverEvent *event);
 
 private:
-
+	// During movement
 	bool m_moving;
-	int m_yOffset, m_xOffset;
+	double m_yOffset, m_xOffset;
 
-	QGraphicsLineItem *m_right;
-	QGraphicsLineItem *m_left;
+	PlotPoint *m_next;
+	PlotPoint *m_previous;
 	QGraphicsTextItem *m_text;
-
+	QGraphicsLineItem *m_line;
 };
 
 #endif // PLOTPOINT_H
