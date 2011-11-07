@@ -15,6 +15,7 @@
 #include "rtpartial.h"
 #include "topology.h"
 #include "lorisanalysis.h"
+#include <QList>
 
 class Modulators;
 

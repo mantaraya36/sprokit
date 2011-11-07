@@ -25,8 +25,8 @@ protected:
 private:
 	Ui::MainWindow *ui;
 	RtSynth *m_rtsynth;
-	FrequencyPlot *m_freqPlot1;
-	FrequencyPlot *m_freqPlot2;
+	FrequencyPlot *m_freqPlotFm;
+	FrequencyPlot *m_freqPlotAm;
 	bool m_running;
 
 	void readSettings();
@@ -40,6 +40,7 @@ private:
 					 double att, double rel,
 					 double maxJump, double randomFreq,
 					 bool multipleFiles,
+					 bool useCurves,
 					 QList<QPointF> fmPoints,
 					 QList<QPointF> amPoints);
 
