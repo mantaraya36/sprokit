@@ -13,9 +13,6 @@ public:
 	void setPrevious(PlotPoint *l);
 	PlotPoint *getNext() {return m_next;}
 
-signals:
-
-public slots:
 	void refresh();
 
 protected:
