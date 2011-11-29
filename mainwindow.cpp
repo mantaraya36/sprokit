@@ -49,6 +49,9 @@ MainWindow::MainWindow(QWidget *parent) :
 			double rel = 0.01;
 			double maxJump = 0.5;
 			double randomFreq = 85.0;
+			double threshold = sidelobes;
+			bool useThreshold = true;
+			double minPeak = -120;
 			bool multipleFiles = true;
 			QPointF bp;
 			QList<QPointF> fmPoints;
@@ -59,8 +62,8 @@ MainWindow::MainWindow(QWidget *parent) :
 						2, modAmount, amAmount, mix, gain, resolution, hop, sidelobes,
 						synthbw, bw,
 						att, rel,
-						maxJump, randomFreq, multipleFiles, false, fmPoints, amPoints);
-
+						maxJump, randomFreq, multipleFiles, false, fmPoints, amPoints,
+						threshold, useThreshold, minPeak);
 		}
 	}
 	else {
@@ -136,6 +139,12 @@ void MainWindow::process()
 	double resolution = ui->resolutionSpinBox->value();
 	double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
 										   Qt::UserRole).toDouble();
+	double threshold = ui->thresholdSpinBox->value();
+	bool useThreshold = ui->thresholdCheckBox->isChecked();
+	double minPeak = ui->minPeakSpinBox->value();
+	if (!ui->minPeakCheckBox->isChecked()) {
+		minPeak = -9999.0;
+	}
 	double sidelobes = ui->sidelobesSpinBox->value();
 	bool synthbw = ui->bwCheckBox->isChecked();
 	double bw = ui->bwSpinBox->value();
@@ -155,8 +164,8 @@ void MainWindow::process()
 				synthbw, bw,
 				att, rel,
 				maxJump, randomFreq,
-				multipleFiles, useCurves,
-				fmPoints, amPoints);
+				multipleFiles, useCurves, fmPoints, amPoints,
+				threshold, useThreshold, minPeak);
 	ui->processButton->setText(tr("Process"));
 }
 
@@ -185,6 +194,10 @@ void MainWindow::readSettings()
 	ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
 	ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
 	ui->sidelobesSpinBox->setValue(s.value("sidelobes", -75.0).toDouble());
+	ui->thresholdCheckBox->setChecked(s.value("useThreshold", true).toBool());
+	ui->thresholdSpinBox->setValue(s.value("threshold", -80.0).toDouble());
+	ui->minPeakCheckBox->setChecked(s.value("useMinPeak", true).toBool());
+	ui->minPeakSpinBox->setValue(s.value("minPeak", -120.0).toDouble());
 	ui->bwCheckBox->setChecked(s.value("synthbw", true).toBool());
 	ui->bwSpinBox->setValue(s.value("bw", 1.0).toDouble());
 	ui->attSpinBox->setValue(s.value("att", 0.01).toDouble());
@@ -221,6 +234,10 @@ void MainWindow::writeSettings()
 	s.setValue("resolution", ui->resolutionSpinBox->value());
 	s.setValue("hop", ui->hopComboBox->currentIndex());
 	s.setValue("sidelobes", ui->sidelobesSpinBox->value());
+	s.setValue("useThreshold", ui->thresholdCheckBox->isChecked());
+	s.setValue("threshold", ui->thresholdSpinBox->value());
+	s.setValue("useMinPeak", ui->minPeakCheckBox->isChecked());
+	s.setValue("minPeak", ui->minPeakSpinBox->value());
 	s.setValue("bw", ui->bwSpinBox->value());
 	s.setValue("att", ui->attSpinBox->value());
 	s.setValue("rel", ui->relSpinBox->value());
@@ -254,7 +271,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 bool multipleFiles,
 							 bool useCurves,
 							 QList<QPointF> fmPoints,
-							 QList<QPointF> amPoints)
+							 QList<QPointF> amPoints,
+							 double threshold, bool useThreshold,
+							 double minPeak)
 {
 	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 	//       <<  outputName << " " << numChnls << modAmount;
@@ -294,6 +313,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_BW, bw);
 		synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
 		synth.setParameter(Synth::SP_PARAM_REL_TIME, rel);
+		synth.setParameter(Synth::SP_PARAM_THRESHOLD, threshold);
+		synth.setParameter(Synth::SP_PARAM_USE_THRESHOLD, useThreshold);
+		synth.setParameter(Synth::SP_PARAM_MIN_PEAK, minPeak);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);

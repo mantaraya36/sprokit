@@ -42,7 +42,9 @@ private:
 					 bool multipleFiles,
 					 bool useCurves,
 					 QList<QPointF> fmPoints,
-					 QList<QPointF> amPoints);
+					 QList<QPointF> amPoints,
+					 double threshold, bool useThreshold,
+					 double minPeak);
 
 private slots:
 	void browseInput();

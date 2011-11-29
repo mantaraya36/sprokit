@@ -51,6 +51,9 @@ public:
 		SP_PARAM_BW,
 		SP_PARAM_ATT_TIME,
 		SP_PARAM_REL_TIME,
+		SP_PARAM_THRESHOLD,  /* Threshold under maximum peak */
+		SP_PARAM_USE_THRESHOLD,
+		SP_PARAM_MIN_PEAK,
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,

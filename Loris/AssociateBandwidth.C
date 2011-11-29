@@ -90,7 +90,7 @@ AssociateBandwidth::~AssociateBandwidth( void )
 //	
 static double binFrequency( double freqHz, double regionRate )
 {
-//#define Use_Barks
+#define Use_Barks
 #ifndef Use_Barks
 	return freqHz * regionRate;
 #else

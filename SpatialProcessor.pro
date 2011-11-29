@@ -70,7 +70,8 @@ SOURCES = main.cpp \
     rtpartialbuilder.cpp \
     testsynth.cpp \
     frequencyplot.cpp \
-    plotpoint.cpp
+    plotpoint.cpp \
+    Loris/Filter.C
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
@@ -101,7 +102,8 @@ HEADERS = mainwindow.h \
     rtpartialbuilder.h \
     testsynth.h \
     frequencyplot.h \
-    plotpoint.h
+    plotpoint.h \
+    Loris/Filter.h
 FORMS = mainwindow.ui
 SP_USE_JACK { 
 	LIBS += -ljack
@@ -109,6 +111,12 @@ SP_USE_JACK {
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
+
+
+
+
 
 
 

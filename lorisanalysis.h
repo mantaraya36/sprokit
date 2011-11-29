@@ -99,6 +99,9 @@ public:
 	void setDriftFactor(double factor) {m_driftFactor = factor;}
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
+	void setThreshold(double th) {m_threshold = th;}
+	void setUseThreshold(bool ut) {m_useThreshold = ut;}
+	void setMinPeak(double minPeak) {m_minPeak = minPeak;}
 
 	/// Return a reference to the start of the sorted partials linked list
 	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
@@ -147,6 +150,12 @@ private:
 	double m_driftFactor;
 	double m_sideLobeLevel;
 	double m_windowWidth;
+	/// Threshold for peaks from highest peak
+	double m_threshold;
+	/// Whether to use threshold
+	bool m_useThreshold;
+	/// Minimum peak to use
+	double m_minPeak;
 	/// Minimum frequency to process for partial extraction
 	double m_freqFloor;
 	//!  in seconds, maximum time correction for a spectral
