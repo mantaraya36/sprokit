@@ -21,7 +21,6 @@ class FileSynth : public Synth
 {
 public:
 	/** \brief Constructor
-	  \param sampleRate output file sample rate
 	  \param inChnl index of the input channel in the file
 	  \param numOutChnls number of channels of output file
 	  \param inputName name of the input file to read

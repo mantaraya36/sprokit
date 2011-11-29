@@ -58,6 +58,20 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 			}
 		}
 	}
+
+#ifdef USE_NOISE_FOR_BW
+	static const double Gain = 4.663939184e+04;
+	static const double ExtraScaling = 6.;
+	static const double MaCoefs[] = { 1., 3., 3., 1. };
+	static const double ArCoefs[] = { 1., -2.9258684252, 2.8580608586, -0.9320209046 };
+	m_filters.resize(m_numChannels + 1);
+	for (int i = 0; i < m_numChannels + 1; i++) {
+		m_filters.push_back(Loris::Filter(MaCoefs, MaCoefs + 4, ArCoefs, ArCoefs + 4, ExtraScaling/Gain ));
+	}
+	int seed = 0;
+	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
+			( std::tr1::mt19937(seed), std::tr1::uniform_real<>() );
+#endif
 }
 
 Modulators::~Modulators()
@@ -129,6 +143,17 @@ int Modulators::fillModBuffer(int bufferSize)
 			}
 		}
 	}
+#ifdef USE_NOISE_FOR_BW
+	for (int stream = 0; stream < m_numChannels + 1; stream++) {
+		for (int i = 0; i < bufferSize; i++) {
+			double value = m_filters[stream].apply((*m_mt)());
+			for (int band = 0; band < m_numBands; band++) {
+				double *bw = m_BwModulationBlocks[stream][band];
+				bw[i] = 0; // The same for all bands!
+			}
+		}
+	}
+#endif
 	return 0;
 }
 

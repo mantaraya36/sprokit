@@ -451,8 +451,8 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 	const double fadeRangedB = 10.0;
 
 	//	compute absolute magnitude thresholds:
-	const double threshold = std::pow( 10., 0.05 * ampFloordB );
-	const double beginFade = std::pow( 10., 0.05 * (ampFloordB+fadeRangedB) );
+	double threshold;
+	double beginFade;
 
 	//	louder peaks are preferred, so consider them
 	//	in order of louder magnitude:
@@ -473,6 +473,30 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 	//  const double freqResolution =
 	//      std::max( m_freqResolutionEnv->valueAt( frameTime ), 0.0 );
 
+	double maxAmp = (*it).amplitude(), minAmp = (*it).amplitude(), ampAvg = 0;
+	while ( it != peaks.end() ) {
+		Loris::SpectralPeak & pk = *it;
+		if (pk.amplitude() > maxAmp) {
+			maxAmp = pk.amplitude();
+		}
+		if (pk.amplitude() < minAmp) {
+			minAmp = pk.amplitude();
+		}
+		ampAvg += pk.amplitude();
+		++it;
+	}
+	ampAvg /= peaks.size();
+
+	if (m_useThreshold) {
+		threshold = std::pow( 10., 0.05 * m_threshold);
+		beginFade = std::pow( 10., 0.05 * (m_threshold+fadeRangedB) );
+	} else {
+		threshold = std::pow( 10., 0.05 * ampFloordB );
+		beginFade = std::pow( 10., 0.05 * (ampFloordB+fadeRangedB) );
+	}
+
+	it = peaks.begin();
+
 	while ( it != peaks.end() )
 	{
 		Loris::SpectralPeak & pk = *it;
@@ -482,12 +506,8 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 		double lower = pk.frequency() * (1 - m_driftFactor);
 		double upper = pk.frequency() * (1 + m_driftFactor);
 		// AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
-		if ( ( pk.frequency() < m_srate*0.5
-			   && beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
-			 && (pk.amplitude() > threshold + m_sideLobeHysteresis
-				 || (pk.amplitude() > threshold && (pk.bandwidth() < 0.85 && pk.bandwidth() != 0.0) )
-				 )
-			 )
+		if (pk.amplitude() > m_minPeak && pk.amplitude() > threshold &&
+				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
 		{
 			//	this peak is a keeper, fade its
 			//	amplitude if it is too quiet:

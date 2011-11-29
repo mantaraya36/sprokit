@@ -8,10 +8,17 @@
 #ifndef MODULATORS_H
 #define MODULATORS_H
 
+//#define USE_NOISE_FOR_BW
+
 #include <vector>
 #include <cassert>
 #include "randomspline.h"
 #include "frequencybands.h"
+
+#ifdef USE_NOISE_FOR_BW
+#include "Loris/Filter.h"
+#include <tr1/random>
+#endif
 
 #define SP_MAX_MOD_BUFFER 4096
 
@@ -90,6 +97,12 @@ private:
 	std::vector<std::vector<double *> > m_AmpModulationBlocks;
 	/// Vector containing the bw modulation block for all the channels and all of the bands within each, as an array of size m_bufferSize
 	std::vector<std::vector<double *> > m_BwModulationBlocks;
+
+#ifdef USE_NOISE_FOR_BW
+	std::vector<Loris::Filter> m_filters;
+	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt;
+
+#endif
 };
 
 
