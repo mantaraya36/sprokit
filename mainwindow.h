@@ -2,6 +2,8 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QStringList>
+#include <QListWidgetItem>
 
 namespace Ui {
 class MainWindow;
@@ -9,6 +11,7 @@ class MainWindow;
 
 class RtSynth;
 class FrequencyPlot;
+class PresetsWidget;
 
 class MainWindow : public QMainWindow {
 	Q_OBJECT
@@ -16,8 +19,15 @@ public:
 	MainWindow(QWidget *parent = 0);
 	~MainWindow();
 
+	QStringList currentAnalysisSettings();
+	QStringList currentSynthesisSettings();
+
 public slots:
 	void process();
+	void storeAnalysisPresetInItem(QListWidgetItem *item);
+	void storeSynthesisPresetInItem(QListWidgetItem *item);
+	void setAnalysisParameters(QStringList parameters);
+	void setSynthesisParameters(QStringList parameters);
 
 protected:
 	void changeEvent(QEvent *e);
@@ -27,6 +37,8 @@ private:
 	RtSynth *m_rtsynth;
 	FrequencyPlot *m_freqPlotFm;
 	FrequencyPlot *m_freqPlotAm;
+	PresetsWidget *m_AnalysisPresetsWidget;
+	PresetsWidget *m_SynthPresetsWidget;
 	bool m_running;
 
 	void readSettings();
@@ -44,7 +56,9 @@ private:
 					 QList<QPointF> fmPoints,
 					 QList<QPointF> amPoints,
 					 double threshold, bool useThreshold,
-					 double minPeak);
+					 double minPeak,
+					 double resolution2, double hop2, double sidelobes2,
+					 bool useTransients);
 
 private slots:
 	void browseInput();

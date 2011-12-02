@@ -10,6 +10,7 @@
 #include <cmath>
 
 #include "mainwindow.h"
+#include "presetswidget.h"
 #include "sdifsynth.h"
 #include "filesynth.h"
 #include "ui_mainwindow.h"
@@ -53,6 +54,10 @@ MainWindow::MainWindow(QWidget *parent) :
 			bool useThreshold = true;
 			double minPeak = -120;
 			bool multipleFiles = true;
+			double resolution2 = 120;
+			double hop2 = -1;
+			double sidelobes2 = -75.0;
+			bool useTransients = false;
 			QPointF bp;
 			QList<QPointF> fmPoints;
 			QList<QPointF> amPoints;
@@ -63,7 +68,8 @@ MainWindow::MainWindow(QWidget *parent) :
 						synthbw, bw,
 						att, rel,
 						maxJump, randomFreq, multipleFiles, false, fmPoints, amPoints,
-						threshold, useThreshold, minPeak);
+						threshold, useThreshold, minPeak,
+						resolution2, hop2, sidelobes2, useTransients);
 		}
 	}
 	else {
@@ -94,6 +100,20 @@ MainWindow::MainWindow(QWidget *parent) :
 	ui->hopComboBox->addItem("12ms", 12.0);
 	ui->hopComboBox->addItem("15ms", 15.0);
 	ui->hopComboBox->addItem("20ms", 20.0);
+
+	ui->hop2ComboBox->addItem("Auto", -1.0);
+	ui->hop2ComboBox->addItem("1ms", 1.0);
+	ui->hop2ComboBox->addItem("2ms", 2.0);
+	ui->hop2ComboBox->addItem("3ms", 3.0);
+	ui->hop2ComboBox->addItem("4ms", 4.0);
+	ui->hop2ComboBox->addItem("5ms", 5.0);
+	ui->hop2ComboBox->addItem("6ms", 6.0);
+	ui->hop2ComboBox->addItem("8ms", 8.0);
+	ui->hop2ComboBox->addItem("10ms", 10.0);
+	ui->hop2ComboBox->addItem("12ms", 12.0);
+	ui->hop2ComboBox->addItem("15ms", 15.0);
+	ui->hop2ComboBox->addItem("20ms", 20.0);
+
 #ifdef SP_USEJACK
 	m_rtsynth = 0;
 #else
@@ -112,6 +132,24 @@ MainWindow::MainWindow(QWidget *parent) :
 	t = new QLabel("Amplitude modulation");
 	ui->plotLayout->addWidget(t, 0, Qt::AlignHCenter);
 
+	m_AnalysisPresetsWidget = new PresetsWidget(this, "Analysis Presets");
+	m_AnalysisPresetsWidget->hide();
+	m_AnalysisPresetsWidget->setWindowFlags(m_AnalysisPresetsWidget->windowFlags() | Qt::Window);
+	connect(ui->presetsButton, SIGNAL(clicked()), m_AnalysisPresetsWidget, SLOT(show()));
+	connect(m_AnalysisPresetsWidget, SIGNAL(setPresetContents(QStringList)),
+			this, SLOT(setAnalysisParameters(QStringList)));
+	connect(m_AnalysisPresetsWidget, SIGNAL(requestStorePreset(QListWidgetItem*)),
+			this, SLOT(storeAnalysisPresetInItem(QListWidgetItem*)));
+
+	m_SynthPresetsWidget = new PresetsWidget(this, "Synthesizer Presets");
+	m_SynthPresetsWidget->hide();
+	m_SynthPresetsWidget->setWindowFlags(m_SynthPresetsWidget->windowFlags() | Qt::Window);
+	connect(ui->presetsButton, SIGNAL(clicked()), m_SynthPresetsWidget, SLOT(show()));
+	connect(m_SynthPresetsWidget, SIGNAL(setPresetContents(QStringList)),
+			this, SLOT(setSynthesisParameters(QStringList)));
+	connect(m_SynthPresetsWidget, SIGNAL(requestStorePreset(QListWidgetItem*)),
+			this, SLOT(storeSynthesisPresetInItem(QListWidgetItem*)));
+
 	readSettings();
 }
 
@@ -119,6 +157,60 @@ MainWindow::~MainWindow()
 {
 	writeSettings();
 	delete ui;
+}
+
+QStringList MainWindow::currentAnalysisSettings()
+{
+	QStringList s;
+	s << QString::number(ui->resolutionSpinBox->value());
+	s << QString::number(ui->resolution2SpinBox->value());
+	s << QString::number(ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
+										   Qt::UserRole).toDouble());
+	s << QString::number(ui->hop2ComboBox->itemData(ui->hop2ComboBox->currentIndex(),
+										   Qt::UserRole).toDouble());
+	s << QString::number(ui->sidelobesSpinBox->value());
+	s << QString::number(ui->sidelobes2SpinBox->value());
+	s << QString::number(ui->attSpinBox->value());
+	s << QString::number(ui->relSpinBox->value());
+	s << QString::number(ui->thresholdSpinBox->value());
+	s << (ui->thresholdCheckBox->isChecked() ? QString("TH") : QString("NOTH"));
+	s << QString::number(ui->minPeakSpinBox->value());
+	s << (ui->minPeakCheckBox->isChecked() ? QString("MP") : QString("NOMP"));
+	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
+	return s;
+
+}
+
+QStringList MainWindow::currentSynthesisSettings()
+{
+	QStringList s;
+	s << QString::number(ui->modAmountSpinBox->value());
+	s << QString::number(ui->amAmountSpinBox->value());
+	s << QString::number(ui->mixSpinBox->value());
+	s << QString::number(ui->gainSpinBox->value());
+	s << (ui->bwCheckBox->isChecked() ? QString("BW") : QString("NOBW"));
+	s << QString::number(ui->bwSpinBox->value());
+	s << QString::number(ui->maxJumpSpinBox->value());
+	s << QString::number(ui->randomFreqSpinBox->value());
+	s << (ui->useCurvesCheckBox->isChecked() ? "CV" : "NOCV");
+	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
+	QString pointsString = QString::number(fmPoints.size()) + ":";
+	foreach (QPointF point, fmPoints) {
+		pointsString += QString::number(point.x()) + "," +  QString::number(point.y());
+		pointsString += "_";
+	}
+	pointsString.chop(1);
+	s << pointsString;
+
+	QList<QPointF> amPoints = m_freqPlotAm->getPoints();
+	pointsString = QString::number(amPoints.size()) + ":";
+	foreach (QPointF point, amPoints) {
+		pointsString += QString::number(point.x()) + "," +  QString::number(point.y());
+		pointsString += "_";
+	}
+	pointsString.chop(1);
+	s << pointsString;
+	return s;
 }
 
 void MainWindow::process()
@@ -137,7 +229,10 @@ void MainWindow::process()
 	double mix = ui->mixSpinBox->value()/100.0;
 	double gain = pow(10,ui->gainSpinBox->value()/10.0);
 	double resolution = ui->resolutionSpinBox->value();
+	double resolution2 = ui->resolution2SpinBox->value();
 	double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
+										   Qt::UserRole).toDouble();
+	double hop2 = ui->hop2ComboBox->itemData(ui->hop2ComboBox->currentIndex(),
 										   Qt::UserRole).toDouble();
 	double threshold = ui->thresholdSpinBox->value();
 	bool useThreshold = ui->thresholdCheckBox->isChecked();
@@ -146,6 +241,8 @@ void MainWindow::process()
 		minPeak = -9999.0;
 	}
 	double sidelobes = ui->sidelobesSpinBox->value();
+	double sidelobes2 = ui->sidelobes2SpinBox->value();
+	bool useTransients = ui->transientsCheckBox->isChecked();
 	bool synthbw = ui->bwCheckBox->isChecked();
 	double bw = ui->bwSpinBox->value();
 	double att = ui->attSpinBox->value();
@@ -165,8 +262,97 @@ void MainWindow::process()
 				att, rel,
 				maxJump, randomFreq,
 				multipleFiles, useCurves, fmPoints, amPoints,
-				threshold, useThreshold, minPeak);
+				threshold, useThreshold, minPeak,
+				resolution2, hop2, sidelobes2, useTransients);
 	ui->processButton->setText(tr("Process"));
+}
+
+void MainWindow::storeAnalysisPresetInItem(QListWidgetItem *item)
+{
+	item->setData(Qt::UserRole, QVariant(currentAnalysisSettings()));
+	QMessageBox::information(this, tr("Saved"), tr("Saved Anaysis preset"));
+}
+
+void MainWindow::storeSynthesisPresetInItem(QListWidgetItem *item)
+{
+	item->setData(Qt::UserRole, QVariant(currentSynthesisSettings()));
+	QMessageBox::information(this, tr("Saved"), tr("Saved Synth preset"));
+}
+
+void MainWindow::setAnalysisParameters(QStringList parameters)
+{
+	if (parameters.size() != 13) {
+		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
+		return;
+	}
+	ui->resolutionSpinBox->setValue(parameters.at(0).toInt());
+	ui->resolution2SpinBox->setValue(parameters.at(1).toInt());
+	ui->hopComboBox->setCurrentIndex(ui->hopComboBox->findData(parameters.at(2).toDouble()));
+	ui->hop2ComboBox->setCurrentIndex(ui->hop2ComboBox->findData(parameters.at(3).toDouble()));
+	ui->sidelobesSpinBox->setValue(parameters.at(4).toDouble());
+	ui->sidelobes2SpinBox->setValue(parameters.at(5).toDouble());
+	ui->attSpinBox->setValue(parameters.at(6).toDouble());
+	ui->relSpinBox->setValue(parameters.at(7).toDouble());
+	ui->thresholdSpinBox->setValue(parameters.at(8).toDouble());
+	ui->thresholdCheckBox->setChecked(parameters.at(9) == "TH");
+	ui->minPeakSpinBox->setValue(parameters.at(10).toDouble());
+	ui->minPeakCheckBox->setChecked(parameters.at(11) == "MP");
+	ui->transientsCheckBox->setChecked(parameters.at(12) == "TR");
+}
+
+void MainWindow::setSynthesisParameters(QStringList parameters)
+{
+	if (parameters.size() != 11) {
+		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
+		return;
+	}
+	ui->modAmountSpinBox->setValue(parameters.at(0).toDouble());
+	ui->amAmountSpinBox->setValue(parameters.at(1).toDouble());
+	ui->mixSpinBox->setValue(parameters.at(2).toDouble());
+	ui->gainSpinBox->setValue(parameters.at(3).toDouble());
+	ui->bwCheckBox->setChecked(parameters.at(4) == "BW");
+	ui->bwSpinBox->setValue(parameters.at(5).toDouble());
+	ui->maxJumpSpinBox->setValue(parameters.at(6).toDouble());
+	ui->randomFreqSpinBox->setValue(parameters.at(7).toDouble());
+	ui->useCurvesCheckBox->setChecked(parameters.at(8) == "CV");
+
+	QList<QPointF> fmPoints;
+	QStringList pointsData = parameters.at(9).split(":");
+	int numPoints = pointsData.takeFirst().toInt();
+	QStringList pointsString = pointsData.takeFirst().split("_");
+	if (pointsString.size() != numPoints) {
+		qDebug() << "Error loading am points preset data";
+		return;
+	}
+	foreach (QString point, pointsString) {
+		QStringList values = point.split(",");
+		if (values.size() != 2) {
+			qDebug() << "Formatting error in preset.";
+			return;
+		}
+		QPointF p(values.at(0).toDouble(), values.at(1).toDouble());
+		fmPoints << p;
+	}
+	m_freqPlotFm->setPoints(fmPoints);
+
+	QList<QPointF> amPoints;
+	pointsData = parameters.at(10).split(":");
+	numPoints = pointsData.takeFirst().toInt();
+	pointsString = pointsData.takeFirst().split("_");
+	if (pointsString.size() != numPoints) {
+		qDebug() << "Error loading am points preset data";
+		return;
+	}
+	foreach (QString point, pointsString) {
+		QStringList values = point.split(",");
+		if (values.size() != 2) {
+			qDebug() << "Formatting error in preset.";
+			return;
+		}
+		QPointF p(values.at(0).toDouble(), values.at(1).toDouble());
+		amPoints << p;
+	}
+	m_freqPlotAm->setPoints(amPoints);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -194,6 +380,10 @@ void MainWindow::readSettings()
 	ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
 	ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
 	ui->sidelobesSpinBox->setValue(s.value("sidelobes", -75.0).toDouble());
+	ui->resolution2SpinBox->setValue(s.value("resolution2", 120.0).toDouble());
+	ui->hop2ComboBox->setCurrentIndex(s.value("hop2", 0).toInt());
+	ui->sidelobes2SpinBox->setValue(s.value("sidelobes2", -75.0).toDouble());
+	ui->transientsCheckBox->setChecked(s.value("transients", false).toBool());
 	ui->thresholdCheckBox->setChecked(s.value("useThreshold", true).toBool());
 	ui->thresholdSpinBox->setValue(s.value("threshold", -80.0).toDouble());
 	ui->minPeakCheckBox->setChecked(s.value("useMinPeak", true).toBool());
@@ -218,6 +408,19 @@ void MainWindow::readSettings()
 		finalPoints << points[i].toPointF();
 	}
 	m_freqPlotAm->setPoints(finalPoints);
+	QStringList presets = s.value("analysisPresets").toStringList();
+	while (presets.size() > 1) {
+		QString name = presets.takeFirst();
+		QString contents = presets.takeFirst();
+		m_AnalysisPresetsWidget->createPreset(name,contents);
+	}
+
+	presets = s.value("synthesisPresets").toStringList();
+	while (presets.size() > 1) {
+		QString name = presets.takeFirst();
+		QString contents = presets.takeFirst();
+		m_SynthPresetsWidget->createPreset(name,contents);
+	}
 }
 
 void MainWindow::writeSettings()
@@ -234,6 +437,10 @@ void MainWindow::writeSettings()
 	s.setValue("resolution", ui->resolutionSpinBox->value());
 	s.setValue("hop", ui->hopComboBox->currentIndex());
 	s.setValue("sidelobes", ui->sidelobesSpinBox->value());
+	s.setValue("resolution2", ui->resolution2SpinBox->value());
+	s.setValue("hop2", ui->hop2ComboBox->currentIndex());
+	s.setValue("sidelobes2", ui->sidelobes2SpinBox->value());
+	s.setValue("transients", ui->transientsCheckBox->isChecked());
 	s.setValue("useThreshold", ui->thresholdCheckBox->isChecked());
 	s.setValue("threshold", ui->thresholdSpinBox->value());
 	s.setValue("useMinPeak", ui->minPeakCheckBox->isChecked());
@@ -258,6 +465,10 @@ void MainWindow::writeSettings()
 		finalPoints << QVariant(points[i]);
 	}
 	s.setValue("amPoints", finalPoints);
+	QStringList presets = m_AnalysisPresetsWidget->getPresets();
+	s.setValue("analysisPresets", presets);
+	presets = m_SynthPresetsWidget->getPresets();
+	s.setValue("synthesisPresets", presets);
 }
 
 void MainWindow::processFile(QString inputName, QString outputName,
@@ -273,7 +484,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 QList<QPointF> fmPoints,
 							 QList<QPointF> amPoints,
 							 double threshold, bool useThreshold,
-							 double minPeak)
+							 double minPeak,
+							 double resolution2, double hop2, double sidelobes2,
+							 bool useTransients)
 {
 	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 	//       <<  outputName << " " << numChnls << modAmount;

@@ -71,7 +71,8 @@ SOURCES = main.cpp \
     testsynth.cpp \
     frequencyplot.cpp \
     plotpoint.cpp \
-    Loris/Filter.C
+    Loris/Filter.C \
+    presetswidget.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
@@ -103,14 +104,19 @@ HEADERS = mainwindow.h \
     testsynth.h \
     frequencyplot.h \
     plotpoint.h \
-    Loris/Filter.h
-FORMS = mainwindow.ui
+    Loris/Filter.h \
+    presetswidget.h
+FORMS = mainwindow.ui \
+    presetswidget.ui
 SP_USE_JACK { 
 	LIBS += -ljack
     SOURCES += rtsynth.cpp
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+
+
 
 
 
