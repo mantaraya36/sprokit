@@ -44,7 +44,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 	m_processedSamples = 0;
 	m_freqFloor = minFrequency;
 	m_ampFloor = -90.0;
-	m_driftFactor = 0.05;
+	m_maxFreqDev = 0.05;
 	m_windowWidth = windowWidthHz;
 	m_sideLobeHysteresis = 30.0;
 	m_sideLobeLevel = m_ampFloor;
@@ -70,7 +70,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 #else
 
 	m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTimeSamples);
-	m_builder = new RtPartialBuilder(m_driftFactor);
+	m_builder = new RtPartialBuilder(m_maxFreqDev);
 #endif
 }
 
@@ -512,7 +512,9 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 
 	//  const double freqResolution =
 	//      std::max( m_freqResolutionEnv->valueAt( frameTime ), 0.0 );
-
+	if (it == peaks.end()) {
+		return beginRejected;
+	}
 	double maxAmp = (*it).amplitude(), minAmp = (*it).amplitude(), ampAvg = 0;
 	while ( it != peaks.end() ) {
 		Loris::SpectralPeak & pk = *it;
@@ -524,8 +526,8 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 		}
 		ampAvg += pk.amplitude();
 		++it;
-	}
-	ampAvg /= peaks.size();
+	} // FIXME: peaks are sorted! no need to iterate over them
+	ampAvg /= peaks.size(); // ampAvg is not being used, so might as well remove
 
 	if (m_useThreshold) {
 		threshold = maxAmp * std::pow( 10., 0.05 * m_threshold);
@@ -543,19 +545,19 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 
 		//	keep this peak if it is loud enough and not
 		//	 too near in frequency to a louder one:
-		double lower = pk.frequency() * (1 - m_driftFactor);
-		double upper = pk.frequency() * (1 + m_driftFactor);
+		double lower = pk.frequency() * (1 - m_maxFreqDev);
+		double upper = pk.frequency() * (1 + m_maxFreqDev);
 		// AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
 		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold &&
 				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
 		{
 			//	this peak is a keeper, fade its
 			//	amplitude if it is too quiet:
-			if ( pk.amplitude() < beginFade )
-			{
-				double alpha = (beginFade - pk.amplitude())/(beginFade - threshold);
-				pk.setAmplitude( pk.amplitude() * (1. - alpha) );
-			}
+//			if ( pk.amplitude() < beginFade )
+//			{
+//				double alpha = (beginFade - pk.amplitude())/(beginFade - threshold);
+//				pk.setAmplitude( pk.amplitude() * (1. - alpha) );
+//			}
 
 			//	keep retained peaks at the front of the collection:
 			if ( it != beginRejected )

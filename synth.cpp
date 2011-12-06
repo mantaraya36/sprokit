@@ -170,6 +170,9 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_USE_THRESHOLD:
 		m_loris->setUseThreshold(value == 1);
 		break;
+	case SP_PARAM_MAX_FREQ_DEV:
+		m_loris->setMaxFreqDev(value);
+		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);
 		break;
@@ -363,6 +366,7 @@ void Synth::setLatency(int latency)
 	m_ringBufWrite = latency;
 	m_ringBufRead = 0;
 	m_ringBufSize = latency * 2;
+	std::cerr << "Synth::setLatency " << m_latency << std::endl;
 }
 
 double Synth::amForFrequency(double frequency)

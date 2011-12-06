@@ -13,7 +13,7 @@ UI_DIR = build/ui
 LIBSDIFPATH = /usr/local/lib
 SDIFHEADERPATH = /usr/local/include
 macx { 
-	CONFIG += x86
+#	CONFIG += x86
     
     # CONFIG += x86_64 ppc64
     LIBS += $${LIBSDIFPATH}/libsdif.dylib

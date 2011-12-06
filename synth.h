@@ -59,6 +59,7 @@ public:
 		SP_PARAM_MIN_PEAK,
 		SP_PARAM_USE_TRANSIENTS,
 		SP_PARAM_TRANS_THOLD, /* Transients threshold */
+		SP_PARAM_MAX_FREQ_DEV,
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,

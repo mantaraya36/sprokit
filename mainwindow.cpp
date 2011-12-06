@@ -59,6 +59,7 @@ MainWindow::MainWindow(QWidget *parent) :
 			double sidelobes2 = -75.0;
 			bool useTransients = false;
 			double transThold = 0.0;
+			double maxFreqDev = 0.05;
 			QPointF bp;
 			QList<QPointF> fmPoints;
 			QList<QPointF> amPoints;
@@ -70,7 +71,7 @@ MainWindow::MainWindow(QWidget *parent) :
 						att, rel,
 						maxJump, randomFreq, multipleFiles, false, fmPoints, amPoints,
 						threshold, useThreshold, minPeak,
-						resolution2, hop2, sidelobes2, useTransients, transThold);
+						resolution2, hop2, sidelobes2, useTransients, transThold, maxFreqDev);
 		}
 	}
 	else {
@@ -179,6 +180,7 @@ QStringList MainWindow::currentAnalysisSettings()
 	s << (ui->minPeakCheckBox->isChecked() ? QString("MP") : QString("NOMP"));
 	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
 	s << QString::number(ui->transTholdSpinBox->value());
+	s << QString::number(ui->maxFreqDevSpinBox->value());
 	return s;
 
 }
@@ -242,6 +244,7 @@ void MainWindow::process()
 	if (!ui->minPeakCheckBox->isChecked()) {
 		minPeak = -9999.0;
 	}
+	double maxFreqDev = ui->maxFreqDevSpinBox->value() / 100.0;
 	double sidelobes = ui->sidelobesSpinBox->value();
 	double sidelobes2 = ui->sidelobes2SpinBox->value();
 	bool useTransients = ui->transientsCheckBox->isChecked();
@@ -266,7 +269,8 @@ void MainWindow::process()
 				maxJump, randomFreq,
 				multipleFiles, useCurves, fmPoints, amPoints,
 				threshold, useThreshold, minPeak,
-				resolution2, hop2, sidelobes2, useTransients, transThold);
+				resolution2, hop2, sidelobes2, useTransients, transThold,
+				maxFreqDev);
 	ui->processButton->setText(tr("Process"));
 }
 
@@ -301,7 +305,8 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 	ui->minPeakSpinBox->setValue(parameters.at(10).toDouble());
 	ui->minPeakCheckBox->setChecked(parameters.at(11) == "MP");
 	ui->transientsCheckBox->setChecked(parameters.at(12) == "TR");
-	ui->transTholdSpinBox->setValue(parameters.at(12).toDouble());
+	ui->transTholdSpinBox->setValue(parameters.at(13).toDouble());
+	ui->maxFreqDevSpinBox->setValue(parameters.at(14).toDouble());
 }
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
@@ -393,6 +398,7 @@ void MainWindow::readSettings()
 	ui->minPeakCheckBox->setChecked(s.value("useMinPeak", true).toBool());
 	ui->minPeakSpinBox->setValue(s.value("minPeak", -120.0).toDouble());
 	ui->bwCheckBox->setChecked(s.value("synthbw", true).toBool());
+	ui->maxFreqDevSpinBox->setValue(s.value("maxFreqDev", 5).toDouble());
 	ui->bwSpinBox->setValue(s.value("bw", 1.0).toDouble());
 	ui->attSpinBox->setValue(s.value("att", 0.01).toDouble());
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
@@ -449,6 +455,7 @@ void MainWindow::writeSettings()
 	s.setValue("threshold", ui->thresholdSpinBox->value());
 	s.setValue("useMinPeak", ui->minPeakCheckBox->isChecked());
 	s.setValue("minPeak", ui->minPeakSpinBox->value());
+	s.setValue("maxFreqDev", ui->maxFreqDevSpinBox->value());
 	s.setValue("bw", ui->bwSpinBox->value());
 	s.setValue("att", ui->attSpinBox->value());
 	s.setValue("rel", ui->relSpinBox->value());
@@ -490,7 +497,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double threshold, bool useThreshold,
 							 double minPeak,
 							 double resolution2, double hop2, double sidelobes2,
-							 bool useTransients, double transThold)
+							 bool useTransients, double transThold,
+							 double maxFreqDev)
 {
 	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 	//       <<  outputName << " " << numChnls << modAmount;
@@ -538,6 +546,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_MIN_PEAK, minPeak);
 		synth.setParameter(Synth::SP_PARAM_USE_TRANSIENTS, useTransients);
 		synth.setParameter(Synth::SP_PARAM_TRANS_THOLD, transThold);
+		synth.setParameter(Synth::SP_PARAM_MAX_FREQ_DEV, maxFreqDev);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);
@@ -578,6 +587,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		int ret = 0;
 		long processed = 0;
 		ui->progressBar->setValue(0);
+		std::cerr << "---START---" << std::endl;
 		while (ret == 0 && m_running) {
 			if (multipleFiles) {
 				ret = synth.processBuffer();
@@ -601,6 +611,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		}
 
 #endif
+		std::cerr << "---END---" << std::endl;
 		qDebug() << "FileSynth::syntheziseFile() " << outputName
 				  << " process time:" << (clock() - startTime)/(double) CLOCKS_PER_SEC
 				  << " secs.";
@@ -657,6 +668,8 @@ void MainWindow::runRt(bool run)
 			m_rtsynth = 0;
 		}
 	}
+#else
+	Q_UNUSED(run);
 #endif
 }
 

@@ -440,14 +440,14 @@
            </property>
           </widget>
          </item>
-         <item row="7" column="0">
+         <item row="8" column="0">
           <widget class="QCheckBox" name="thresholdCheckBox">
            <property name="text">
             <string>Threshld. below peak</string>
            </property>
           </widget>
          </item>
-         <item row="7" column="1">
+         <item row="8" column="1">
           <widget class="QDoubleSpinBox" name="thresholdSpinBox">
            <property name="minimum">
             <double>-150.000000000000000</double>
@@ -526,7 +526,7 @@
            </property>
           </widget>
          </item>
-         <item row="7" column="2" colspan="2">
+         <item row="8" column="2" colspan="2">
           <widget class="QPushButton" name="presetsButton">
            <property name="text">
             <string>Presets</string>
@@ -547,6 +547,29 @@
           <widget class="QDoubleSpinBox" name="transTholdSpinBox">
            <property name="enabled">
             <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="7" column="0">
+          <widget class="QLabel" name="label_18">
+           <property name="text">
+            <string>Max. freq. dev. (%)</string>
+           </property>
+          </widget>
+         </item>
+         <item row="7" column="1">
+          <widget class="QDoubleSpinBox" name="maxFreqDevSpinBox">
+           <property name="suffix">
+            <string>%</string>
+           </property>
+           <property name="decimals">
+            <number>1</number>
+           </property>
+           <property name="minimum">
+            <double>0.100000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>100.000000000000000</double>
            </property>
           </widget>
          </item>

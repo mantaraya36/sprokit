@@ -36,6 +36,7 @@ FrequencyPlot::FrequencyPlot(QWidget *parent) :
 
 void FrequencyPlot::resizeEvent(QResizeEvent *event)
 {
+	Q_UNUSED(event);
 //	m_sc->setSceneRect(0, 0, event->size().width(), event->size().height());
 //	m_lines[0]->setLine(0, m_sc->height () / 6.0, m_sc->width (), m_sc->height () / 6.0);
 //	m_lines[1]->setLine(0, m_sc->height () / 3.0, m_sc->width (), m_sc->height () / 3.0);

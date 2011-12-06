@@ -58,7 +58,8 @@ private:
 					 double threshold, bool useThreshold,
 					 double minPeak,
 					 double resolution2, double hop2, double sidelobes2,
-					 bool useTransients, double transThold);
+					 bool useTransients, double transThold,
+					 double maxFreqDev);
 
 private slots:
 	void browseInput();

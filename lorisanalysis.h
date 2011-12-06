@@ -22,7 +22,7 @@ public:
 };
 
 //#define SP_DIAGNOSTICS
-//#define SP_DEEP_DIAGNOSTICS
+#define SP_DEEP_DIAGNOSTICS
 
 #ifdef SP_STORE_INTERNAL_DATA
 #include <QList>
@@ -99,12 +99,13 @@ public:
 	void setResolution2(double resolution);
 	void setSidelobeLevel2(double level);
 	void setHop2(double hop);
-	void setDriftFactor(double factor) {m_driftFactor = factor;}
+	void setDriftFactor(double factor) {m_maxFreqDev = factor;}
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 	void setThreshold(double th) {m_threshold = th;}
 	void setUseThreshold(bool ut) {m_useThreshold = ut;}
 	void setMinPeak(double minPeak) {m_minPeakLin = pow(10, 0.05 * minPeak);}
+	void setMaxFreqDev(double maxFreqDev) {m_maxFreqDev = maxFreqDev;}
 
 	/// Return a reference to the start of the sorted partials linked list
 	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
@@ -159,7 +160,7 @@ private:
 
 	// Loris-specific parameters
 	/// Maximum drift factor in frequency when associating peaks
-	double m_driftFactor;
+	double m_maxFreqDev;
 	double m_sideLobeLevel;
 	double m_windowWidth;
 	double m_sideLobeLevel2;
