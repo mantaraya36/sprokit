@@ -21,7 +21,7 @@
 #define IS_ALMOST_DENORMAL(f) (fabs(f) < 3.e-34)
 //#define IS_ALMOST_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) < 0x08000000)
 
-#define SP_IN_BUFFER_SIZE 4096
+#define SP_IN_BUFFER_SIZE 8192
 
 // From Loris:
 static unsigned long nextPO2( unsigned long N )
@@ -131,14 +131,14 @@ void LorisAnalysis::setResolution(double resolution)
 	m_specIndex = 0;
 //	m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 //	m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
-	if (m_spectrum == 0) {
+	if (m_spectrum) {
 		delete (m_spectrum);
 	}
 	m_spectrum = new Loris::ReassignedSpectrum(m_window, m_windowDerivative);
-	if (m_winBuffer == 0) {
+	if (m_winBuffer) {
 		free(m_winBuffer);
 	}
-	if (m_inputBuffer == 0) {
+	if (m_inputBuffer) {
 		free(m_inputBuffer);
 	}
 	m_winBuffer = (double *) calloc (m_winsize * 2, sizeof(double));
@@ -146,7 +146,7 @@ void LorisAnalysis::setResolution(double resolution)
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
 #endif
-	std::cerr << "Kaiser window " << windowSize() << " shape: " << winShape() << " Hopsize: " << hop() <<std::endl;
+	std::cerr << "Kaiser window " << m_winsize << " shape: " << m_winshape << " Hopsize: " << m_hopsize <<std::endl;
 }
 
 
@@ -163,8 +163,47 @@ void LorisAnalysis::setHop(double hop)
 		return;
 	}
 	m_hopsize = hop * m_srate;
-	std::cerr << "Kaiser window " << windowSize() << " shape: " << winShape() << " Hopsize: " << m_hopsize <<std::endl;
+	std::cerr << "Kaiser window " << m_winsize << " shape: " << m_winshape << " Hopsize: " << m_hopsize <<std::endl;
 
+}
+
+
+void LorisAnalysis::setResolution2(double resolution)
+{
+#ifdef SP_INTERNAL_ANALYSIS
+
+#else
+	m_windowWidth2 = resolution * 2;
+	m_winshape2 = Loris::KaiserWindow::computeShape(-m_sideLobeLevel2 );
+	m_winsize2 = Loris::KaiserWindow::computeLength( m_windowWidth2 / m_srate, m_winshape2 );
+	if (! (m_winsize2 % 2)) {
+		++m_winsize2;
+	}
+	m_hopsize2 = (double) m_srate/(double) m_windowWidth2; // See Loris Analyzer.C:414 for explanation
+//	m_cropTimeSamples = m_hopsize;
+	m_window2.resize(m_winsize2);
+	m_windowDerivative2.resize(m_winsize2);
+	Loris::KaiserWindow::buildWindow( m_window2, m_winshape2 );
+	Loris::KaiserWindow::buildTimeDerivativeWindow( m_windowDerivative2, m_winshape2 );
+
+#endif
+	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
+}
+
+
+void LorisAnalysis::setSidelobeLevel2(double level)
+{
+	m_sideLobeLevel2 = level;
+	setResolution2(m_windowWidth2/2);
+}
+
+void LorisAnalysis::setHop2(double hop)
+{
+	if (hop == -1.0) {
+		return;
+	}
+	m_hopsize2 = hop * m_srate;
+	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
 }
 
 /** \todo Fix setting of breakpoint offset
@@ -172,6 +211,7 @@ void LorisAnalysis::setHop(double hop)
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 {
 	assert(nsamps < (unsigned int) m_winsize * 2);
+	assert(m_winsize < SP_IN_BUFFER_SIZE);
 	double *buf;
 	int totalsamps;
 	//  double *ringbuf = m_inputBuffer + m_inBufferWrite;
@@ -488,8 +528,8 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 	ampAvg /= peaks.size();
 
 	if (m_useThreshold) {
-		threshold = std::pow( 10., 0.05 * m_threshold);
-		beginFade = std::pow( 10., 0.05 * (m_threshold+fadeRangedB) );
+		threshold = maxAmp * std::pow( 10., 0.05 * m_threshold);
+		beginFade = maxAmp * std::pow( 10., 0.05 * (m_threshold+fadeRangedB) );
 	} else {
 		threshold = std::pow( 10., 0.05 * ampFloordB );
 		beginFade = std::pow( 10., 0.05 * (ampFloordB+fadeRangedB) );
@@ -506,7 +546,7 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 		double lower = pk.frequency() * (1 - m_driftFactor);
 		double upper = pk.frequency() * (1 + m_driftFactor);
 		// AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
-		if (pk.amplitude() > m_minPeak && pk.amplitude() > threshold &&
+		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold &&
 				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
 		{
 			//	this peak is a keeper, fade its

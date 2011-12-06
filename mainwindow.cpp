@@ -58,6 +58,7 @@ MainWindow::MainWindow(QWidget *parent) :
 			double hop2 = -1;
 			double sidelobes2 = -75.0;
 			bool useTransients = false;
+			double transThold = 0.0;
 			QPointF bp;
 			QList<QPointF> fmPoints;
 			QList<QPointF> amPoints;
@@ -69,7 +70,7 @@ MainWindow::MainWindow(QWidget *parent) :
 						att, rel,
 						maxJump, randomFreq, multipleFiles, false, fmPoints, amPoints,
 						threshold, useThreshold, minPeak,
-						resolution2, hop2, sidelobes2, useTransients);
+						resolution2, hop2, sidelobes2, useTransients, transThold);
 		}
 	}
 	else {
@@ -134,7 +135,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
 	m_AnalysisPresetsWidget = new PresetsWidget(this, "Analysis Presets");
 	m_AnalysisPresetsWidget->hide();
-	m_AnalysisPresetsWidget->setWindowFlags(m_AnalysisPresetsWidget->windowFlags() | Qt::Window);
+	m_AnalysisPresetsWidget->setWindowFlags(m_AnalysisPresetsWidget->windowFlags() | Qt::Window | Qt::WindowStaysOnTopHint);
 	connect(ui->presetsButton, SIGNAL(clicked()), m_AnalysisPresetsWidget, SLOT(show()));
 	connect(m_AnalysisPresetsWidget, SIGNAL(setPresetContents(QStringList)),
 			this, SLOT(setAnalysisParameters(QStringList)));
@@ -143,7 +144,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
 	m_SynthPresetsWidget = new PresetsWidget(this, "Synthesizer Presets");
 	m_SynthPresetsWidget->hide();
-	m_SynthPresetsWidget->setWindowFlags(m_SynthPresetsWidget->windowFlags() | Qt::Window);
+	m_SynthPresetsWidget->setWindowFlags(m_SynthPresetsWidget->windowFlags() | Qt::Window | Qt::WindowStaysOnTopHint);
 	connect(ui->presetsButton, SIGNAL(clicked()), m_SynthPresetsWidget, SLOT(show()));
 	connect(m_SynthPresetsWidget, SIGNAL(setPresetContents(QStringList)),
 			this, SLOT(setSynthesisParameters(QStringList)));
@@ -177,6 +178,7 @@ QStringList MainWindow::currentAnalysisSettings()
 	s << QString::number(ui->minPeakSpinBox->value());
 	s << (ui->minPeakCheckBox->isChecked() ? QString("MP") : QString("NOMP"));
 	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
+	s << QString::number(ui->transTholdSpinBox->value());
 	return s;
 
 }
@@ -253,6 +255,7 @@ void MainWindow::process()
 	bool useCurves = ui->useCurvesCheckBox->isChecked();
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QList<QPointF> amPoints = m_freqPlotAm->getPoints();
+	double transThold = ui->transTholdSpinBox->value();
 	m_running = true;
 	processFile(inputName, outputName,
 				numChnls, modAmount,
@@ -263,7 +266,7 @@ void MainWindow::process()
 				maxJump, randomFreq,
 				multipleFiles, useCurves, fmPoints, amPoints,
 				threshold, useThreshold, minPeak,
-				resolution2, hop2, sidelobes2, useTransients);
+				resolution2, hop2, sidelobes2, useTransients, transThold);
 	ui->processButton->setText(tr("Process"));
 }
 
@@ -281,7 +284,7 @@ void MainWindow::storeSynthesisPresetInItem(QListWidgetItem *item)
 
 void MainWindow::setAnalysisParameters(QStringList parameters)
 {
-	if (parameters.size() != 13) {
+	if (parameters.size() < 13) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
@@ -298,6 +301,7 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 	ui->minPeakSpinBox->setValue(parameters.at(10).toDouble());
 	ui->minPeakCheckBox->setChecked(parameters.at(11) == "MP");
 	ui->transientsCheckBox->setChecked(parameters.at(12) == "TR");
+	ui->transTholdSpinBox->setValue(parameters.at(12).toDouble());
 }
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
@@ -486,7 +490,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double threshold, bool useThreshold,
 							 double minPeak,
 							 double resolution2, double hop2, double sidelobes2,
-							 bool useTransients)
+							 bool useTransients, double transThold)
 {
 	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
 	//       <<  outputName << " " << numChnls << modAmount;
@@ -522,6 +526,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
 		synth.setParameter(Synth::SP_PARAM_HOP, hop);
 		synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
+		synth.setParameter(Synth::SP_PARAM_RESOLUTION2, resolution2);
+		synth.setParameter(Synth::SP_PARAM_HOP2, hop2);
+		synth.setParameter(Synth::SP_PARAM_SIDELOBES2, sidelobes2);
 		synth.setParameter(Synth::SP_PARAM_SYNTH_BW, synthbw);
 		synth.setParameter(Synth::SP_PARAM_BW, bw);
 		synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
@@ -529,6 +536,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_THRESHOLD, threshold);
 		synth.setParameter(Synth::SP_PARAM_USE_THRESHOLD, useThreshold);
 		synth.setParameter(Synth::SP_PARAM_MIN_PEAK, minPeak);
+		synth.setParameter(Synth::SP_PARAM_USE_TRANSIENTS, useTransients);
+		synth.setParameter(Synth::SP_PARAM_TRANS_THOLD, transThold);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);

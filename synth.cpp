@@ -119,6 +119,21 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_SIDELOBES:
 		m_loris->setSidelobeLevel(value);
 		setLatency(m_loris->windowSize() + (m_loris->hop() * 2));
+		break;
+	case SP_PARAM_RESOLUTION2:
+		m_loris->setResolution2(value);
+//		setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
+		break;
+	case SP_PARAM_HOP2:
+		if (value != -1) {
+			m_loris->setHop2(value/1000.0);
+//			setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
+		}
+		break;
+	case SP_PARAM_SIDELOBES2:
+		m_loris->setSidelobeLevel2(value);
+//		setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
+		break;
 	case SP_PARAM_SYNTH_BW:
 		m_synthBw = value != 0;
 		break;
@@ -344,7 +359,7 @@ void Synth::setLatency(int latency)
 	}
 	// FIXME the size of the buffer should be latency + buffersize!
 	m_intRingBuf = (double *) calloc(latency * 2, sizeof(double));
-	memset(m_intRingBuf, 0, sizeof(double));
+	memset(m_intRingBuf, 0, sizeof(double)*latency*2);
 	m_ringBufWrite = latency;
 	m_ringBufRead = 0;
 	m_ringBufSize = latency * 2;
