@@ -217,7 +217,7 @@ KaiserWindow::computeShape( double atten )
         alpha = 0.0;
     }
     
-    return alpha;
+	return alpha; // Called alpha but should really be called beta as there is no multiplication with pi later
 }
 // ---------------------------------------------------------------------------
 //  computeLength
