@@ -32,6 +32,7 @@ void PlotPoint::mousePressEvent(QGraphicsSceneMouseEvent *event)
 
 void PlotPoint::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 {
+	Q_UNUSED(event);
 	m_moving = false;
 	m_text->hide();
 }
@@ -97,6 +98,7 @@ void PlotPoint::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 
 void PlotPoint::hoverEnterEvent(QGraphicsSceneHoverEvent *event)
 {
+	Q_UNUSED(event);
 	m_text->show();
 	m_text->setPos(pos().x(), pos().y() + 10);
 }

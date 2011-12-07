@@ -22,7 +22,7 @@ public:
 };
 
 //#define SP_DIAGNOSTICS
-//#define SP_DEEP_DIAGNOSTICS
+#define SP_DEEP_DIAGNOSTICS
 
 #ifdef SP_STORE_INTERNAL_DATA
 #include <QList>
@@ -96,12 +96,16 @@ public:
 	void setResolution(double resolution);
 	void setSidelobeLevel(double level);
 	void setHop(double hop);
-	void setDriftFactor(double factor) {m_driftFactor = factor;}
+	void setResolution2(double resolution);
+	void setSidelobeLevel2(double level);
+	void setHop2(double hop);
+	void setDriftFactor(double factor) {m_maxFreqDev = factor;}
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 	void setThreshold(double th) {m_threshold = th;}
 	void setUseThreshold(bool ut) {m_useThreshold = ut;}
-	void setMinPeak(double minPeak) {m_minPeak = minPeak;}
+	void setMinPeak(double minPeak) {m_minPeakLin = pow(10, 0.05 * minPeak);}
+	void setMaxFreqDev(double maxFreqDev) {m_maxFreqDev = maxFreqDev;}
 
 	/// Return a reference to the start of the sorted partials linked list
 	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
@@ -109,6 +113,9 @@ public:
 	int windowSize() {return m_winsize;}
 	int hop() {return m_hopsize;}
 	double winShape() {return m_winshape;}
+	int windowSize2() {return m_winsize2;}
+	int hop2() {return m_hopsize2;}
+	double winShape2() {return m_winshape2;}
 
 	/// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
 	void processBuffer(double *inbuf, unsigned int nsamps);
@@ -130,6 +137,12 @@ private:
 	double m_winshape;
 	/// Number of samples to hop between FFT windows
 	int m_hopsize;
+	/// Size 2 of the FFT window
+	int m_winsize2;
+	/// Shape 2 of Kaiser window function (alpha)
+	double m_winshape2;
+	/// Number of samples to hop between FFT windows
+	int m_hopsize2;
 	/// Maximum number of partials to generate
 	int m_maxPartials;
 	/// Buffer for processing, must accomodate old tail and new buffer
@@ -147,15 +160,17 @@ private:
 
 	// Loris-specific parameters
 	/// Maximum drift factor in frequency when associating peaks
-	double m_driftFactor;
+	double m_maxFreqDev;
 	double m_sideLobeLevel;
 	double m_windowWidth;
+	double m_sideLobeLevel2;
+	double m_windowWidth2;
 	/// Threshold for peaks from highest peak
 	double m_threshold;
 	/// Whether to use threshold
 	bool m_useThreshold;
-	/// Minimum peak to use
-	double m_minPeak;
+	/// Minimum peak to use (in linear amplitude value)
+	double m_minPeakLin;
 	/// Minimum frequency to process for partial extraction
 	double m_freqFloor;
 	//!  in seconds, maximum time correction for a spectral
@@ -186,6 +201,10 @@ private:
 	std::vector<double> m_window;
 	/// Time derivative Window function for Loris Kaiser class
 	std::vector<double> m_windowDerivative;
+	/// Window function for Loris Kaiser class
+	std::vector<double> m_window2;
+	/// Time derivative Window function for Loris Kaiser class
+	std::vector<double> m_windowDerivative2;
 	Loris::ReassignedSpectrum *m_spectrum;
 	/// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
 	std::vector<Loris::FourierTransform> m_ftBuffer;
