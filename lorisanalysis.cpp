@@ -276,7 +276,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 			itp++; c++;
 		}
 #endif // SP_DEEP_DIAGNOSTICS
-		Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples );
+		Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples, m_spectrum );
 		// Mixed phase derivative is stored on the bw parameter (as a hack), so clear it
 		for ( Loris::Peaks::iterator it = peaks.begin(); it != peaks.end(); ++it ) {
 			Loris::SpectralPeak & pk = *it;
@@ -289,8 +289,9 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		itp = peaks.begin();
 		c = 0;
 		while (itp != peaks.end()) {
-			std::cerr << "Peak filtered " << c << ":" << (*itp).frequency() << " Hz - "
-					  << (*itp).amplitude() /*<< " phase:" << (*itp).phase()*/ << std::endl;
+			Loris::SpectralPeak &pk = *itp;
+			std::cerr << "Peak filtered " << c << ":" << pk.frequency() << " Hz - "
+					  << pk.amplitude() << " NBD " << pk.nbd() /*<< " phase:" << (*itp).phase()*/ << std::endl;
 			itp++; c++;
 		}
 #endif // SP_DEEP_DIAGNOSTICS
@@ -483,7 +484,7 @@ private:
 //	by the bandwidth association strategy.
 //
 Loris::Peaks::iterator
-LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
+LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::ReassignedSpectrum *spectrum )
 {
 	const double ampFloordB = m_ampFloor;
 
@@ -545,11 +546,16 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 
 		//	keep this peak if it is loud enough and not
 		//	 too near in frequency to a louder one:
-		double lower = pk.frequency() * (1 - m_maxFreqDev);
-		double upper = pk.frequency() * (1 + m_maxFreqDev);
+//		double lower = pk.frequency() * (1 - m_maxFreqDev);
+//		double upper = pk.frequency() * (1 + m_maxFreqDev);
 		// AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
-		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold &&
-				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) ) )
+		// FIXME: This should not be calculated here, but earlier!!
+		double nbd = calculateNBD(pk.start(), pk.end(), spectrum);
+		pk.setNbd(nbd);
+		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold
+				 && nbd < m_nbdThreshold
+				/*&&
+				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) )*/ )
 		{
 			//	this peak is a keeper, fade its
 			//	amplitude if it is too quiet:
@@ -575,6 +581,32 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime  )
 	//peaks.erase( beginRejected, peaks.end() );
 
 	return beginRejected;
+}
+
+double LorisAnalysis::calculateNBD(int start, int end, Loris::ReassignedSpectrum *spectrum)
+{
+	double sum_k = 0, w = 0, B = 0, NBD, L;
+
+	for (int i = start; i <= end; i++) {
+		// FIXME magnitude spectrum should be precomputed as this calculation is done more times than necessary!
+		double mag = spectrum->magnitude(i);
+		sum_k += pow(mag,2);
+	}
+	for (int i = start; i <= end; i++) {
+		// FIXME magnitude spectrum should be precomputed as this calculation is done more times than necessary!
+		double mag = spectrum->magnitude(i);
+		w += (i * pow(mag,2));
+	}
+	w = w/sum_k;
+	for (int i = start; i <= end; i++) {
+		// FIXME magnitude spectrum should be precomputed as this calculation is done more times than necessary!
+		double mag = spectrum->magnitude(i);
+		B += pow(i - w, 2) * pow(mag,2);
+	}
+	B = B/sum_k;
+	L = (end - start + 1);
+	NBD = sqrt(B)/ L;
+	return NBD;
 }
 
 #endif

@@ -25,58 +25,6 @@ MainWindow::MainWindow(QWidget *parent) :
 {
 	QStringList args = qApp->arguments();
 	m_running = false;
-	if (args.size() == 2) { // Single argument, so treat as path
-		QString samplePath = "../Signals/";  //Default path
-		if (QDir(args.at(1)).exists()) {
-			samplePath = args.at(1);
-		}
-		qDebug() << "Processing path: " << samplePath;
-		QStringList nameFilters;
-		nameFilters << "*.wav";
-		//    QString path = QDir::currentPath() + QDir::separator() + samplePath;
-		QStringList files = QDir(samplePath).entryList(nameFilters,QDir::Files);
-		foreach(QString file, files) {
-			int numChnls = 2;
-			double modAmount = 0.0;
-			double amAmount = 0.0;
-			double mix = 1.0;
-			double gain = 1.0;
-			double resolution = 120;
-			double hop = -1;
-			double sidelobes = -75.0;
-			bool synthbw = true;
-			double bw = 1.0;
-			double att = 0.01;
-			double rel = 0.01;
-			double maxJump = 0.5;
-			double randomFreq = 85.0;
-			double threshold = sidelobes;
-			bool useThreshold = true;
-			double minPeak = -120;
-			bool multipleFiles = true;
-			double resolution2 = 120;
-			double hop2 = -1;
-			double sidelobes2 = -75.0;
-			bool useTransients = false;
-			double transThold = 0.0;
-			double maxFreqDev = 0.05;
-			QPointF bp;
-			QList<QPointF> fmPoints;
-			QList<QPointF> amPoints;
-
-			qDebug() << "Processing file:" << file << QString("numChnls=%1 modAmount=%2 mix=%3").arg(numChnls).arg(modAmount).arg(mix);
-			processFile(samplePath + QDir::separator() + file, file,
-						2, modAmount, amAmount, mix, gain, resolution, hop, sidelobes,
-						synthbw, bw,
-						att, rel,
-						maxJump, randomFreq, multipleFiles, false, fmPoints, amPoints,
-						threshold, useThreshold, minPeak,
-						resolution2, hop2, sidelobes2, useTransients, transThold, maxFreqDev);
-		}
-	}
-	else {
-		qWarning() << "Command line argument error. Unrecognized arguments.";
-	}
 	ui->setupUi(this);
 	connect(ui->processButton, SIGNAL(released()),
 			this, SLOT(process()));
@@ -142,6 +90,8 @@ MainWindow::MainWindow(QWidget *parent) :
 			this, SLOT(setAnalysisParameters(QStringList)));
 	connect(m_AnalysisPresetsWidget, SIGNAL(requestStorePreset(QListWidgetItem*)),
 			this, SLOT(storeAnalysisPresetInItem(QListWidgetItem*)));
+	connect(m_AnalysisPresetsWidget, SIGNAL(requestLoadPreset(QString)),
+			this, SLOT(loadAnalysisPreset(QString)));
 
 	m_SynthPresetsWidget = new PresetsWidget(this, "Synthesizer Presets");
 	m_SynthPresetsWidget->hide();
@@ -151,7 +101,25 @@ MainWindow::MainWindow(QWidget *parent) :
 			this, SLOT(setSynthesisParameters(QStringList)));
 	connect(m_SynthPresetsWidget, SIGNAL(requestStorePreset(QListWidgetItem*)),
 			this, SLOT(storeSynthesisPresetInItem(QListWidgetItem*)));
+	connect(m_SynthPresetsWidget, SIGNAL(requestLoadPreset(QString)),
+			this, SLOT(loadSynthPreset(QString)));
 
+	if (args.size() == 5) {
+		QString file = args.at(1);
+		QString outfile = args.at(2);
+		loadAnalysisPreset(args.at(3));
+		loadSynthPreset(args.at(4));
+
+		ui->inputLineEdit->setText(file);
+		ui->outputLineEdit->setText(outfile);
+		process();
+		exit(0);
+		qApp->quit();
+		qDebug() << "After quit. You shouldn't see me.";
+	}
+	else {
+		qWarning() << "Command line argument error. Unrecognized arguments.";
+	}
 	readSettings();
 }
 
@@ -181,6 +149,8 @@ QStringList MainWindow::currentAnalysisSettings()
 	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
 	s << QString::number(ui->transTholdSpinBox->value());
 	s << QString::number(ui->maxFreqDevSpinBox->value());
+	s << QString::number(ui->nbdThreshSpinBox->value());
+	s << QString::number(ui->noisynessDial->value());
 	return s;
 
 }
@@ -197,6 +167,8 @@ QStringList MainWindow::currentSynthesisSettings()
 	s << QString::number(ui->maxJumpSpinBox->value());
 	s << QString::number(ui->randomFreqSpinBox->value());
 	s << (ui->useCurvesCheckBox->isChecked() ? "CV" : "NOCV");
+	s << QString::number(ui->outputChannelsSpinBox->value());
+	s << (ui->multipleFilesCheckBox->isChecked()? "MF" : "NOMF");
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QString pointsString = QString::number(fmPoints.size()) + ":";
 	foreach (QPointF point, fmPoints) {
@@ -219,12 +191,12 @@ QStringList MainWindow::currentSynthesisSettings()
 
 void MainWindow::process()
 {
-	if (!ui->processButton->isChecked() || m_running == true) {
+	if (m_running == true) {
 		m_running = false;
+		ui->processButton->setChecked(false);
 		ui->processButton->setText(tr("Process"));
 		return;
 	}
-	ui->processButton->setText(tr("Stop"));
 	int numChnls = ui->outputChannelsSpinBox->value();
 	QString inputName = ui->inputLineEdit->text();
 	QString outputName = ui->outputLineEdit->text();
@@ -259,6 +231,9 @@ void MainWindow::process()
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QList<QPointF> amPoints = m_freqPlotAm->getPoints();
 	double transThold = ui->transTholdSpinBox->value();
+	double nbdThreshold = ui->nbdThreshSpinBox->value();
+	double noisyness = ui->noisynessDial->value()/100.0;
+	ui->processButton->setText(tr("Stop"));
 	m_running = true;
 	processFile(inputName, outputName,
 				numChnls, modAmount,
@@ -270,7 +245,9 @@ void MainWindow::process()
 				multipleFiles, useCurves, fmPoints, amPoints,
 				threshold, useThreshold, minPeak,
 				resolution2, hop2, sidelobes2, useTransients, transThold,
-				maxFreqDev);
+				maxFreqDev,
+				nbdThreshold, noisyness);
+	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
 }
 
@@ -286,9 +263,53 @@ void MainWindow::storeSynthesisPresetInItem(QListWidgetItem *item)
 	QMessageBox::information(this, tr("Saved"), tr("Saved Synth preset"));
 }
 
+void MainWindow::loadAnalysisPreset(QString fileName)
+{
+	QFile f(fileName);
+	if (f.open(QIODevice::ReadOnly)) {
+		QString fileData(f.readAll());
+		f.close();
+		QStringList lines = fileData.split("\n");
+		if (lines.isEmpty() || lines.takeFirst() != "PRESET:Analysis Presets") {
+			QMessageBox::critical(this, tr("Error"), tr("Wrong analysis preset format."));
+			return;
+		}
+		if (lines.size() == 3) {
+			// Discard preset name (at position 0)
+			setAnalysisParameters(lines.at(1).split("||"));
+		} else {
+			QMessageBox::critical(this, tr("Error"), tr("Format not recognized."));
+		}
+	} else {
+		QMessageBox::critical(this, tr("Error"), tr("Could not load file.\n%1").arg(fileName));
+	}
+}
+
+void MainWindow::loadSynthPreset(QString fileName)
+{
+	QFile f(fileName);
+	if (f.open(QIODevice::ReadOnly)) {
+		QString fileData(f.readAll());
+		f.close();
+		QStringList lines = fileData.split("\n");
+		if (lines.isEmpty() || lines.takeFirst() != "PRESET:Synthesizer Presets") {
+			QMessageBox::critical(this, tr("Error"), tr("Wrong synth preset format."));
+			return;
+		}
+		if (lines.size() == 3) {
+			// Discard preset name (at position 0)
+			setSynthesisParameters(lines.at(1).split("||"));
+		} else {
+			QMessageBox::critical(this, tr("Error"), tr("Format not recognized."));
+		}
+	} else {
+		QMessageBox::critical(this, tr("Error"), tr("Could not load file.\n%1").arg(fileName));
+	}
+}
+
 void MainWindow::setAnalysisParameters(QStringList parameters)
 {
-	if (parameters.size() < 13) {
+	if (parameters.size() < 17) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
@@ -307,11 +328,13 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 	ui->transientsCheckBox->setChecked(parameters.at(12) == "TR");
 	ui->transTholdSpinBox->setValue(parameters.at(13).toDouble());
 	ui->maxFreqDevSpinBox->setValue(parameters.at(14).toDouble());
+	ui->nbdThreshSpinBox->setValue(parameters.at(15).toDouble());
+	ui->noisynessDial->setValue(parameters.at(16).toDouble());
 }
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
 {
-	if (parameters.size() != 11) {
+	if (parameters.size() < 13) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
@@ -324,9 +347,11 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	ui->maxJumpSpinBox->setValue(parameters.at(6).toDouble());
 	ui->randomFreqSpinBox->setValue(parameters.at(7).toDouble());
 	ui->useCurvesCheckBox->setChecked(parameters.at(8) == "CV");
+	ui->outputChannelsSpinBox->setValue(parameters.at(9).toInt());
+	ui->multipleFilesCheckBox->setChecked(parameters.at(10) == "MF");
 
 	QList<QPointF> fmPoints;
-	QStringList pointsData = parameters.at(9).split(":");
+	QStringList pointsData = parameters.at(11).split(":");
 	int numPoints = pointsData.takeFirst().toInt();
 	QStringList pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -345,7 +370,7 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	m_freqPlotFm->setPoints(fmPoints);
 
 	QList<QPointF> amPoints;
-	pointsData = parameters.at(10).split(":");
+	pointsData = parameters.at(12).split(":");
 	numPoints = pointsData.takeFirst().toInt();
 	pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -404,6 +429,8 @@ void MainWindow::readSettings()
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
 	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
 	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
+	ui->nbdThreshSpinBox->setValue(s.value("nbdThreshold", 0.13).toDouble());
+	ui->noisynessDial->setValue(s.value("noisyness", 50).toInt());
 	ui->multipleFilesCheckBox->setChecked(s.value("multipleFiles").toBool());
 	ui->useCurvesCheckBox->setChecked(s.value("useCurves").toBool());
 	QList<QVariant> points = s.value("fmPoints").toList();
@@ -463,6 +490,8 @@ void MainWindow::writeSettings()
 	s.setValue("maxJump", ui->maxJumpSpinBox->value());
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
+	s.setValue("nbdThreshold", ui->nbdThreshSpinBox->value());
+	s.setValue("noisyness", ui->noisynessDial->value());
 	s.setValue("useCurves", ui->useCurvesCheckBox->isChecked());
 	QList<QPointF> points = m_freqPlotFm->getPoints();
 	QVariantList finalPoints;
@@ -498,16 +527,17 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double minPeak,
 							 double resolution2, double hop2, double sidelobes2,
 							 bool useTransients, double transThold,
-							 double maxFreqDev)
+							 double maxFreqDev,
+							 double nbdThreshold, double noisyness)
 {
-	//  qDebug() << "MainWindow::processFile() " <<  inputName << " "
-	//       <<  outputName << " " << numChnls << modAmount;
+	qDebug() << "MainWindow::processFile() " <<  inputName << " "
+			 <<  outputName << " " << numChnls << modAmount;
 	int numOscillators = 1024;
 	int bufferSize = 512;
 	double sampleRate = 44100;
 	if (!QFile::exists(inputName)) {
 		QMessageBox::critical(this, "Error",
-							  "Could not find file.");
+							  tr("Could not find file:\%1").arg(inputName));
 		return;
 	}
 	if (inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
@@ -554,6 +584,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
 		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
 		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);
+		synth.setParameter(Synth::SP_PARAM_NBD_THRESH, nbdThreshold);
+		synth.setParameter(Synth::SP_PARAM_NOISYNESS, noisyness);
 		QList<ModBreakpoint> fmPoints_;
 		QList<ModBreakpoint> amPoints_;
 		if (useCurves) {
@@ -600,7 +632,6 @@ void MainWindow::processFile(QString inputName, QString outputName,
 			// winsize + 2*hopsize / buffer size (rounded upwards)
 		}
 		m_running = false;
-		ui->processButton->setChecked(false);
 #ifdef SP_STORE_INTERNAL_DATA
 		InternalData d = synth.getAnalysisData();
 		for (int i = 0; i < d.samples.size(); i++) {
@@ -612,7 +643,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 
 #endif
 		std::cerr << "---END---" << std::endl;
-		qDebug() << "FileSynth::syntheziseFile() " << outputName
+		qDebug() << " " << outputName
 				  << " process time:" << (clock() - startTime)/(double) CLOCKS_PER_SEC
 				  << " secs.";
 	}

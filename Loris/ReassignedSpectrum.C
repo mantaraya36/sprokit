@@ -404,6 +404,13 @@ ReassignedSpectrum::reassignedTime( long idx ) const
 	return timeCorrection( idx );
 }
 
+double ReassignedSpectrum::magnitude(long idx) const
+{
+	std::complex< double > bin = mMagnitudeTransform[idx];
+	double mag = sqrt(pow(bin.real(), 2) + pow(bin.imag(), 2));
+	return mag;
+}
+
 // ---------------------------------------------------------------------------
 //	reassignedMagnitude
 // ---------------------------------------------------------------------------

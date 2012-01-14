@@ -143,8 +143,9 @@ public:
     //! computed at the specified transform index.
     //!
     //! \param  idx the frequency sample at which to evaluate the
-    //!         transform
+	//!         transform
 	double reassignedTime( long idx ) const;
+	double magnitude( long idx ) const;
 
 //	--- reassignment operations ---
 	

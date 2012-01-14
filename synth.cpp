@@ -130,6 +130,12 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 //			setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
 		}
 		break;
+	case SP_PARAM_NBD_THRESH:
+		m_loris->setNbdThreshold(value);
+		break;
+	case SP_PARAM_NOISYNESS:
+		m_loris->setNoisyness(value);
+		break;
 	case SP_PARAM_SIDELOBES2:
 		m_loris->setSidelobeLevel2(value);
 //		setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));

@@ -32,6 +32,7 @@ public Q_SLOTS:
 signals:
 	void requestStorePreset(QListWidgetItem *item);
 	void setPresetContents(QStringList contents);
+	void requestLoadPreset(QString fileName);
 
 private:
 	Ui::PresetsWidget *ui;

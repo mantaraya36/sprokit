@@ -26,6 +26,8 @@ public slots:
 	void process();
 	void storeAnalysisPresetInItem(QListWidgetItem *item);
 	void storeSynthesisPresetInItem(QListWidgetItem *item);
+	void loadAnalysisPreset(QString fileName);
+	void loadSynthPreset(QString fileName);
 	void setAnalysisParameters(QStringList parameters);
 	void setSynthesisParameters(QStringList parameters);
 
@@ -59,7 +61,7 @@ private:
 					 double minPeak,
 					 double resolution2, double hop2, double sidelobes2,
 					 bool useTransients, double transThold,
-					 double maxFreqDev);
+					 double maxFreqDev, double nbdThreshold, double noisyness);
 
 private slots:
 	void browseInput();

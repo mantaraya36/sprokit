@@ -53,6 +53,9 @@ class SpectralPeak
 private:
 
     int m_timeSamples;
+	int m_peakStart; // FFT bin index where peak starts (previous minimum)
+	int m_peakEnd; // FFT bin index where peak ends (next minimum)
+	double m_nbd; // NBD value
     Breakpoint m_breakpoint;
 
 public:
@@ -65,6 +68,9 @@ public:
     //  --- access ---
     
     double timeSamples( void ) const { return m_timeSamples; }
+	int start( void ) const { return m_peakStart; }
+	int end( void ) const { return m_peakEnd; }
+	double nbd( void ) const { return m_nbd; }
     
     double amplitude( void ) const { return m_breakpoint.amplitude(); }
     double frequency( void ) const { return m_breakpoint.frequency(); }
@@ -74,6 +80,9 @@ public:
     
     void setAmplitude( double x ) { m_breakpoint.setAmplitude(x); }
     void setBandwidth( double x ) { m_breakpoint.setBandwidth(x); }
+	void setPeakStart( int index ) { m_peakStart = index; }
+	void setPeakEnd( int index ) { m_peakEnd = index; }
+	void setNbd( double nbd ) { m_nbd = nbd;}
     
     //  this REALLY shouldn't be in here...
     void addNoiseEnergy( double enoise ) { m_breakpoint.addNoiseEnergy(enoise); }

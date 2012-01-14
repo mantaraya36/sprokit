@@ -45,13 +45,14 @@
 
 
 #include <cmath>    //  for abs and fabs
+#include <cassert>
 
 
 // define this to use local minima in frequency
 // reassignment to detect "peaks", otherwise 
 // magnitude peaks are used.
-#define USE_REASSIGNMENT_MINS 1
-//#undef USE_REASSIGNMENT_MINS
+//#define USE_REASSIGNMENT_MINS 1
+#undef USE_REASSIGNMENT_MINS
 
 
 //	begin namespace
@@ -101,6 +102,7 @@ SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum,
                                                 double minFrequency )
 {
 	using namespace std; // for abs and fabs
+	assert(false); // Force error
 
 	const double sampsToHz = mSampleRate / spectrum.size();
 //	const double oneOverSR = 1. / mSampleRate;
@@ -221,28 +223,43 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 	Peaks peaks;
 	
 	int start_j = 1, end_j = (spectrum.size() / 2) - 2;
+
+// FIXME put back filtering by low frequency threshold
+//	double fsample = start_j;
+//	do
+//	{
+//	    fsample = spectrum.reassignedFrequency( start_j++ );
+//	} while( fsample < minFreqSample );
+
+	int peak_start = 0;
 	
-	double fsample = start_j;
-	do 
-	{
-	    fsample = spectrum.reassignedFrequency( start_j++ );
-	} while( fsample < minFreqSample );
-	
-	for ( int j = start_j; j < end_j; ++j ) 
+
+	for ( int j = start_j; j < end_j; ++j )
 	{	 
+		if ( spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j-1) &&
+			 spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j+1) )
+		{
+			peak_start = j;
+			if (peaks.size() > 0) {
+				SpectralPeak &p = peaks.back();
+				p.setPeakEnd(j);
+			}
+		}
+
 		if ( spectrum.reassignedMagnitude(j) > spectrum.reassignedMagnitude(j-1) && 
 			 spectrum.reassignedMagnitude(j) > spectrum.reassignedMagnitude(j+1) ) 
-		{				
-			//	skip low-frequency peaks:
+		{
+			// TODO this thinning of peaks should occur in the thin peaks function, not here!
+//			//	skip low-frequency peaks:
 			double fsample = spectrum.reassignedFrequency( j );
-			if ( fsample < minFreqSample )
-				continue;
+//			if ( fsample < minFreqSample )
+//				continue;
 
-			//	skip peaks with large time corrections:
+//			//	skip peaks with large time corrections:
 			double timeCorrectionSamps = spectrum.reassignedTime( j );
-			if ( fabs(timeCorrectionSamps) > maxCorrectionSamples ) {
-				continue;
-			}
+//			if ( fabs(timeCorrectionSamps) > maxCorrectionSamples ) {
+//				continue;
+//			}
 				
 			double mag = spectrum.reassignedMagnitude( j );
 			double phase = spectrum.reassignedPhase( j );
@@ -258,8 +275,17 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 			double time = timeCorrectionSamps * oneOverSR;
 			Breakpoint bp ( fsample * sampsToHz, mag, bw, phase );
 			peaks.push_back( SpectralPeak( time, bp ) );
+			SpectralPeak &p = peaks.back();
+			p.setPeakStart(j);
+			p.setPeakEnd(0);
 						
 		}	//	end if itsa peak
+	}
+	if (peaks.size() > 0) { // For last peak
+		SpectralPeak &p = peaks.back();
+		if (p.end() == 0) {
+			p.setPeakEnd(spectrum.size() / 2);
+		}
 	}
 	
     /*

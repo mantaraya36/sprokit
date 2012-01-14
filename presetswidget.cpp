@@ -124,27 +124,9 @@ void PresetsWidget::savePreset()
 
 void PresetsWidget::loadPreset()
 {
-	QString fileName = QFileDialog::getOpenFileName(this, tr("Save Preset"));
+	QString fileName = QFileDialog::getOpenFileName(this, tr("Load Preset"));
 	if (fileName.isEmpty()) {
 		return;
 	}
-	QFile f(fileName);
-	if (f.open(QIODevice::ReadOnly)) {
-		QString fileData(f.readAll());
-		f.close();
-		QStringList lines = fileData.split("\n");
-		if (lines.isEmpty() || lines.takeFirst() != "PRESET:" + this->windowTitle()) {
-			QMessageBox::critical(this, tr("Error"), tr("Wrong preset format."));
-			return;
-		}
-		if (lines.size() == 3) {
-			QListWidgetItem *newItem = new QListWidgetItem(lines.at(0),ui->listWidget);
-			newItem->setData(Qt::UserRole, QVariant(lines.at(1).split("||")));
-			ui->listWidget->addItem(newItem);
-		} else {
-			QMessageBox::critical(this, tr("Error"), tr("Format not recognized."));
-		}
-	} else {
-		QMessageBox::critical(this, tr("Error"), tr("Could not load file."));
-	}
+	emit(requestLoadPreset(fileName));
 }
