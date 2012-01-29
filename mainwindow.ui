@@ -563,13 +563,13 @@
             <double>0.050000000000000</double>
            </property>
            <property name="maximum">
-            <double>0.300000000000000</double>
+            <double>0.500000000000000</double>
            </property>
            <property name="singleStep">
             <double>0.010000000000000</double>
            </property>
            <property name="value">
-            <double>0.130000000000000</double>
+            <double>0.400000000000000</double>
            </property>
           </widget>
          </item>
@@ -649,7 +649,7 @@
      <x>0</x>
      <y>0</y>
      <width>791</width>
-     <height>23</height>
+     <height>27</height>
     </rect>
    </property>
   </widget>
@@ -709,8 +709,8 @@
      <y>420</y>
     </hint>
     <hint type="destinationlabel">
-     <x>486</x>
-     <y>239</y>
+     <x>491</x>
+     <y>235</y>
     </hint>
    </hints>
   </connection>
@@ -725,8 +725,8 @@
      <y>420</y>
     </hint>
     <hint type="destinationlabel">
-     <x>380</x>
-     <y>239</y>
+     <x>385</x>
+     <y>235</y>
     </hint>
    </hints>
   </connection>
@@ -741,8 +741,8 @@
      <y>420</y>
     </hint>
     <hint type="destinationlabel">
-     <x>380</x>
-     <y>206</y>
+     <x>385</x>
+     <y>204</y>
     </hint>
    </hints>
   </connection>
@@ -757,8 +757,8 @@
      <y>420</y>
     </hint>
     <hint type="destinationlabel">
-     <x>486</x>
-     <y>206</y>
+     <x>491</x>
+     <y>204</y>
     </hint>
    </hints>
   </connection>
@@ -773,8 +773,8 @@
      <y>420</y>
     </hint>
     <hint type="destinationlabel">
-     <x>380</x>
-     <y>276</y>
+     <x>385</x>
+     <y>270</y>
     </hint>
    </hints>
   </connection>
@@ -789,8 +789,8 @@
      <y>420</y>
     </hint>
     <hint type="destinationlabel">
-     <x>486</x>
-     <y>276</y>
+     <x>491</x>
+     <y>270</y>
     </hint>
    </hints>
   </connection>

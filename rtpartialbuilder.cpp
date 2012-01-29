@@ -45,7 +45,8 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 	while (p != NULL) { // Find the closest match for peak from partial list.
 		if (!(p->partial->lastBreakpointAt(frameTime)) ) { // Only check for match if partial doesn't already have a breakpoint
 			double f1 = p->partial->getLastBreakPoint().frequency();
-			if ( f2 > f1 - m_maxDrift  && f2 < f1 + m_maxDrift  ) { // Peak falls within acceptable range
+			double amp1 = p->partial->getLastBreakPoint().amplitude();
+			if ( f2 > f1 - m_maxDrift  && f2 < f1 + m_maxDrift && amp1 != 0  ) { // Peak falls within acceptable range
 				if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
 					matched = true;
 					break;
