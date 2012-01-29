@@ -7,8 +7,7 @@
 
 RtPartialBuilder::RtPartialBuilder(double driftFactor)
 {
-	assert(driftFactor > 0 && driftFactor < 1);
-	m_driftFactor = driftFactor;
+	m_maxDrift = driftFactor;
 	m_minNumWindows = 2;
 }
 
@@ -46,7 +45,7 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 	while (p != NULL) { // Find the closest match for peak from partial list.
 		if (!(p->partial->lastBreakpointAt(frameTime)) ) { // Only check for match if partial doesn't already have a breakpoint
 			double f1 = p->partial->getLastBreakPoint().frequency();
-			if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor)  ) { // Peak falls within acceptable range
+			if ( f2 > f1 - m_maxDrift  && f2 < f1 + m_maxDrift  ) { // Peak falls within acceptable range
 				if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
 					matched = true;
 					break;

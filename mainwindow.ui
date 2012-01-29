@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>791</width>
-    <height>669</height>
+    <height>678</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -500,15 +500,12 @@
          <item row="10" column="0">
           <widget class="QLabel" name="label_18">
            <property name="text">
-            <string>Max. freq. dev. (%)</string>
+            <string>Max. freq. dev. (Hz)</string>
            </property>
           </widget>
          </item>
          <item row="10" column="1">
           <widget class="QDoubleSpinBox" name="maxFreqDevSpinBox">
-           <property name="suffix">
-            <string>%</string>
-           </property>
            <property name="decimals">
             <number>1</number>
            </property>
@@ -516,6 +513,12 @@
             <double>0.100000000000000</double>
            </property>
            <property name="maximum">
+            <double>500.000000000000000</double>
+           </property>
+           <property name="singleStep">
+            <double>5.000000000000000</double>
+           </property>
+           <property name="value">
             <double>100.000000000000000</double>
            </property>
           </widget>

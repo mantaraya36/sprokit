@@ -177,7 +177,7 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		m_loris->setUseThreshold(value == 1);
 		break;
 	case SP_PARAM_MAX_FREQ_DEV:
-		m_loris->setMaxFreqDev(value);
+		m_loris->setMaxDrift(value);
 		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);

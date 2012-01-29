@@ -13,6 +13,9 @@ public:
 
 	void buildPartials(Loris::Peaks & peaks, PartialCollection *partialCollection,
 					   unsigned long frameTime );
+
+	void setMaxDrift(double maxDrift) {m_maxDrift = maxDrift;}
+
 #ifdef SP_STORE_INTERNAL_DATA
 	int getNumRejected() {return m_numRejected;}
 	int getNumUnavailable() {return m_unavailable;}
@@ -32,8 +35,8 @@ private:
 	/// Check whether the peakFrequency has a better match to partialFrequency within the peaks list.
 	bool hasBetterMatch(double peakFrequency, double partialFrequency, Loris::Peaks & peaks);
 
-	/// Maximum
-	double m_driftFactor;
+	/// Maximum frequency deviation between breakpoints
+	double m_maxDrift;
 	/// Minimum number of windows where a peak must be present to qualify as a partial
 	int m_minNumWindows;
 #ifdef SP_STORE_INTERNAL_DATA
