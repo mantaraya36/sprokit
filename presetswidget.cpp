@@ -102,20 +102,18 @@ void PresetsWidget::savePreset()
 		QMessageBox::critical(this, tr("Error"), tr("Please select a preset to save."));
 		return;
 	}
-	QString fileName = QFileDialog::getSaveFileName(this, tr("Save Preset"));
+	QString fileName = QFileDialog::getSaveFileName(this, tr("Save Preset"), QDir::homePath());
 	if (fileName.isEmpty()) {
 		return;
 	}
 	QFile f(fileName);
-	if (f.open(QIODevice::WriteOnly)) {
-		f.write(QString("PRESET:" + this->windowTitle() + "\n").toLocal8Bit());
-		QListWidgetItem *item = ui->listWidget->currentItem();
-		QByteArray data;
-		data.append(item->text());
-		data.append("\n");
-		data.append(item->data(Qt::UserRole).toStringList().join("||").toLocal8Bit());
-		data.append("\n");
-		f.write(data);
+	QListWidgetItem *item = ui->listWidget->currentItem();
+	QString presetText = "PRESET:" + this->windowTitle() + "\n";
+	presetText += item->text() + "\n";
+	presetText += item->data(Qt::UserRole).toStringList().join("||") + "\n";
+	qDebug() << "PresetsWidget::savePreset() " << fileName << presetText ;
+	if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+		f.write(presetText.toLocal8Bit());
 		f.close();
 	} else {
 		QMessageBox::critical(this, tr("Error"), tr("Could not save file."));

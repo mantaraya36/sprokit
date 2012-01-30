@@ -96,16 +96,13 @@ FileSynth::~FileSynth()
 	}
 	free(m_intBuf);
 	int i = 0;
-	while (m_inBufs[i]) {
+	for (int i = 0; i < m_numInFileChnls; i++) {
 		free(m_inBufs[i]);
-		i++;
 	}
 	free (m_inBufs);
 	free(m_outBuf);
-	i = 0;
-	while (m_outBufs[i]) {
+	for (int i = 0; i < m_numOutChnls; i++) {
 		free(m_outBufs[i]);
-		i++;
 	}
 	free (m_outBufs);
 }
