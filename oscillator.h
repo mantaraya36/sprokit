@@ -31,17 +31,17 @@ public:
 	  */
 	void setTable(double *table);
 
-	/** \brief Forces the oscillator to a certain phase value
+	/** \brief Sets current oscillator phase
 	  \param phase Phase value in radians. Must be between 0 -> 2pi. Unlike most other places, phase is given here in radians.
 	  */
-	void setPhase(double phase);
+	void setCurrentPhase(double phase);
 	/** \brief Produces next sample
 	* \param frequency The frequency of the oscillator
 	* \param phase The phase for the current breakpoint for the oscillator. Phase is in radians (0 -> 2pi)
 	* \param amplitude The amplitude of the next sample
 	* \return The oscillator sample
 	*/
-	double next(double frequency, double phase, double amplitude);
+	double next(double frequency,double amplitude);
 
 private:
 	/// one over audio sampling rate

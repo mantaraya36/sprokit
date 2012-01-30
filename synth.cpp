@@ -295,6 +295,11 @@ void Synth::synthesizeBuffer(int bufsize)
 			RtBreakPoint bp = p->partial->next(m_elapsedSamples + j - m_latency);
 			if (bp.amplitude() == 0) {
 				m_modulators->nextPosition();
+				if (bp.frequency() > 0) { // The partial is starting
+					for (int i = 0; i < m_numOutChnls; i++) { // So set phase for all channels to the partial's starting phase
+						p->partial->m_oscillators[i].setCurrentPhase(bp.phase());
+					}
+				}
 				continue;
 			}
 			for (int i = 0; i < m_numOutChnls; i++) {
@@ -306,7 +311,6 @@ void Synth::synthesizeBuffer(int bufsize)
 				double value;
 				value = p->partial->m_oscillators[i].next(
 							bp.frequency() * (1 + (mod.pm * m_fmDepth * fmForFrequency(bp.frequency()))),
-							bp.phase(),
 							bp.amplitude() * (1 + (mod.am * m_amDepth * amForFrequency(bp.frequency()))) * bwmod);
 				m_outBufs[i][j] += (value * m_mix);
 			}

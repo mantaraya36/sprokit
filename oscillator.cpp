@@ -29,8 +29,9 @@ void Oscillator::setTable(double *table)
 	m_table = table;
 }
 
-void Oscillator::setPhase(double phase)
+void Oscillator::setCurrentPhase(double phase)
 {
+	phase = 0;
 	assert(phase >= 0 && phase <= 2.0 *M_PI);
 #ifdef OSC_SINE_FUNC
 	m_currentPhase = phase;
@@ -39,12 +40,12 @@ void Oscillator::setPhase(double phase)
 #endif
 }
 
-double Oscillator::next(double frequency, double phaseOffset, double amplitude)
+double Oscillator::next(double frequency, double amplitude)
 {
 //	assert(frequency >= 0 && frequency < 1.0/(m_samplePeriod * 2.0) && m_currentPhase >= 0);
 	assert(m_currentPhase >= 0);
-	if (frequency > 1.0/(m_samplePeriod * 2.0)) {
-		frequency =  1.0/(m_samplePeriod * 2.0);
+	if (frequency > 20000) {
+		frequency =  20000;
 	} else if (frequency < 30) {
 		frequency = 30;
 	}
@@ -55,13 +56,9 @@ double Oscillator::next(double frequency, double phaseOffset, double amplitude)
 	m_phaseSkip = 2 * M_PI * m_samplePeriod * frequency;
 #else
 	assert(m_table != 0);
-	double frac, delta, offset;
+	double frac, delta;
 	int ibase,inext;
 	m_phaseSkip = OSCILLATOR_TABLE_SIZE * frequency * m_samplePeriod;
-	offset = phaseOffset * OSCILLATOR_TABLE_SIZE / (2 * M_PI);
-	if (amplitude == 0) {
-		m_currentPhase = offset; // Lock phase to starting value
-	}
 	//  std::cerr << "Oscillator::next " << frequency << "--" << offset << std::endl;
 	ibase = (int) (m_currentPhase);  // Integer index
 	frac = m_currentPhase - ibase; // Fraction for interpolation

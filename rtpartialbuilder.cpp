@@ -35,7 +35,7 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 										 PartialNode *startPartial,
 										 unsigned long frameTime)
 {
-	assert(peak->frequency() < 22050);
+//	assert(peak->frequency() < 22050);
 	assert(peak->amplitude() > 0);
 	PartialNode *p = startPartial;
 	PartialNode *lastp = NULL;
