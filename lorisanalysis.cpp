@@ -34,7 +34,7 @@ static unsigned long nextPO2( unsigned long N )
 /// \todo Use spectrum buffer to calculate stochastic part.
 LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 							 double sampleRate, double minFrequency,
-							 double windowWidthHz , unsigned int maxPartials)
+							 double windowWidthHz , unsigned int maxPartials, double maxDrift)
 {
 	m_spectrum = 0;
 	m_winBuffer = 0;
@@ -44,76 +44,45 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 	m_processedSamples = 0;
 	m_freqFloor = minFrequency;
 	m_ampFloor = -90.0;
-	m_maxFreqDev = 0.05;
 	m_windowWidth = windowWidthHz;
 	m_sideLobeHysteresis = 30.0;
 	m_sideLobeLevel = m_ampFloor;
 	m_partialCollection = partialCollection;
 	setResolution(windowWidthHz);
 
-#ifdef SP_INTERNAL_ANALYSIS
-	m_breakPoints = (BreakPoint *) calloc(SP_MAX_BREAKPOINTS, sizeof(BreakPoint));
-	for (unsigned int i = 0 ; i < SP_MAX_BREAKPOINTS ; i++ ) {
-		m_breakPoints[i].amp = (double *) calloc (m_maxPartials, sizeof(double));
-		m_breakPoints[i].freq = (double *) calloc (m_maxPartials, sizeof(double));
-		m_breakPoints[i].phs = (double *) calloc (m_maxPartials, sizeof(double));
-		m_breakPoints[i].bw = (double *) calloc (m_maxPartials, sizeof(double));
-		m_breakPoints[i].offset = (double *) calloc (m_maxPartials, sizeof(double));
-		m_breakPoints[i].numPartials = 0;
-	}
-	m_numBreakPoints = 0;
-	m_fftnew = (fftw_complex*) fftw_malloc(sizeof(fftw_complex) * m_winsize);
-	m_windowfn =  (double *) calloc (m_winsize, sizeof(double));
-	fillWindowFn(m_winsize, alpha);
-	m_plan = fftw_plan_dft_r2c_1d(m_winsize,  m_buffer, m_fftnew, FFTW_ESTIMATE);
-	//  fftw_print_plan(m_plan);
-#else
+#ifdef SP_STORE_INTERNAL_DATA
+	m_outFile.setFileName("out.txt");
+	m_outFile.open(QIODevice::WriteOnly | QIODevice::Text);
+#endif
 
 	m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTimeSamples);
-	m_builder = new RtPartialBuilder(m_maxFreqDev);
-#endif
+	m_builder = new RtPartialBuilder(maxDrift);
 }
 
 LorisAnalysis::~LorisAnalysis()
 {
 	free(m_winBuffer);
 	free(m_inputBuffer);
-#ifdef SP_INTERNAL_ANALYSIS
-	free(m_fftnew);
-	free(m_windowfn);
-	fftw_destroy_plan(m_plan);
-	for (unsigned int i = 0 ; i < SP_MAX_BREAKPOINTS ; i++ ) {
-		free(m_breakPoints[i].amp);
-		free(m_breakPoints[i].freq);
-		free(m_breakPoints[i].phs);
-		free(m_breakPoints[i].bw);
-		free(m_breakPoints[i].offset);
-	}
-	for (int i = 0; i < m_maxPartials; i++) {
-		free(m_partials[i].partial);
-	}
-	free(m_breakPoints);
-#else
+#ifdef SP_STORE_INTERNAL_DATA
+	m_outFile.close();
+#endif
 	free(m_spectrum);
 	free(m_selector);
 	free(m_builder);
-#endif
 }
 
 void LorisAnalysis::reset()
 {
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
-#ifdef SP_INTERNAL_ANALYSIS
-	m_numBreakPoints = 0;
+#ifdef SP_STORE_INTERNAL_DATA
+	m_outFile.close();
+	m_outFile.open(QIODevice::WriteOnly | QIODevice::Text);
 #endif
 }
 
 void LorisAnalysis::setResolution(double resolution)
 {
-#ifdef SP_INTERNAL_ANALYSIS
-
-#else
 	m_windowWidth = resolution * 2;
 	m_winshape = Loris::KaiserWindow::computeShape(-m_sideLobeLevel );
 	m_winsize = Loris::KaiserWindow::computeLength( m_windowWidth / m_srate, m_winshape );
@@ -145,7 +114,7 @@ void LorisAnalysis::setResolution(double resolution)
 	m_inputBuffer = (double *) calloc (SP_IN_BUFFER_SIZE, sizeof(double));
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
-#endif
+
 	std::cerr << "Kaiser window " << m_winsize << " shape: " << m_winshape << " Hopsize: " << m_hopsize <<std::endl;
 }
 
@@ -170,9 +139,6 @@ void LorisAnalysis::setHop(double hop)
 
 void LorisAnalysis::setResolution2(double resolution)
 {
-#ifdef SP_INTERNAL_ANALYSIS
-
-#else
 	m_windowWidth2 = resolution * 2;
 	m_winshape2 = Loris::KaiserWindow::computeShape(-m_sideLobeLevel2 );
 	m_winsize2 = Loris::KaiserWindow::computeLength( m_windowWidth2 / m_srate, m_winshape2 );
@@ -186,7 +152,6 @@ void LorisAnalysis::setResolution2(double resolution)
 	Loris::KaiserWindow::buildWindow( m_window2, m_winshape2 );
 	Loris::KaiserWindow::buildTimeDerivativeWindow( m_windowDerivative2, m_winshape2 );
 
-#endif
 	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
 }
 
@@ -204,6 +169,11 @@ void LorisAnalysis::setHop2(double hop)
 	}
 	m_hopsize2 = hop * m_srate;
 	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
+}
+
+void LorisAnalysis::setMaxDrift(double maxDrift)
+{
+	m_builder->setMaxDrift(maxDrift);
 }
 
 /** \todo Fix setting of breakpoint offset
@@ -232,19 +202,6 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 
 		std::auto_ptr< Loris::AssociateBandwidth > bwAssociator;
 		bwAssociator.reset( new Loris::AssociateBandwidth( 2000, m_srate ) );
-#ifdef SP_INTERNAL_ANALYSIS
-		double *winfn;
-		winfn = m_windowfn;
-		while (tailsz-- > 0) {
-			*buf++ = (*buft++)  * (*winfn++);
-		}
-		for (unsigned int i = 0; i < m_winsize - m_tailSize; i++) { /* copy new buffer while transforming to double */
-			//      std::cerr << "LorisAnalysis::processBuffer "  << nsamps <<"--"<< m_tailSize << "...---" << *buf <<  std::endl;
-			*buf++ = (*bufin++  * *winfn++);
-		}
-		/* fftwf_  could be used to avoid the conversion to doubles, but this seems fast enough anyway and you get double precision */
-		fftw_execute(m_plan); // Remember to put windowing back if using this!
-#else
 		for (int i = 0; i < m_winsize + 1; i++) {
 			int winindex = m_inBufferRead + i;
 			while (winindex >= SP_IN_BUFFER_SIZE) {
@@ -304,33 +261,12 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		m_internalData.setMinReassignment(m_selector->m_minReassignment);
 		m_internalData.setAvgReassignment(m_selector->m_avgReassignment/m_selector->m_avgReassignmentCounter);
 #endif // SP_STORE_INTERNAL_DATA
-#endif // !SP_INTERNAL_ANALYSIS
 		totalsamps -= m_hopsize;
 		m_inBufferRead += m_hopsize;
 		while (m_inBufferRead > SP_IN_BUFFER_SIZE) {
 			m_inBufferRead = m_inBufferRead - SP_IN_BUFFER_SIZE;
 		}
 		m_processedSamples += m_hopsize;
-#ifdef SP_INTERNAL_ANALYSIS
-		if (m_numBreakPoints < SP_MAX_BREAKPOINTS) {
-			for (int i = 0; i < peaks.size(); i++) {
-				double newreal, newimag;
-				newreal = m_fftnew[i][0];
-				newimag = m_fftnew[i][1];
-				std::cerr << i << " - real " << newreal << " imag " << newimag << std::endl;
-				m_breakPoints[m_numBreakPoints].amp[i] = sqrt(newreal * newreal + newimag * newimag) * 2.0 /m_winsize;
-				m_breakPoints[m_numBreakPoints].freq[i] = ( i  != 0 ? m_srate * i / m_winsize : 0 );
-				m_breakPoints[m_numBreakPoints].phs[i] = atan2(newreal, newimag);
-				m_breakPoints[m_numBreakPoints].bw[i] = 0;
-			}
-			m_breakPoints[m_numBreakPoints].sampoffset = 0;   // Fix
-			m_breakPoints[m_numBreakPoints].numPartials = peaks.size();
-			m_numBreakPoints++;
-		}
-		else {
-			std::cerr << "LorisAnalysis::processBuffer SP_MAX_BREAKPOINTS exceeded" << std::endl;
-		}
-#else
 
 #ifdef SP_DIAGNOSTICS
 		PartialNode *p = m_partialCollection->partialsHead;
@@ -341,80 +277,25 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 						  << " " << b.totalTimeSamples() << " " << b.amplitude()
 						  << " " << b.frequency() << " " << b.phase()
 						  << " " << b.bw() << std::endl;
+#ifdef SP_STORE_INTERNAL_DATA
+				if (b.frequency() != -1) {
+					QByteArray d;
+					d.append(QString::number(p->number).toLocal8Bit());
+					d.append(" " + QString::number(b.totalTimeSamples()).toLocal8Bit());
+					d.append(" " + QString::number(b.amplitude()).toLocal8Bit());
+					d.append(" " + QString::number(b.frequency()).toLocal8Bit());
+					d.append(" " + QString::number(b.phase()).toLocal8Bit());
+					d.append(" " + QString::number(b.bw()).toLocal8Bit());
+					d.append("\n");
+					m_outFile.write(d);
+				}
+#endif
 			}
 			p = p->next;
 		}
 #endif
-
-#endif
 	}
 }
-
-#ifdef SP_INTERNAL_ANALYSIS
-/// \todo Check a minor discrepancy in the window values against numpy
-void LorisAnalysis::fillWindowFn(unsigned short size, double alpha)
-{
-	double *fn = m_windowfn;
-	double factor;
-	const unsigned int M = size - 1;
-	const double beta = M_PI * alpha;
-	const double invdenom = 1.0 / zerothInvBessel(beta);
-	double kvalue;
-	for (int i = 0; i < size; i++) {
-		factor = ((2.0 * i) / M) - 1.0;
-		kvalue = zerothInvBessel(beta * sqrt(1 - factor*factor)) * invdenom ;
-		*fn++ = kvalue;
-	}
-}
-
-void LorisAnalysis::fillTimeDerivativeFn(unsigned short size, double alpha )
-{
-	const unsigned int M = size - 1;
-	const double beta = M_PI * alpha;
-	double *fn = m_derivwinfn;
-	const double invm = 1.0 / M;
-	const double commonFac = - 2.0 * beta / (M * zerothInvBessel( beta ) );
-	*fn++ = 0.0;
-	for ( unsigned int n = 1; n < M; ++n )
-	{
-		const double K = (2.0 * n * invm) - 1.0;
-		const double arg = sqrt( 1.0 - (K * K) );
-		*fn++ = commonFac * firstInvBessel( beta * arg ) * K / arg;
-	}
-	*fn = 0.0;
-}
-
-double LorisAnalysis::zerothInvBessel(double x)
-{
-	double I0 = 0.0;
-	const double eps = 0.000000001;
-	double term = 1.0;
-	double m = 0.0;
-	while(term  > eps * I0)
-	{
-		I0 += term;
-		++m;
-		term *= (x*x) / (4*m*m);
-	}
-	return I0;
-}
-
-double LorisAnalysis::firstInvBessel(double x)
-{
-	// This function has better presicion than the one in Loris. Is more needed?
-	double I1 = 0.0;
-	const double eps = 0.000000001;
-	double term = .5*x;
-	double m = 0.0;
-	while(term  > eps * I1)
-	{
-		I1 += term;
-		++m;
-		term *= (x*x) / (4*m*(m+1));
-	}
-	return I1;
-}
-#else
 
 // ---------------------------------------------------------------------------
 //	can_mask
@@ -608,5 +489,3 @@ double LorisAnalysis::calculateNBD(int start, int end, Loris::ReassignedSpectrum
 	NBD = sqrt(B)/ L;
 	return NBD;
 }
-
-#endif

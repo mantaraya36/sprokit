@@ -177,7 +177,7 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		m_loris->setUseThreshold(value == 1);
 		break;
 	case SP_PARAM_MAX_FREQ_DEV:
-		m_loris->setMaxFreqDev(value);
+		m_loris->setMaxDrift(value);
 		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);
@@ -378,18 +378,23 @@ void Synth::setLatency(int latency)
 double Synth::amForFrequency(double frequency)
 {
 	Q_ASSERT(frequency < 22050 && frequency > 0.0);
-	QList<ModBreakpoint>::const_iterator it;
+	QList<ModBreakpoint>::const_iterator it = m_amModBreakpoints.constBegin();
 	QList<ModBreakpoint>::const_iterator end = m_amModBreakpoints.constEnd();
-	double oldFreq = 0.0, oldMod = 0.0;
+	ModBreakpoint oldbp = *it;
 	double mod = 1.0;
-	for (it = m_amModBreakpoints.constBegin(); it < end; it++) {
-		if ((*it).frequency > frequency || (it+1) == end) { // frequency falls between these two points
-			mod += (frequency - oldFreq) * ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
+	++it;
+	for (; it != end; ++it) {
+		ModBreakpoint bp = *it;
+		if (frequency > oldbp.frequency && frequency < bp.frequency) { // frequency falls between these two points
+			if (bp.frequency == oldbp.frequency) {
+				mod = oldbp.frequency;
+			} else {
+				mod =  (frequency - oldbp.frequency) * (bp.modulation - oldbp.modulation)
+						/(bp.frequency - oldbp.frequency);
+			}
 			break;
 		}
-		oldFreq = (*it).frequency;
-		oldMod = (*it).modulation;
-		mod = oldMod;
+		oldbp = bp;
 	}
 	return mod;
 }
@@ -397,18 +402,23 @@ double Synth::amForFrequency(double frequency)
 double Synth::fmForFrequency(double frequency)
 {
 	Q_ASSERT(frequency < 22050 && frequency > 0.0);
-	QList<ModBreakpoint>::const_iterator it;
+	QList<ModBreakpoint>::const_iterator it = m_fmModBreakpoints.constBegin();
 	QList<ModBreakpoint>::const_iterator end = m_fmModBreakpoints.constEnd();
-	double oldFreq = 0.0, oldMod = 0.0;
+	ModBreakpoint oldbp = *it;
 	double mod = 1.0;
-	for (it = m_fmModBreakpoints.constBegin(); it < end; it++) {
-		if ((*it).frequency > frequency || (it+1) == end) { // frequency falls between these two points
-			mod +=  (frequency - oldFreq) * ((*it).modulation - oldMod)/((*it).frequency - oldFreq);
+	++it;
+	for (; it != end; ++it) {
+		ModBreakpoint bp = *it;
+		if (frequency > oldbp.frequency && frequency < bp.frequency) { // frequency falls between these two points
+			if (bp.frequency == oldbp.frequency) {
+				mod = oldbp.frequency;
+			} else {
+				mod = oldbp.modulation +( (frequency - oldbp.frequency) * (bp.modulation - oldbp.modulation)
+						/(bp.frequency - oldbp.frequency) );
+			}
 			break;
 		}
-		oldFreq = (*it).frequency;
-		oldMod = (*it).modulation;
-		mod = oldMod;
+		oldbp = bp;
 	}
 	return mod;
 }

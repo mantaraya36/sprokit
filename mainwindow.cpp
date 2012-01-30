@@ -216,7 +216,7 @@ void MainWindow::process()
 	if (!ui->minPeakCheckBox->isChecked()) {
 		minPeak = -9999.0;
 	}
-	double maxFreqDev = ui->maxFreqDevSpinBox->value() / 100.0;
+	double maxFreqDev = ui->maxFreqDevSpinBox->value();
 	double sidelobes = ui->sidelobesSpinBox->value();
 	double sidelobes2 = ui->sidelobes2SpinBox->value();
 	bool useTransients = ui->transientsCheckBox->isChecked();

@@ -24,10 +24,12 @@ Ratios FrequencyBands::getRatios(double frequency)
 		rat.lowerCoefficient = 1 - rat.upperCoefficient;
 	}
 	else if (m_mode == BAND_EXPONENTIAL) {
+		assert(false);
 		/** \todo Implement BAND_EXPONENTIAL mode
 		  */
 	}
 	else if (m_mode == BAND_GAUSSIAN) {
+		assert(false);
 		/** \todo Implement BAND_GAUSSIAN mode
 		  */
 	}

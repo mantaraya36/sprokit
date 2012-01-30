@@ -272,9 +272,24 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 			
 			//	also store the corrected peak time in seconds, won't
 			//	be able to compute it later:
-			double time = timeCorrectionSamps * oneOverSR;
 			Breakpoint bp ( fsample * sampsToHz, mag, bw, phase );
-			peaks.push_back( SpectralPeak( time, bp ) );
+			peaks.push_back( SpectralPeak( timeCorrectionSamps, bp ) );
+#ifdef SP_STORE_INTERNAL_DATA
+			if (m_maxAbsReassignment < fabs(timeCorrectionSamps)) {
+				m_maxAbsReassignment = fabs(timeCorrectionSamps);
+			}
+			if (m_minAbsReassignment > fabs(timeCorrectionSamps)) {
+				m_minAbsReassignment = fabs(timeCorrectionSamps);
+			}
+			if (m_maxReassignment < timeCorrectionSamps) {
+				m_maxReassignment = timeCorrectionSamps;
+			}
+			if (m_minReassignment > timeCorrectionSamps) {
+				m_minReassignment = timeCorrectionSamps;
+			}
+			m_avgReassignment += timeCorrectionSamps;
+			m_avgReassignmentCounter++;
+#endif
 			SpectralPeak &p = peaks.back();
 			p.setPeakStart(j);
 			p.setPeakEnd(0);

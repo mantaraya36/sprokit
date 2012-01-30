@@ -26,6 +26,7 @@ public:
 
 #ifdef SP_STORE_INTERNAL_DATA
 #include <QList>
+#include <QFile>
 
 class InternalData
 {
@@ -89,7 +90,8 @@ class LorisAnalysis
 public:
 	LorisAnalysis(PartialCollection *partialCollection,
 				  double sampleRate = 44100.0, double minFrequency = 40,
-				  double windowWidthHz = 160, unsigned int maxPartials = 512 );
+				  double windowWidthHz = 160, unsigned int maxPartials = 512,
+				  double maxDrift = 100);
 	~LorisAnalysis();
 
 	void reset();
@@ -99,13 +101,12 @@ public:
 	void setResolution2(double resolution);
 	void setSidelobeLevel2(double level);
 	void setHop2(double hop);
-	void setDriftFactor(double factor) {m_maxFreqDev = factor;}
+	void setMaxDrift(double maxDrift);
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 	void setThreshold(double th) {m_threshold = th;}
 	void setUseThreshold(bool ut) {m_useThreshold = ut;}
 	void setMinPeak(double minPeak) {m_minPeakLin = pow(10, 0.05 * minPeak);}
-	void setMaxFreqDev(double maxFreqDev) {m_maxFreqDev = maxFreqDev;}
 	void setNbdThreshold(double nbdThreshold) {m_nbdThreshold = nbdThreshold;}
 	void setNoisyness(double noisyness) {m_noisyness = noisyness;}
 
@@ -122,11 +123,8 @@ public:
 	/// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
 	void processBuffer(double *inbuf, unsigned int nsamps);
 
-#ifdef SP_INTERNAL_ANALYSIS
-	BreakPoint *m_breakPoints;
-	int m_numBreakPoints;
-#endif
 #ifdef SP_STORE_INTERNAL_DATA
+	QFile m_outFile;
 	InternalData m_internalData;
 #endif
 
@@ -165,8 +163,6 @@ private:
 	double m_noisyness;
 
 	// Loris-specific parameters
-	/// Maximum drift factor in frequency when associating peaks
-	double m_maxFreqDev;
 	double m_sideLobeLevel;
 	double m_windowWidth;
 	double m_sideLobeLevel2;
@@ -187,22 +183,6 @@ private:
 	//!  amplitude threshold (negative)
 	double m_ampFloor;
 
-#ifdef SP_INTERNAL_ANALYSIS
-	/// Window function (Kaiser) used for internal code
-	double *m_windowfn;
-	/// Time derivative Window function (Kaiser) used for internal code
-	double *m_derivwinfn;
-	/// Pre-allocated buffer to store the complex fft analysis data
-	fftw_complex* m_fftnew;
-	fftw_plan m_plan;
-
-	/// Fill m_windowfn array with Kaiser window
-	void fillWindowFn(unsigned short size, double alpha);
-	/// Fill m_derivwinfn array with Kaiser window time derivative
-	void fillTimeDerivativeFn(unsigned short size, double alpha);
-	double zerothInvBessel(double x);
-	double firstInvBessel(double x);
-#else
 	/// Window function for Loris Kaiser class
 	std::vector<double> m_window;
 	/// Time derivative Window function for Loris Kaiser class
@@ -229,7 +209,6 @@ private:
 	Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime, Loris::ReassignedSpectrum *spectrum);
 	double calculateNBD(int start, int end, Loris::ReassignedSpectrum *spectrum);
 
-#endif
 };
 
 #endif // LORISANALYSIS_H
