@@ -158,7 +158,7 @@ ReassignedSpectrum::transform( const double * sampsBegin,
 	//	only if pos is too close to the start of 
 	//	the buffer:
 	long winBeginOffset = 0; 
-	if ( sampCenter - sampsBegin < (window().size() / 2) )
+	if ( sampCenter - sampsBegin < (int) (window().size() / 2) )
 	{
 		winBeginOffset = (window().size() / 2) - ( sampCenter - sampsBegin );
 	}			
@@ -506,8 +506,11 @@ ReassignedSpectrum::reassignedPhase( long idx ) const
     //  adjusted by 2Pi.
     //  
     //  What if the frequency estimate is bad? Corrupts the phase estimate too!
-	
-	return fmod( phase, 2. * Pi );
+	phase = fmod( phase, 2. * Pi );
+	while (phase < 0) {
+		phase += 2. * Pi;
+	}
+	return phase;
 }
 
 // ---------------------------------------------------------------------------
@@ -645,7 +648,7 @@ static inline void applyTimeRamp( vector< double > & w )
 	//	need a fractional value for even-length windows, a
 	//	whole number for odd-length windows:
 	double offset = 0.5 * ( w.size() - 1 );
-	for ( int k = 0 ; k < w.size(); ++k ) 
+	for ( unsigned int k = 0 ; k < w.size(); ++k )
 	{
 		w[ k ] *= ( k - offset );
 	}

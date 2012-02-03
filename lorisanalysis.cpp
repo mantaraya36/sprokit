@@ -397,18 +397,13 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 	if (it == peaks.end()) {
 		return beginRejected;
 	}
-	double maxAmp = (*it).amplitude(), minAmp = (*it).amplitude(), ampAvg = 0;
+	// Peaks are sorted so the maximum will be the first one.
+	double maxAmp = (*it).amplitude(), ampAvg = 0;
 	while ( it != peaks.end() ) {
 		Loris::SpectralPeak & pk = *it;
-		if (pk.amplitude() > maxAmp) {
-			maxAmp = pk.amplitude();
-		}
-		if (pk.amplitude() < minAmp) {
-			minAmp = pk.amplitude();
-		}
 		ampAvg += pk.amplitude();
 		++it;
-	} // FIXME: peaks are sorted! no need to iterate over them
+	}
 	ampAvg /= peaks.size(); // ampAvg is not being used, so might as well remove
 
 	if (m_useThreshold) {
@@ -469,13 +464,8 @@ double LorisAnalysis::calculateNBD(int start, int end, Loris::ReassignedSpectrum
 	double sum_k = 0, w = 0, B = 0, NBD, L;
 
 	for (int i = start; i <= end; i++) {
-		// FIXME magnitude spectrum should be precomputed as this calculation is done more times than necessary!
 		double mag = spectrum->magnitude(i);
 		sum_k += pow(mag,2);
-	}
-	for (int i = start; i <= end; i++) {
-		// FIXME magnitude spectrum should be precomputed as this calculation is done more times than necessary!
-		double mag = spectrum->magnitude(i);
 		w += (i * pow(mag,2));
 	}
 	w = w/sum_k;

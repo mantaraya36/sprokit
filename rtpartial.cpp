@@ -80,6 +80,9 @@ void RtPartial::startTrack(int timeOffsetSamples, long timeSamples,
 						   double phase, double bw)
 {
 	double prevphase = phase - (2 * M_PI * frequency * m_attTime);
+	while (prevphase < 0) {
+		prevphase += 2 * M_PI;
+	}
 	newBreakpoint(timeOffsetSamples - (m_attTime*m_sampleRate), timeSamples,
 				  frequency, 0.0, prevphase, bw); // Dummy needed for reading since first read index is discarded
 	newBreakpoint(timeOffsetSamples - (m_attTime*m_sampleRate), timeSamples,
@@ -162,13 +165,13 @@ RtBreakPoint RtPartial::next(long timeSamples)
 		} else {
 			assert(m_bp[m_bpReadIndex].frequency() != -1);
 			//    std::cerr << "RtPartial::next " <<timeSamples << "-" << m_bp[m_bpReadIndex].frequency() << "  " <<m_bp[m_bpReadIndex].amplitude() << std::endl;
-			if (m_bp[m_bpReadIndex].amplitude()) {
+			if (m_bp[m_bpReadIndex].amplitude() == 0) { // Partial is starting
 				m_current.setBreakpoint(0,0,
 										m_bp[m_bpReadIndex].frequency(),
 										m_bp[m_bpReadIndex].amplitude(),
 										m_bp[m_bpReadIndex].phase(),
 										m_bp[m_bpReadIndex].bw() );
-			} else { // Lock phase to start phase
+			} else { // Lock phase to start phase if continuing
 				m_current.setBreakpoint(0,0,
 										m_bp[m_bpReadIndex].frequency(),
 										m_bp[m_bpReadIndex].amplitude(),

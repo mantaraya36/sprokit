@@ -31,7 +31,6 @@ void Oscillator::setTable(double *table)
 
 void Oscillator::setCurrentPhase(double phase)
 {
-	phase = 0;
 	assert(phase >= 0 && phase <= 2.0 *M_PI);
 #ifdef OSC_SINE_FUNC
 	m_currentPhase = phase;

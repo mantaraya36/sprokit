@@ -89,7 +89,7 @@ class LorisAnalysis
 {
 public:
 	LorisAnalysis(PartialCollection *partialCollection,
-				  double sampleRate = 44100.0, double minFrequency = 40,
+				  double sampleRate = 44100.0, double minFrequency = 35,
 				  double windowWidthHz = 160, unsigned int maxPartials = 512,
 				  double maxDrift = 100);
 	~LorisAnalysis();

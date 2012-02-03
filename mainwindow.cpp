@@ -560,7 +560,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 	else { // Try to open as soundfile
 		FileSynth synth(sampleRate, 0, numChnls,
 						inputName.toStdString(), outputName.toStdString(),
-						numOscillators, 1, bufferSize, multipleFiles);
+						numOscillators, 0, bufferSize, multipleFiles);
 		synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
 		synth.setParameter(Synth::SP_PARAM_HOP, hop);
 		synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
@@ -633,13 +633,14 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		}
 		m_running = false;
 #ifdef SP_STORE_INTERNAL_DATA
-		InternalData d = synth.getAnalysisData();
-		for (int i = 0; i < d.samples.size(); i++) {
-			std::cout << d.samples[i] << " " << d.winsize[i] << " " << d.numRejected[i] << " " << d.maxAbsReassignment[i]
-					  << " " << (d.minAbsReassignment[i] == 9999 ? 0 : d.minAbsReassignment[i])
-					  << " " << d.avgReassignment[i] << " " << d.minReassignment[i]
-					  << " " << d.maxReassignment[i] << std::endl;
-		}
+//		InternalData d = synth.getAnalysisData();
+//		std::cout << "Reassignment report ---" << std::endl;
+//		for (int i = 0; i < d.samples.size(); i++) {
+//			std::cout << d.samples[i] << " " << d.winsize[i] << " " << d.numRejected[i] << " " << d.maxAbsReassignment[i]
+//					  << " " << (d.minAbsReassignment[i] == 9999 ? 0 : d.minAbsReassignment[i])
+//					  << " " << d.avgReassignment[i] << " " << d.minReassignment[i]
+//					  << " " << d.maxReassignment[i] << std::endl;
+//		}
 
 #endif
 		std::cerr << "---END---" << std::endl;

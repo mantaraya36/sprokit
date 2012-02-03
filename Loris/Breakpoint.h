@@ -79,7 +79,7 @@ public:
 	//!	\param 	b is the initial bandwidth.
 	//!	\param 	p is the initial phase, if specified (if unspecified, 0 
 	//!			is assumed).
- 	Breakpoint( double f, double a, double b, double p = 0. );
+	Breakpoint( double f, double a, double b, double p);
 
 	//	(use compiler-generated destructor, copy, and assign)
 	

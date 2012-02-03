@@ -8,7 +8,7 @@
 RtPartialBuilder::RtPartialBuilder(double driftFactor)
 {
 	m_maxDrift = driftFactor;
-	m_minNumWindows = 2;
+	m_minNumWindows = 0;
 }
 
 /// \todo is there a chance frameTime wraps around?
@@ -99,11 +99,11 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 	}  // If partial was the last active one on the list, the finishBuild function ensures the last partial is marked, as the marker (-1) will be overwritten here
 	if (isNewTrack) {
 		p->partial->startTrack(peak->timeSamples(),frameTime, peak->frequency(),
-							   peak->amplitude(), peak->createBreakpoint().phase(), peak->bandwidth());
+							   peak->amplitude(), peak->phase(), peak->bandwidth());
 	}
 	else {
 		p->partial->newBreakpoint(peak->timeSamples(), frameTime, peak->frequency(),
-								  peak->amplitude(), peak->createBreakpoint().phase(), peak->bandwidth());
+								  peak->amplitude(), peak->phase(), peak->bandwidth());
 	}
 	return p;
 }

@@ -33,7 +33,7 @@ public:
 	FileSynth(double sampleRate,
 			  int inChannel, int numOutChnls,
 			  std::string inputName,  std::string outputName,
-			  int numOscillators = 1024, int outBitDepth = 1, int bufferSize = 512,
+			  int numOscillators = 1024, int outBitDepth = 0, int bufferSize = 512,
 			  bool multipleFiles = true);
 	~FileSynth();
 

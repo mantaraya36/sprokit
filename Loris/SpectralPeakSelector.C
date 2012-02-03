@@ -216,20 +216,19 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 	using namespace std; // for abs and fabs
 
 	const double sampsToHz = mSampleRate / spectrum.size();
-	const double oneOverSR = 1. / mSampleRate;
+//	const double oneOverSR = 1. / mSampleRate;
 	const double minFreqSample = minFrequency / sampsToHz;
-        const double maxCorrectionSamples = mMaxTimeOffsetSamples;
+//        const double maxCorrectionSamples = mMaxTimeOffsetSamples;
 
 	Peaks peaks;
 	
 	int start_j = 1, end_j = (spectrum.size() / 2) - 2;
 
-// FIXME put back filtering by low frequency threshold
-//	double fsample = start_j;
-//	do
-//	{
-//	    fsample = spectrum.reassignedFrequency( start_j++ );
-//	} while( fsample < minFreqSample );
+	double fsample = start_j;
+	do
+	{
+		fsample = spectrum.reassignedFrequency( start_j++ );
+	} while( fsample < minFreqSample );
 
 	int peak_start = 0;
 	

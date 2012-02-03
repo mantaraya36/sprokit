@@ -58,6 +58,7 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 			}
 		}
 	}
+	fillModBuffer(10); // Just to make sure all modulators start out at a different point than 0!
 
 #ifdef USE_NOISE_FOR_BW
 	static const double Gain = 4.663939184e+04;

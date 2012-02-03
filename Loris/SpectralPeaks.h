@@ -74,6 +74,7 @@ public:
     
     double amplitude( void ) const { return m_breakpoint.amplitude(); }
     double frequency( void ) const { return m_breakpoint.frequency(); }
+	double phase( void ) const { return m_breakpoint.phase(); }
     double bandwidth( void ) const { return m_breakpoint.bandwidth(); }
     
     //  --- mutation ---
