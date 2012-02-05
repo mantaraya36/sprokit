@@ -189,9 +189,6 @@
            <property name="suffix">
             <string>%</string>
            </property>
-           <property name="decimals">
-            <number>1</number>
-           </property>
            <property name="maximum">
             <double>100.000000000000000</double>
            </property>
@@ -235,9 +232,6 @@
           <widget class="QDoubleSpinBox" name="amAmountSpinBox">
            <property name="suffix">
             <string>%</string>
-           </property>
-           <property name="decimals">
-            <number>1</number>
            </property>
            <property name="maximum">
             <double>100.000000000000000</double>
@@ -649,7 +643,7 @@
      <x>0</x>
      <y>0</y>
      <width>791</width>
-     <height>27</height>
+     <height>23</height>
     </rect>
    </property>
   </widget>
