@@ -31,8 +31,8 @@ RandomSpline::RandomSpline(int seed)
 #endif
 	m_previousBreakpoint = m_startBreakpoint
 			= m_endBreakpoint = m_nextBreakpoint = 0.0;
-	//  newBreakpoint(); // Pre-fill breakpoint history
-	//  newBreakpoint(); // Pre-fill breakpoint history
+	newBreakpoint(); // Pre-fill breakpoint history
+	newBreakpoint(); // Pre-fill breakpoint history
 	newBreakpoint(); // Pre-fill breakpoint history
 	newBreakpoint(); // Pre-fill breakpoint history
 }
@@ -51,7 +51,7 @@ double RandomSpline::next()
 void RandomSpline::newBreakpoint()
 {
 	double base = 0, temprange;
-	double newValue = m_nextBreakpoint;
+	double newValue;
 	temprange = m_maxJump * 2;
 	if (m_mode == CLAMP) {
 		if (m_nextBreakpoint > 0) { // positive

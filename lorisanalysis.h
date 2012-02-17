@@ -107,8 +107,6 @@ public:
 	void setThreshold(double th) {m_threshold = th;}
 	void setUseThreshold(bool ut) {m_useThreshold = ut;}
 	void setMinPeak(double minPeak) {m_minPeakLin = pow(10, 0.05 * minPeak);}
-	void setNbdThreshold(double nbdThreshold) {m_nbdThreshold = nbdThreshold;}
-	void setNoisyness(double noisyness) {m_noisyness = noisyness;}
 
 	/// Return a reference to the start of the sorted partials linked list
 	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
@@ -157,10 +155,6 @@ private:
 	long m_processedSamples;
 	/// It appears that sidelobes tend to have high bw from the time-frequency reassignment, so check for high bw in this range above m_ampFloor to discard harmonics
 	double m_sideLobeHysteresis;
-	/// NBD threshold (The range should be around 0.13 to 0.17)
-	double m_nbdThreshold;
-	/// Sinusoidality/Noisyness selector selects threshold between loudest noisy peak and softest sinusoid. From 0 to 1
-	double m_noisyness;
 
 	// Loris-specific parameters
 	double m_sideLobeLevel;

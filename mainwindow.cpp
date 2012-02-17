@@ -149,8 +149,10 @@ QStringList MainWindow::currentAnalysisSettings()
 	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
 	s << QString::number(ui->transTholdSpinBox->value());
 	s << QString::number(ui->maxFreqDevSpinBox->value());
+#ifdef CALCULATE_NBD
 	s << QString::number(ui->nbdThreshSpinBox->value());
 	s << QString::number(ui->noisynessDial->value());
+#endif
 	return s;
 
 }
@@ -231,8 +233,10 @@ void MainWindow::process()
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QList<QPointF> amPoints = m_freqPlotAm->getPoints();
 	double transThold = ui->transTholdSpinBox->value();
+#ifdef CALCULATE_NBD
 	double nbdThreshold = ui->nbdThreshSpinBox->value();
 	double noisyness = ui->noisynessDial->value()/100.0;
+#endif
 	ui->processButton->setText(tr("Stop"));
 	m_running = true;
 	processFile(inputName, outputName,
@@ -245,8 +249,8 @@ void MainWindow::process()
 				multipleFiles, useCurves, fmPoints, amPoints,
 				threshold, useThreshold, minPeak,
 				resolution2, hop2, sidelobes2, useTransients, transThold,
-				maxFreqDev,
-				nbdThreshold, noisyness);
+				maxFreqDev/*,
+				nbdThreshold, noisyness*/);
 	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
 }
@@ -328,8 +332,10 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 	ui->transientsCheckBox->setChecked(parameters.at(12) == "TR");
 	ui->transTholdSpinBox->setValue(parameters.at(13).toDouble());
 	ui->maxFreqDevSpinBox->setValue(parameters.at(14).toDouble());
+#ifdef CALCULATE_NBD
 	ui->nbdThreshSpinBox->setValue(parameters.at(15).toDouble());
 	ui->noisynessDial->setValue(parameters.at(16).toDouble());
+#endif
 }
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
@@ -429,8 +435,10 @@ void MainWindow::readSettings()
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
 	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
 	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
+#ifdef CALCULATE_NBD
 	ui->nbdThreshSpinBox->setValue(s.value("nbdThreshold", 0.13).toDouble());
 	ui->noisynessDial->setValue(s.value("noisyness", 50).toInt());
+#endif
 	ui->multipleFilesCheckBox->setChecked(s.value("multipleFiles").toBool());
 	ui->useCurvesCheckBox->setChecked(s.value("useCurves").toBool());
 	QList<QVariant> points = s.value("fmPoints").toList();
@@ -490,8 +498,10 @@ void MainWindow::writeSettings()
 	s.setValue("maxJump", ui->maxJumpSpinBox->value());
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
+#ifdef CALCULATE_NBD
 	s.setValue("nbdThreshold", ui->nbdThreshSpinBox->value());
 	s.setValue("noisyness", ui->noisynessDial->value());
+#endif
 	s.setValue("useCurves", ui->useCurvesCheckBox->isChecked());
 	QList<QPointF> points = m_freqPlotFm->getPoints();
 	QVariantList finalPoints;
@@ -527,8 +537,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double minPeak,
 							 double resolution2, double hop2, double sidelobes2,
 							 bool useTransients, double transThold,
-							 double maxFreqDev,
-							 double nbdThreshold, double noisyness)
+							 double maxFreqDev)
 {
 	qDebug() << "MainWindow::processFile() " <<  inputName << " "
 			 <<  outputName << " " << numChnls << modAmount;
@@ -584,8 +593,6 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
 		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
 		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);
-		synth.setParameter(Synth::SP_PARAM_NBD_THRESH, nbdThreshold);
-		synth.setParameter(Synth::SP_PARAM_NOISYNESS, noisyness);
 		QList<ModBreakpoint> fmPoints_;
 		QList<ModBreakpoint> amPoints_;
 		if (useCurves) {
