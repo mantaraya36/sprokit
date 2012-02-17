@@ -89,13 +89,13 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 				p->number = ++partialCollection->partialCount;
 			}
 		}
-#ifdef SP_STORE_INTERNAL_DATA
 		else  {  // No free partials
+#ifdef SP_STORE_INTERNAL_DATA
 			m_unavailable++;
-//			std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
-			return startPartial;
-		}
 #endif
+//			std::cerr << "RtPartialBuilder::findMatch No available partials! At " << frameTime << std::endl;
+			return NULL;
+		}
 	}  // If partial was the last active one on the list, the finishBuild function ensures the last partial is marked, as the marker (-1) will be overwritten here
 	if (isNewTrack) {
 		p->partial->startTrack(peak->timeSamples(),frameTime, peak->frequency(),
