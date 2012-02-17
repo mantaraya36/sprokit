@@ -108,17 +108,17 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	switch (pt) {
 	case SP_PARAM_RESOLUTION:
 		m_loris->setResolution(value);
-		setLatency(m_loris->windowSize() + (m_loris->hop() * 2));
+		setLatency(m_loris->windowSize() * 2);
 		break;
 	case SP_PARAM_HOP:
 		if (value != -1) {
 			m_loris->setHop(value/1000.0);
-			setLatency(m_loris->windowSize() + (m_loris->hop() * 2));
+			setLatency(m_loris->windowSize() * 2);
 		}
 		break;
 	case SP_PARAM_SIDELOBES:
 		m_loris->setSidelobeLevel(value);
-		setLatency(m_loris->windowSize() + (m_loris->hop() * 2));
+		setLatency(m_loris->windowSize() * 2);
 		break;
 	case SP_PARAM_RESOLUTION2:
 		m_loris->setResolution2(value);
@@ -129,12 +129,6 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 			m_loris->setHop2(value/1000.0);
 //			setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
 		}
-		break;
-	case SP_PARAM_NBD_THRESH:
-		m_loris->setNbdThreshold(value);
-		break;
-	case SP_PARAM_NOISYNESS:
-		m_loris->setNoisyness(value);
 		break;
 	case SP_PARAM_SIDELOBES2:
 		m_loris->setSidelobeLevel2(value);

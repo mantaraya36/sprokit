@@ -61,7 +61,7 @@ private:
 					 double minPeak,
 					 double resolution2, double hop2, double sidelobes2,
 					 bool useTransients, double transThold,
-					 double maxFreqDev, double nbdThreshold, double noisyness);
+					 double maxFreqDev);
 
 private slots:
 	void browseInput();

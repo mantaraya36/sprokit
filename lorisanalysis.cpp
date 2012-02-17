@@ -426,10 +426,15 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 //		double upper = pk.frequency() * (1 + m_maxFreqDev);
 		// AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
 		// FIXME: This should not be calculated here, but earlier!!
+#ifdef CALCULATE_NBD
+		// NBD requires using Amplitude peaks, it won't work with Reassignment minima!
 		double nbd = calculateNBD(pk.start(), pk.end(), spectrum);
 		pk.setNbd(nbd);
+#endif
 		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold
+#ifdef CALCULATE_NBD
 				 && nbd < m_nbdThreshold
+#endif
 				/*&&
 				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) )*/ )
 		{
