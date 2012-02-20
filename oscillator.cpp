@@ -46,6 +46,9 @@ void Oscillator::setCurrentPhase(double phase)
 	if (m_currentPhase >= OSCILLATOR_TABLE_SIZE) {
 		m_currentPhase -= OSCILLATOR_TABLE_SIZE;
 	}
+	if (m_currentPhase < 0) {
+		m_currentPhase += OSCILLATOR_TABLE_SIZE;
+	}
 #endif
 }
 
