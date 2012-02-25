@@ -33,8 +33,9 @@ public:
 
 	/** \brief Sets current oscillator phase
 	  \param phase Phase value in radians. Must be between 0 -> 2pi. Unlike most other places, phase is given here in radians.
+	  \param maxOffset Maximum normalized offset. 1 produces a random static offset between -2pi to 2pi. 0 produces no offset.
 	  */
-	void setCurrentPhase(double phase);
+	void setCurrentPhase(double phase, double maxOffset = 0);
 	/** \brief Produces next sample
 	* \param frequency The frequency of the oscillator
 	* \param phase The phase for the current breakpoint for the oscillator. Phase is in radians (0 -> 2pi)

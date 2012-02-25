@@ -171,6 +171,7 @@ QStringList MainWindow::currentSynthesisSettings()
 	s << (ui->useCurvesCheckBox->isChecked() ? "CV" : "NOCV");
 	s << QString::number(ui->outputChannelsSpinBox->value());
 	s << (ui->multipleFilesCheckBox->isChecked()? "MF" : "NOMF");
+	s << QString::number(ui->randOffsetSpinBox->value());
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QString pointsString = QString::number(fmPoints.size()) + ":";
 	foreach (QPointF point, fmPoints) {
@@ -228,6 +229,7 @@ void MainWindow::process()
 	double rel = ui->relSpinBox->value();
 	double maxJump = ui->maxJumpSpinBox->value();
 	double randomFreq = ui->randomFreqSpinBox->value();
+	double randOffset = ui->randOffsetSpinBox->value();
 	bool multipleFiles = ui->multipleFilesCheckBox->isChecked();
 	bool useCurves = ui->useCurvesCheckBox->isChecked();
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
@@ -249,7 +251,7 @@ void MainWindow::process()
 				multipleFiles, useCurves, fmPoints, amPoints,
 				threshold, useThreshold, minPeak,
 				resolution2, hop2, sidelobes2, useTransients, transThold,
-				maxFreqDev/*,
+				maxFreqDev, randOffset /*,
 				nbdThreshold, noisyness*/);
 	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
@@ -340,7 +342,7 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
 {
-	if (parameters.size() < 13) {
+	if (parameters.size() < 14) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
@@ -355,9 +357,10 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	ui->useCurvesCheckBox->setChecked(parameters.at(8) == "CV");
 	ui->outputChannelsSpinBox->setValue(parameters.at(9).toInt());
 	ui->multipleFilesCheckBox->setChecked(parameters.at(10) == "MF");
+	ui->randOffsetSpinBox->setValue(parameters.at(11).toDouble());
 
 	QList<QPointF> fmPoints;
-	QStringList pointsData = parameters.at(11).split(":");
+	QStringList pointsData = parameters.at(12).split(":");
 	int numPoints = pointsData.takeFirst().toInt();
 	QStringList pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -376,7 +379,7 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	m_freqPlotFm->setPoints(fmPoints);
 
 	QList<QPointF> amPoints;
-	pointsData = parameters.at(12).split(":");
+	pointsData = parameters.at(13).split(":");
 	numPoints = pointsData.takeFirst().toInt();
 	pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -435,6 +438,7 @@ void MainWindow::readSettings()
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
 	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
 	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
+	ui->randOffsetSpinBox->setValue(s.value("randOffset", 1.0).toDouble());
 #ifdef CALCULATE_NBD
 	ui->nbdThreshSpinBox->setValue(s.value("nbdThreshold", 0.13).toDouble());
 	ui->noisynessDial->setValue(s.value("noisyness", 50).toInt());
@@ -497,6 +501,7 @@ void MainWindow::writeSettings()
 	s.setValue("synthbw", ui->bwCheckBox->isChecked());
 	s.setValue("maxJump", ui->maxJumpSpinBox->value());
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
+	s.setValue("randOffset", ui->randOffsetSpinBox->value());
 	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
 #ifdef CALCULATE_NBD
 	s.setValue("nbdThreshold", ui->nbdThreshSpinBox->value());
@@ -537,7 +542,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double minPeak,
 							 double resolution2, double hop2, double sidelobes2,
 							 bool useTransients, double transThold,
-							 double maxFreqDev)
+							 double maxFreqDev, double randOffset)
 {
 	qDebug() << "MainWindow::processFile() " <<  inputName << " "
 			 <<  outputName << " " << numChnls << modAmount;
@@ -593,6 +598,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
 		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
 		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);
+		synth.setParameter(Synth::SP_PARAM_RANDOFFSET, randOffset);
 		QList<ModBreakpoint> fmPoints_;
 		QList<ModBreakpoint> amPoints_;
 		if (useCurves) {

@@ -67,6 +67,7 @@ public:
 		SP_PARAM_MIX,
 		SP_PARAM_MAXJUMP,
 		SP_PARAM_RANDOMFREQ,
+		SP_PARAM_RANDOFFSET,
 		SP_PARAM_GAIN,
 		SP_PARAM_END
 	} ParameterType;
@@ -164,6 +165,8 @@ protected:
 	double m_fmDepth;
 	/// Depth of amplitude modulation
 	double m_amDepth;
+	/// Maximum normalized random offset for each oscillator
+	double m_randOffset;
 	/// Dry-wet mix factor
 	double m_mix;
 	/// Output gain factor
