@@ -48,6 +48,14 @@ double RandomSpline::next()
 	return m_value;
 }
 
+double RandomSpline::randomizeStart()
+{
+	int r = abs(rand() % m_numPoints);
+	for (int i = 0; i < r; i++) {
+		next();
+	}
+}
+
 void RandomSpline::newBreakpoint()
 {
 	double base = 0, temprange;

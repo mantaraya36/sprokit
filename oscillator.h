@@ -23,7 +23,7 @@ public:
 	* \param sampleRate Audio sampling rate
 	* \param initialFreq Oscillator initial frequency
 	*/
-	Oscillator(double sampleRate = 44100, double initialFreq = 0);
+	Oscillator(double sampleRate = 44100, double initialFreq = 1);
 	~Oscillator();
 
 	/** \brief Sets the table. This must be called before running the oscillator

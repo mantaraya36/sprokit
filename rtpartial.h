@@ -99,7 +99,7 @@ public:
 	long numBreakpoints();
 
 	void printDebug();
-	/// C Array containing the oscillators associated with this partial. Must be allocated and initialized externally
+	/// C Array containing the oscillators associated with this partial. Must be allocated and initialized externally. Each oscillator correspons to one output channel
 	Oscillator *m_oscillators;
 
 private:

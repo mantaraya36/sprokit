@@ -82,7 +82,7 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_ringBufWrite = 0;
 	m_ringBufSize = 0;
 
-	// Initialize mod breakpoints.
+	// Initialize mod breakpoints for frequency dependent modulation.
 	ModBreakpoint point;
 	point.frequency = 0.0; point.modulation = 1.0;
 	m_amModBreakpoints << point;
@@ -285,13 +285,15 @@ void Synth::synthesizeBuffer(int bufsize)
 	for (int i = 0; i < m_numOutChnls; i++) {
 		memset(m_outBufs[i], 0, bufsize * sizeof(double));
 	}
+	if (m_elapsedSamples - m_latency + bufsize < 0) {
+		m_elapsedSamples += bufsize;
+		return;
+	}
 	while (p != 0) {
 		//    p->partial->printDebug();
 		m_modulators->resetPosition();
 		for (int j = 0; j < bufsize; j++) {
 			RtBreakPoint bp = p->partial->next(m_elapsedSamples + j - m_latency);
-			double fmAmount = fmForFrequency(bp.frequency());
-			double amAmount = amForFrequency(bp.frequency());
 			if (bp.amplitude() == 0) {
 				m_modulators->nextPosition();
 				if (bp.frequency() > 0) { // The partial is starting
@@ -301,6 +303,8 @@ void Synth::synthesizeBuffer(int bufsize)
 				}
 				continue;
 			}
+			double fmAmount = fmForFrequency(bp.frequency());
+			double amAmount = amForFrequency(bp.frequency());
 			for (int i = 0; i < m_numOutChnls; i++) {
 				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
 				double bwmod = 1;

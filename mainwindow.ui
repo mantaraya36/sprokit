@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>791</width>
+    <width>823</width>
     <height>678</height>
    </rect>
   </property>
@@ -299,6 +299,16 @@
          </item>
          <item row="6" column="1">
           <widget class="QDoubleSpinBox" name="randOffsetSpinBox"/>
+         </item>
+         <item row="10" column="0" colspan="3">
+          <widget class="QCheckBox" name="useCurvesCheckBox">
+           <property name="text">
+            <string>Use frequency dependency curves</string>
+           </property>
+           <property name="checked">
+            <bool>true</bool>
+           </property>
+          </widget>
          </item>
         </layout>
        </widget>
@@ -599,19 +609,12 @@
       </property>
      </widget>
     </item>
-    <item row="5" column="0">
+    <item row="5" column="0" colspan="2">
      <widget class="QGroupBox" name="groupBox">
       <property name="title">
        <string>Frequency dependent modulation</string>
       </property>
       <layout class="QVBoxLayout" name="verticalLayout">
-       <item>
-        <widget class="QCheckBox" name="useCurvesCheckBox">
-         <property name="text">
-          <string>Use frequency dependency curves</string>
-         </property>
-        </widget>
-       </item>
        <item>
         <layout class="QVBoxLayout" name="plotLayout"/>
        </item>
@@ -625,7 +628,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>791</width>
+     <width>823</width>
      <height>23</height>
     </rect>
    </property>
@@ -654,8 +657,8 @@
      <y>62</y>
     </hint>
     <hint type="destinationlabel">
-     <x>780</x>
-     <y>142</y>
+     <x>812</x>
+     <y>209</y>
     </hint>
    </hints>
   </connection>
@@ -666,12 +669,12 @@
    <slot>click()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>579</x>
-     <y>107</y>
+     <x>640</x>
+     <y>146</y>
     </hint>
     <hint type="destinationlabel">
-     <x>780</x>
-     <y>142</y>
+     <x>812</x>
+     <y>209</y>
     </hint>
    </hints>
   </connection>
@@ -682,12 +685,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>486</x>
-     <y>420</y>
+     <x>432</x>
+     <y>436</y>
     </hint>
     <hint type="destinationlabel">
-     <x>491</x>
-     <y>235</y>
+     <x>432</x>
+     <y>314</y>
     </hint>
    </hints>
   </connection>
@@ -698,12 +701,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>486</x>
-     <y>420</y>
+     <x>432</x>
+     <y>436</y>
     </hint>
     <hint type="destinationlabel">
-     <x>385</x>
-     <y>235</y>
+     <x>343</x>
+     <y>314</y>
     </hint>
    </hints>
   </connection>
@@ -714,12 +717,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>486</x>
-     <y>420</y>
+     <x>432</x>
+     <y>436</y>
     </hint>
     <hint type="destinationlabel">
-     <x>385</x>
-     <y>204</y>
+     <x>343</x>
+     <y>283</y>
     </hint>
    </hints>
   </connection>
@@ -730,12 +733,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>486</x>
-     <y>420</y>
+     <x>432</x>
+     <y>436</y>
     </hint>
     <hint type="destinationlabel">
-     <x>491</x>
-     <y>204</y>
+     <x>432</x>
+     <y>283</y>
     </hint>
    </hints>
   </connection>
@@ -746,12 +749,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>486</x>
-     <y>420</y>
+     <x>432</x>
+     <y>436</y>
     </hint>
     <hint type="destinationlabel">
-     <x>385</x>
-     <y>270</y>
+     <x>343</x>
+     <y>345</y>
     </hint>
    </hints>
   </connection>
@@ -762,12 +765,28 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>486</x>
-     <y>420</y>
+     <x>432</x>
+     <y>436</y>
     </hint>
     <hint type="destinationlabel">
-     <x>491</x>
-     <y>270</y>
+     <x>432</x>
+     <y>345</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>useCurvesCheckBox</sender>
+   <signal>toggled(bool)</signal>
+   <receiver>groupBox</receiver>
+   <slot>setVisible(bool)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>208</x>
+     <y>556</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>411</x>
+     <y>558</y>
     </hint>
    </hints>
   </connection>

@@ -16,33 +16,36 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 
 	// Plus one to allow for the global stream which is used
 	// to control global CC
-	m_pmsplines.resize(m_numChannels + 1);
+	m_fmsplines.resize(m_numChannels + 1);
 	m_amsplines.resize(m_numChannels + 1);
 	m_bwsplines.resize(m_numChannels + 1);
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		m_amsplines[i].resize(m_numBands);
-		m_pmsplines[i].resize(m_numBands);
+		m_fmsplines[i].resize(m_numBands);
 		m_bwsplines[i].resize(m_numBands);
 		for (int j = 0; j < m_numBands; j++) {
 			m_amsplines[i][j].setNumPoints(512);
 			m_amsplines[i][j].setMaxJump(1);
-			m_pmsplines[i][j].setNumPoints(512);
-			m_pmsplines[i][j].setMaxJump(1);
+			m_amsplines[i][j].randomizeStart();
+			m_fmsplines[i][j].setNumPoints(512);
+			m_fmsplines[i][j].setMaxJump(1);
+			m_fmsplines[i][j].randomizeStart();
 			m_bwsplines[i][j].setNumPoints(512);
 			m_bwsplines[i][j].setMaxJump(1);
+			m_bwsplines[i][j].randomizeStart();
 		}
 	}
 	// Number of streams is number of channels + 1
-	m_PhaseModulationBlocks.resize(m_numChannels + 1);
+	m_FreqModulationBlocks.resize(m_numChannels + 1);
 	m_AmpModulationBlocks.resize(m_numChannels + 1);
 	m_BwModulationBlocks.resize(m_numChannels + 1);
 	for (int i = 0; i < m_numChannels + 1; i++) {
-		m_PhaseModulationBlocks[i].resize(m_numBands);
+		m_FreqModulationBlocks[i].resize(m_numBands);
 		m_AmpModulationBlocks[i].resize(m_numBands);
 		m_BwModulationBlocks[i].resize(m_numBands);
 		for (int j = 0; j < m_numBands; j++) {
 			m_AmpModulationBlocks[i][j] = (double *) calloc(SP_MAX_MOD_BUFFER, sizeof(double));
-			m_PhaseModulationBlocks[i][j] = (double *) calloc(SP_MAX_MOD_BUFFER, sizeof(double));
+			m_FreqModulationBlocks[i][j] = (double *) calloc(SP_MAX_MOD_BUFFER, sizeof(double));
 			m_BwModulationBlocks[i][j] = (double *) calloc(SP_MAX_MOD_BUFFER, sizeof(double));
 		}
 	}
@@ -80,7 +83,7 @@ Modulators::~Modulators()
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
 			free(m_AmpModulationBlocks[i][j]);
-			free(m_PhaseModulationBlocks[i][j]);
+			free(m_FreqModulationBlocks[i][j]);
 			free(m_BwModulationBlocks[i][j]);
 		}
 	}
@@ -114,8 +117,8 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 		double amount = m_streamMatrix[channel][stream];
 		if (amount != 0) {
 			// FIXME this consumes a lot, so change the data structures!
-			modul.pm = m_PhaseModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
-			modul.pm += m_PhaseModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+			modul.pm = m_FreqModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
+			modul.pm += m_FreqModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
 			modul.am = m_AmpModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
 			modul.am += m_AmpModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
 			modul.bw = m_BwModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
@@ -133,11 +136,11 @@ int Modulators::fillModBuffer(int bufferSize)
 	m_position = 0;
 	for (int stream = 0; stream < m_numChannels + 1; stream++) {
 		for (int band = 0; band < m_numBands; band++) {
-			double *pm = m_PhaseModulationBlocks[stream][band];
+			double *pm = m_FreqModulationBlocks[stream][band];
 			double *am = m_AmpModulationBlocks[stream][band];
 			double *bw = m_BwModulationBlocks[stream][band];
 			for (int i = 0; i < bufferSize; i++) {
-				double nextPmMod = m_pmsplines[stream][band].next();
+				double nextPmMod = m_fmsplines[stream][band].next();
 				pm[i] = nextPmMod;
 				am[i] = m_amsplines[stream][band].next();
 				bw[i] = m_bwsplines[stream][band].next();
@@ -166,7 +169,7 @@ void Modulators::setMaxJump(double max)
 	}
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
-			m_pmsplines[i][j].setMaxJump(max);
+			m_fmsplines[i][j].setMaxJump(max);
 			m_amsplines[i][j].setMaxJump(max);
 		}
 	}
@@ -176,7 +179,7 @@ void Modulators::setNumPoints(int points)
 {
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
-			m_pmsplines[i][j].setNumPoints(points);
+			m_fmsplines[i][j].setNumPoints(points);
 			m_amsplines[i][j].setNumPoints(points);
 		}
 	}

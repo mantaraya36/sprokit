@@ -14,6 +14,7 @@
 Oscillator::Oscillator(double sampleRate, double initialFreq)
 {
 	m_samplePeriod = 1.0/sampleRate;
+
 #ifdef OSC_SINE_FUNC
 	m_currentPhase = 2 * M_PI * rand()/(double)RAND_MAX;
 	m_phaseSkip = 2 * M_PI * m_samplePeriod * initialFreq;
@@ -46,7 +47,7 @@ void Oscillator::setCurrentPhase(double phase, double maxOffset)
 	if (m_currentPhase >= OSCILLATOR_TABLE_SIZE) {
 		m_currentPhase -= OSCILLATOR_TABLE_SIZE;
 	}
-	if (m_currentPhase < 0) {
+	else if (m_currentPhase < 0) {
 		m_currentPhase += OSCILLATOR_TABLE_SIZE;
 	}
 #endif
