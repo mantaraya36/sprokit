@@ -33,7 +33,7 @@ void Oscillator::setTable(double *table)
 	m_table = table;
 }
 
-void Oscillator::setCurrentPhase(double phase)
+void Oscillator::setCurrentPhase(double phase, double maxOffset)
 {
 	assert(phase >= 0 && phase <= 2.0 *M_PI);
 #ifdef OSC_SINE_FUNC
@@ -43,8 +43,7 @@ void Oscillator::setCurrentPhase(double phase)
 	}
 #else
 	m_currentPhase = phase * OSCILLATOR_TABLE_SIZE / (2.0 * M_PI);
-	double a = rand()/(double) RAND_MAX;
-	m_currentPhase += OSCILLATOR_TABLE_SIZE * (rand()/(double)RAND_MAX);
+	m_currentPhase += maxOffset * OSCILLATOR_TABLE_SIZE * rand()/(double)RAND_MAX;
 	if (m_currentPhase >= OSCILLATOR_TABLE_SIZE) {
 		m_currentPhase -= OSCILLATOR_TABLE_SIZE;
 	}

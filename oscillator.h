@@ -23,7 +23,7 @@ public:
 	* \param sampleRate Audio sampling rate
 	* \param initialFreq Oscillator initial frequency
 	*/
-	Oscillator(double sampleRate = 44100, double initialFreq = 0);
+	Oscillator(double sampleRate = 44100, double initialFreq = 1);
 	~Oscillator();
 
 	/** \brief Sets the table. This must be called before running the oscillator
@@ -33,8 +33,9 @@ public:
 
 	/** \brief Sets current oscillator phase
 	  \param phase Phase value in radians. Must be between 0 -> 2pi. Unlike most other places, phase is given here in radians.
+	  \param maxOffset Maximum normalized offset. 1 produces a random static offset between -2pi to 2pi. 0 produces no offset.
 	  */
-	void setCurrentPhase(double phase);
+	void setCurrentPhase(double phase, double maxOffset = 0);
 	/** \brief Produces next sample
 	* \param frequency The frequency of the oscillator
 	* \param phase The phase for the current breakpoint for the oscillator. Phase is in radians (0 -> 2pi)

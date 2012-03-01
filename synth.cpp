@@ -82,7 +82,7 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_ringBufWrite = 0;
 	m_ringBufSize = 0;
 
-	// Initialize mod breakpoints.
+	// Initialize mod breakpoints for frequency dependent modulation.
 	ModBreakpoint point;
 	point.frequency = 0.0; point.modulation = 1.0;
 	m_amModBreakpoints << point;
@@ -191,6 +191,9 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_RANDOMFREQ:
 		m_modulators->setNumPoints(m_sampleRate/value);
 		break;
+	case SP_PARAM_RANDOFFSET:
+		m_randOffset = value;
+		break;
 	case SP_PARAM_GAIN:
 		m_gain = value;
 		break;
@@ -282,6 +285,10 @@ void Synth::synthesizeBuffer(int bufsize)
 	for (int i = 0; i < m_numOutChnls; i++) {
 		memset(m_outBufs[i], 0, bufsize * sizeof(double));
 	}
+	if (m_elapsedSamples - m_latency + bufsize < 0) {
+		m_elapsedSamples += bufsize;
+		return;
+	}
 	while (p != 0) {
 		//    p->partial->printDebug();
 		m_modulators->resetPosition();
@@ -291,11 +298,13 @@ void Synth::synthesizeBuffer(int bufsize)
 				m_modulators->nextPosition();
 				if (bp.frequency() > 0) { // The partial is starting
 					for (int i = 0; i < m_numOutChnls; i++) { // So set phase for all channels to the partial's starting phase
-						p->partial->m_oscillators[i].setCurrentPhase(bp.phase());
+						p->partial->m_oscillators[i].setCurrentPhase(bp.phase(), m_randOffset);
 					}
 				}
 				continue;
 			}
+			double fmAmount = fmForFrequency(bp.frequency());
+			double amAmount = amForFrequency(bp.frequency());
 			for (int i = 0; i < m_numOutChnls; i++) {
 				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
 				double bwmod = 1;
@@ -304,8 +313,8 @@ void Synth::synthesizeBuffer(int bufsize)
 				}
 				double value;
 				value = p->partial->m_oscillators[i].next(
-							bp.frequency() * (1 + (mod.pm * m_fmDepth * fmForFrequency(bp.frequency()))),
-							bp.amplitude() * (1 + (mod.am * m_amDepth * amForFrequency(bp.frequency()))) * bwmod);
+							bp.frequency() * (1 + (mod.pm * m_fmDepth * fmAmount)),
+							bp.amplitude() * (1 + (mod.am * m_amDepth * amAmount)) * bwmod);
 				m_outBufs[i][j] += (value * m_mix);
 			}
 			m_modulators->nextPosition();

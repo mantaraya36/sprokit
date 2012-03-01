@@ -58,6 +58,10 @@ public:
 	*/
 	double next();
 
+	/** \brief Randomize current "phase" of the spline, so that time to next breakpoint is undefined.
+	*/
+	double randomizeStart();
+
 private:
 	/// Produce a new breakpoint for variable m_nextBreakpoint moving previous ones in breakpoint history
 	void newBreakpoint();

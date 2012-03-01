@@ -81,7 +81,7 @@ private:
 	/// vector containing a random jitter splines for amplitude modulation for all control bands of all channels
 	std::vector<std::vector<RandomSpline > > m_amsplines;
 	/// vector containing a random jitter splines for phase modulation for all control bands of all channels
-	std::vector<std::vector<RandomSpline > > m_pmsplines;
+	std::vector<std::vector<RandomSpline > > m_fmsplines;
 	/// vector containing random bandwidth modulation curves for all control bands of all channels
 	std::vector<std::vector<RandomSpline > > m_bwsplines;
 
@@ -92,7 +92,7 @@ private:
 
 	FrequencyBands m_frequencyBands;
 	/// Vector containing the phase modulation block for all the channels and all of the bands within each, as an array of size m_bufferSize
-	std::vector<std::vector<double *> > m_PhaseModulationBlocks;
+	std::vector<std::vector<double *> > m_FreqModulationBlocks;
 	/// Vector containing the amp modulation block for all the channels and all of the bands within each, as an array of size m_bufferSize
 	std::vector<std::vector<double *> > m_AmpModulationBlocks;
 	/// Vector containing the bw modulation block for all the channels and all of the bands within each, as an array of size m_bufferSize
