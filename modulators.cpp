@@ -73,8 +73,10 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 		m_filters.push_back(Loris::Filter(MaCoefs, MaCoefs + 4, ArCoefs, ArCoefs + 4, ExtraScaling/Gain ));
 	}
 	int seed = 0;
-	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
-			( std::tr1::mt19937(seed), std::tr1::uniform_real<>() );
+	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> >
+			( std::tr1::mt19937(seed), std::tr1::normal_distribution<>(0, ) );
+//	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
+//			( std::tr1::mt19937(seed), std::tr1::uniform_real<>(-1,1) );
 #endif
 }
 
