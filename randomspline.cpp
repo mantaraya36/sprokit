@@ -48,7 +48,7 @@ double RandomSpline::next()
 	return m_value;
 }
 
-double RandomSpline::randomizeStart()
+void RandomSpline::randomizeStart()
 {
 	int r = abs(rand() % m_numPoints);
 	for (int i = 0; i < r; i++) {

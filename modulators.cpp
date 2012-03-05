@@ -61,7 +61,6 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 			}
 		}
 	}
-	fillModBuffer(10); // Just to make sure all modulators start out at a different point than 0!
 
 #ifdef USE_NOISE_FOR_BW
 	static const double Gain = 4.663939184e+04;
@@ -78,6 +77,8 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 //	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
 //			( std::tr1::mt19937(seed), std::tr1::uniform_real<>(-1,1) );
 #endif
+
+	fillModBuffer(10); // Just to make sure all modulators start out at a different point than 0!
 }
 
 Modulators::~Modulators()
@@ -145,7 +146,9 @@ int Modulators::fillModBuffer(int bufferSize)
 				double nextPmMod = m_fmsplines[stream][band].next();
 				pm[i] = nextPmMod;
 				am[i] = m_amsplines[stream][band].next();
+#ifndef USE_NOISE_FOR_BW
 				bw[i] = m_bwsplines[stream][band].next();
+#endif
 			}
 		}
 	}
