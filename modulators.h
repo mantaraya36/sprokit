@@ -8,12 +8,13 @@
 #ifndef MODULATORS_H
 #define MODULATORS_H
 
-//#define USE_NOISE_FOR_BW
 
 #include <vector>
 #include <cassert>
 #include "randomspline.h"
 #include "frequencybands.h"
+
+#define USE_NOISE_FOR_BW
 
 #ifdef USE_NOISE_FOR_BW
 #include "Loris/Filter.h"
