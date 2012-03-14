@@ -5,6 +5,7 @@
 #include "Loris/SpectralPeaks.h"
 #include "rtpartial.h"
 #include <list>
+#include <cassert>
 
 class RtPartialBuilder
 {
@@ -14,7 +15,8 @@ public:
 	void buildPartials(Loris::Peaks & peaks, PartialCollection *partialCollection,
 					   unsigned long frameTime );
 
-	void setMaxDrift(double maxDrift) {m_maxDrift = maxDrift;}
+	void setDriftFactor(double driftFactor) {
+		assert(driftFactor > 0 && driftFactor < 1); m_driftFactor = driftFactor;}
 
 #ifdef SP_STORE_INTERNAL_DATA
 	int getNumRejected() {return m_numRejected;}
@@ -35,8 +37,8 @@ private:
 	/// Check whether the peakFrequency has a better match to partialFrequency within the peaks list.
 	bool hasBetterMatch(double peakFrequency, double partialFrequency, Loris::Peaks & peaks);
 
-	/// Maximum frequency deviation between breakpoints
-	double m_maxDrift;
+	/// Maximum frequency deviation factor between breakpoints (factor of the partial's frequency)
+	double m_driftFactor;
 	/// Minimum number of windows where a peak must be present to qualify as a partial
 	int m_minNumWindows;
 #ifdef SP_STORE_INTERNAL_DATA

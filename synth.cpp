@@ -164,14 +164,17 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 			node = node->next;
 		}
 		break;
-	case SP_PARAM_THRESHOLD:
-		m_loris->setThreshold(value);
+	case SP_PARAM_ADAPTIVE_THRESHOLD:
+		m_loris->setAdaptiveThreshold(value == 1);
+		break;
+	case SP_PARAM_TH_ADJUST:
+		m_loris->setThAdjust(value);
 		break;
 	case SP_PARAM_USE_THRESHOLD:
 		m_loris->setUseThreshold(value == 1);
 		break;
-	case SP_PARAM_MAX_FREQ_DEV:
-		m_loris->setMaxDrift(value);
+	case SP_PARAM_DRIFT_FACTOR:
+		m_loris->setDriftFactor(value);
 		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);

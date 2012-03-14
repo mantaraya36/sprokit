@@ -62,7 +62,7 @@ public:
     //!             contents will be overwritten.
     //! \param      shape is the Kaiser shaping parameter, controlling
     //!             the sidelobe rejection level.
-    static void buildWindow( std::vector< double > & win, double shape );
+	static double buildWindow( std::vector< double > & win, double shape );
     
     //! Build a new time-derivative Kaiser analysis window having the
     //! specified shaping parameter, for computing frequency reassignment.

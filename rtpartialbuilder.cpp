@@ -7,7 +7,8 @@
 
 RtPartialBuilder::RtPartialBuilder(double driftFactor)
 {
-	m_maxDrift = driftFactor;
+	assert(driftFactor > 0 && driftFactor < 1);
+	m_driftFactor = driftFactor;
 	m_minNumWindows = 0;
 }
 
@@ -40,13 +41,16 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 	PartialNode *p = startPartial;
 	PartialNode *lastp = NULL;
 	double f2 = peak->frequency();
+	double amp2 = peak->amplitude();
 	bool isNewTrack = false;
 	bool matched = false;
 	while (p != NULL) { // Find the closest match for peak from partial list.
 		if (!(p->partial->lastBreakpointAt(frameTime)) ) { // Only check for match if partial doesn't already have a breakpoint
 			double f1 = p->partial->getLastBreakPoint().frequency();
 			double amp1 = p->partial->getLastBreakPoint().amplitude();
-			if ( f2 > f1 - m_maxDrift  && f2 < f1 + m_maxDrift && amp1 != 0  ) { // Peak falls within acceptable range
+			double freqDistance = fabs(f2 - f1)/f1;
+			double ampDistance = fabs(amp2 - amp1)/amp2;
+			if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) && amp1 != 0  ) { // Peak falls within acceptable range
 				if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
 					matched = true;
 					break;
@@ -140,7 +144,7 @@ void RtPartialBuilder::finishBuild(PartialCollection *partialCollection, unsigne
 	}
 }
 
-/// \todo It would be more efficient to resolve conflicts rather than checking each time if a conflict exists.
+/// \todo It would be more efficient to resolve conflicts earlier rather than checking each time if a conflict exists.
 bool RtPartialBuilder::hasBetterMatch(double peakFrequency, double partialFrequency, Loris::Peaks & peaks)
 {
 	for (unsigned int p = 0; p < peaks.size(); p++) {

@@ -144,11 +144,12 @@ QStringList MainWindow::currentAnalysisSettings()
 	s << QString::number(ui->relSpinBox->value());
 	s << QString::number(ui->thresholdSpinBox->value());
 	s << (ui->thresholdCheckBox->isChecked() ? QString("TH") : QString("NOTH"));
+	s << (ui->adaptiveCheckBox->isChecked() ? QString("AD") : QString("NOAD"));
 	s << QString::number(ui->minPeakSpinBox->value());
 	s << (ui->minPeakCheckBox->isChecked() ? QString("MP") : QString("NOMP"));
 	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
 	s << QString::number(ui->transTholdSpinBox->value());
-	s << QString::number(ui->maxFreqDevSpinBox->value());
+	s << QString::number(ui->driftFactorSpinBox->value());
 #ifdef CALCULATE_NBD
 	s << QString::number(ui->nbdThreshSpinBox->value());
 	s << QString::number(ui->noisynessDial->value());
@@ -213,13 +214,14 @@ void MainWindow::process()
 										   Qt::UserRole).toDouble();
 	double hop2 = ui->hop2ComboBox->itemData(ui->hop2ComboBox->currentIndex(),
 										   Qt::UserRole).toDouble();
-	double threshold = ui->thresholdSpinBox->value();
+	double thresholdAdjust = ui->thresholdSpinBox->value();
 	bool useThreshold = ui->thresholdCheckBox->isChecked();
+	bool adaptiveThreshold = ui->adaptiveCheckBox->isChecked();
 	double minPeak = ui->minPeakSpinBox->value();
 	if (!ui->minPeakCheckBox->isChecked()) {
 		minPeak = -9999.0;
 	}
-	double maxFreqDev = ui->maxFreqDevSpinBox->value();
+	double driftFactor = ui->driftFactorSpinBox->value()/100;
 	double sidelobes = ui->sidelobesSpinBox->value();
 	double sidelobes2 = ui->sidelobes2SpinBox->value();
 	bool useTransients = ui->transientsCheckBox->isChecked();
@@ -249,9 +251,9 @@ void MainWindow::process()
 				att, rel,
 				maxJump, randomFreq,
 				multipleFiles, useCurves, fmPoints, amPoints,
-				threshold, useThreshold, minPeak,
+				adaptiveThreshold, useThreshold, thresholdAdjust, minPeak,
 				resolution2, hop2, sidelobes2, useTransients, transThold,
-				maxFreqDev, randOffset /*,
+				driftFactor, randOffset /*,
 				nbdThreshold, noisyness*/);
 	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
@@ -329,14 +331,15 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 	ui->relSpinBox->setValue(parameters.at(7).toDouble());
 	ui->thresholdSpinBox->setValue(parameters.at(8).toDouble());
 	ui->thresholdCheckBox->setChecked(parameters.at(9) == "TH");
-	ui->minPeakSpinBox->setValue(parameters.at(10).toDouble());
-	ui->minPeakCheckBox->setChecked(parameters.at(11) == "MP");
-	ui->transientsCheckBox->setChecked(parameters.at(12) == "TR");
-	ui->transTholdSpinBox->setValue(parameters.at(13).toDouble());
-	ui->maxFreqDevSpinBox->setValue(parameters.at(14).toDouble());
+	ui->adaptiveCheckBox->setChecked(parameters.at(10) == "AD");
+	ui->minPeakSpinBox->setValue(parameters.at(11).toDouble());
+	ui->minPeakCheckBox->setChecked(parameters.at(12) == "MP");
+	ui->transientsCheckBox->setChecked(parameters.at(13) == "TR");
+	ui->transTholdSpinBox->setValue(parameters.at(14).toDouble());
+	ui->driftFactorSpinBox->setValue(parameters.at(15).toDouble());
 #ifdef CALCULATE_NBD
-	ui->nbdThreshSpinBox->setValue(parameters.at(15).toDouble());
-	ui->noisynessDial->setValue(parameters.at(16).toDouble());
+	ui->nbdThreshSpinBox->setValue(parameters.at(16).toDouble());
+	ui->noisynessDial->setValue(parameters.at(17).toDouble());
 #endif
 }
 
@@ -428,11 +431,12 @@ void MainWindow::readSettings()
 	ui->sidelobes2SpinBox->setValue(s.value("sidelobes2", -75.0).toDouble());
 	ui->transientsCheckBox->setChecked(s.value("transients", false).toBool());
 	ui->thresholdCheckBox->setChecked(s.value("useThreshold", true).toBool());
+	ui->adaptiveCheckBox->setChecked(s.value("adaptiveTh", true).toBool());
 	ui->thresholdSpinBox->setValue(s.value("threshold", -80.0).toDouble());
 	ui->minPeakCheckBox->setChecked(s.value("useMinPeak", true).toBool());
 	ui->minPeakSpinBox->setValue(s.value("minPeak", -120.0).toDouble());
 	ui->bwCheckBox->setChecked(s.value("synthbw", true).toBool());
-	ui->maxFreqDevSpinBox->setValue(s.value("maxFreqDev", 5).toDouble());
+	ui->driftFactorSpinBox->setValue(s.value("driftFactor", 2).toDouble());
 	ui->bwSpinBox->setValue(s.value("bw", 1.0).toDouble());
 	ui->attSpinBox->setValue(s.value("att", 0.01).toDouble());
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
@@ -491,10 +495,11 @@ void MainWindow::writeSettings()
 	s.setValue("sidelobes2", ui->sidelobes2SpinBox->value());
 	s.setValue("transients", ui->transientsCheckBox->isChecked());
 	s.setValue("useThreshold", ui->thresholdCheckBox->isChecked());
+	s.setValue("adaptiveTh", ui->adaptiveCheckBox->isChecked());
 	s.setValue("threshold", ui->thresholdSpinBox->value());
 	s.setValue("useMinPeak", ui->minPeakCheckBox->isChecked());
 	s.setValue("minPeak", ui->minPeakSpinBox->value());
-	s.setValue("maxFreqDev", ui->maxFreqDevSpinBox->value());
+	s.setValue("driftFactor", ui->driftFactorSpinBox->value());
 	s.setValue("bw", ui->bwSpinBox->value());
 	s.setValue("att", ui->attSpinBox->value());
 	s.setValue("rel", ui->relSpinBox->value());
@@ -538,11 +543,11 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 bool useCurves,
 							 QList<QPointF> fmPoints,
 							 QList<QPointF> amPoints,
-							 double threshold, bool useThreshold,
+							 bool adaptiveThreshold, bool useThreshold, double thAdjust,
 							 double minPeak,
 							 double resolution2, double hop2, double sidelobes2,
 							 bool useTransients, double transThold,
-							 double maxFreqDev, double randOffset)
+							 double driftFactor, double randOffset)
 {
 	qDebug() << "MainWindow::processFile() " <<  inputName << " "
 			 <<  outputName << " " << numChnls << modAmount;
@@ -585,12 +590,13 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_BW, bw);
 		synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
 		synth.setParameter(Synth::SP_PARAM_REL_TIME, rel);
-		synth.setParameter(Synth::SP_PARAM_THRESHOLD, threshold);
+		synth.setParameter(Synth::SP_PARAM_ADAPTIVE_THRESHOLD, adaptiveThreshold);
 		synth.setParameter(Synth::SP_PARAM_USE_THRESHOLD, useThreshold);
+		synth.setParameter(Synth::SP_PARAM_TH_ADJUST, thAdjust);
 		synth.setParameter(Synth::SP_PARAM_MIN_PEAK, minPeak);
 		synth.setParameter(Synth::SP_PARAM_USE_TRANSIENTS, useTransients);
 		synth.setParameter(Synth::SP_PARAM_TRANS_THOLD, transThold);
-		synth.setParameter(Synth::SP_PARAM_MAX_FREQ_DEV, maxFreqDev);
+		synth.setParameter(Synth::SP_PARAM_DRIFT_FACTOR, driftFactor);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);

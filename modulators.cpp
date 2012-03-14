@@ -73,7 +73,7 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 	}
 	int seed = 0;
 	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> >
-			( std::tr1::mt19937(seed), std::tr1::normal_distribution<>(0, ) );
+			( std::tr1::mt19937(seed), std::tr1::normal_distribution<>(0) );
 //	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
 //			( std::tr1::mt19937(seed), std::tr1::uniform_real<>(-1,1) );
 #endif
@@ -158,7 +158,7 @@ int Modulators::fillModBuffer(int bufferSize)
 			double value = m_filters[stream].apply((*m_mt)());
 			for (int band = 0; band < m_numBands; band++) {
 				double *bw = m_BwModulationBlocks[stream][band];
-				bw[i] = 0; // The same for all bands!
+				bw[i] = value; // The same for all bands!
 			}
 		}
 	}

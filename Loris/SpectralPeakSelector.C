@@ -101,6 +101,7 @@ Peaks
 SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum, 
                                                 double minFrequency )
 {
+	assert(false); // This method is now probably out of date!
 	using namespace std; // for abs and fabs
 
 	const double sampsToHz = mSampleRate / spectrum.size();

@@ -54,12 +54,13 @@ public:
 		SP_PARAM_BW,
 		SP_PARAM_ATT_TIME,
 		SP_PARAM_REL_TIME,
-		SP_PARAM_THRESHOLD,  /* Threshold under maximum peak */
+		SP_PARAM_ADAPTIVE_THRESHOLD,  /* Threshold under maximum peak */
 		SP_PARAM_USE_THRESHOLD,
+		SP_PARAM_TH_ADJUST,
 		SP_PARAM_MIN_PEAK,
 		SP_PARAM_USE_TRANSIENTS,
 		SP_PARAM_TRANS_THOLD, /* Transients threshold */
-		SP_PARAM_MAX_FREQ_DEV,
+		SP_PARAM_DRIFT_FACTOR,
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,

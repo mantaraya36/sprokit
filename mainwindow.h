@@ -57,11 +57,11 @@ private:
 					 bool useCurves,
 					 QList<QPointF> fmPoints,
 					 QList<QPointF> amPoints,
-					 double threshold, bool useThreshold,
-					 double minPeak,
-					 double resolution2, double hop2, double sidelobes2,
-					 bool useTransients, double transThold,
-					 double maxFreqDev, double randOffset);
+					 bool adaptiveThreshold, bool useThreshold,
+					 double thAdjust,
+					 double minPeak, double resolution2, double hop2,
+					 double sidelobes2, bool useTransients,
+					 double transThold, double driftFactor, double randOffset);
 
 private slots:
 	void browseInput();

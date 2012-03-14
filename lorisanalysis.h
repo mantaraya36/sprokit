@@ -101,10 +101,11 @@ public:
 	void setResolution2(double resolution);
 	void setSidelobeLevel2(double level);
 	void setHop2(double hop);
-	void setMaxDrift(double maxDrift);
+	void setDriftFactor(double driftFactor);
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
-	void setThreshold(double th) {m_threshold = th;}
+	void setAdaptiveThreshold(bool th) {m_adaptiveThreshold = th;}
+	void setThAdjust(double thAdjust) {m_thAdjust = thAdjust;}
 	void setUseThreshold(bool ut) {m_useThreshold = ut;}
 	void setMinPeak(double minPeak) {m_minPeakLin = pow(10, 0.05 * minPeak);}
 
@@ -157,14 +158,17 @@ private:
 	double m_sideLobeHysteresis;
 
 	// Loris-specific parameters
+	/// Level of the maximum sidelobe under the main lobe. Should always be negative.
 	double m_sideLobeLevel;
 	double m_windowWidth;
 	double m_sideLobeLevel2;
 	double m_windowWidth2;
-	/// Threshold for peaks from highest peak
-	double m_threshold;
+	/// Use adaptive threshold or plaing threshold below peak
+	bool m_adaptiveThreshold;
 	/// Whether to use threshold
 	bool m_useThreshold;
+	/// Threshold adjustment value in dB
+	double m_thAdjust;
 	/// Minimum peak to use (in linear amplitude value)
 	double m_minPeakLin;
 	/// Minimum frequency to process for partial extraction
@@ -181,10 +185,13 @@ private:
 	std::vector<double> m_window;
 	/// Time derivative Window function for Loris Kaiser class
 	std::vector<double> m_windowDerivative;
+	/// Sum of all values in the window for spectrum scaling
+	double m_windowSum;
 	/// Window function for Loris Kaiser class
 	std::vector<double> m_window2;
 	/// Time derivative Window function for Loris Kaiser class
 	std::vector<double> m_windowDerivative2;
+	/// Reassigned spectrum
 	Loris::ReassignedSpectrum *m_spectrum;
 	/// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
 	std::vector<Loris::FourierTransform> m_ftBuffer;
@@ -201,6 +208,9 @@ private:
 	PartialCollection *m_partialCollection;
 
 	Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime, Loris::ReassignedSpectrum *spectrum);
+	/// Calculated smoothed version of spectrum to use as amp threshold
+	std::vector<double> calculateAmpThreshold(Loris::ReassignedSpectrum *spectrum);
+	/// Calculate NBD (Normalized bandwidth distribution) for peak between start and end
 	double calculateNBD(int start, int end, Loris::ReassignedSpectrum *spectrum);
 
 };

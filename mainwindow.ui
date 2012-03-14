@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>823</width>
+    <width>893</width>
     <height>678</height>
    </rect>
   </property>
@@ -418,40 +418,6 @@
            </property>
           </widget>
          </item>
-         <item row="8" column="0">
-          <widget class="QCheckBox" name="minPeakCheckBox">
-           <property name="text">
-            <string>Min. peak</string>
-           </property>
-          </widget>
-         </item>
-         <item row="8" column="1">
-          <widget class="QDoubleSpinBox" name="minPeakSpinBox">
-           <property name="minimum">
-            <double>-150.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>0.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="10" column="0">
-          <widget class="QCheckBox" name="thresholdCheckBox">
-           <property name="text">
-            <string>Threshld. below peak</string>
-           </property>
-          </widget>
-         </item>
-         <item row="10" column="1">
-          <widget class="QDoubleSpinBox" name="thresholdSpinBox">
-           <property name="minimum">
-            <double>-150.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>0.000000000000000</double>
-           </property>
-          </widget>
-         </item>
          <item row="0" column="2">
           <widget class="QLabel" name="label_15">
            <property name="enabled">
@@ -527,7 +493,7 @@
            </property>
           </widget>
          </item>
-         <item row="10" column="2" colspan="2">
+         <item row="11" column="2" colspan="2">
           <widget class="QPushButton" name="presetsButton">
            <property name="text">
             <string>Presets</string>
@@ -537,15 +503,59 @@
            </property>
           </widget>
          </item>
-         <item row="9" column="0">
-          <widget class="QLabel" name="label_18">
+         <item row="6" column="2" colspan="2">
+          <widget class="QCheckBox" name="transientsCheckBox">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
            <property name="text">
-            <string>Max. freq. dev. (Hz)</string>
+            <string>Transient detect</string>
            </property>
           </widget>
          </item>
-         <item row="9" column="1">
-          <widget class="QDoubleSpinBox" name="maxFreqDevSpinBox">
+         <item row="7" column="2">
+          <widget class="QLabel" name="label_17">
+           <property name="text">
+            <string>Trans THold.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="7" column="3">
+          <widget class="QDoubleSpinBox" name="transTholdSpinBox">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="11" column="0">
+          <widget class="QLabel" name="label_21">
+           <property name="text">
+            <string>Threshold Adjust</string>
+           </property>
+          </widget>
+         </item>
+         <item row="11" column="1">
+          <widget class="QDoubleSpinBox" name="thresholdSpinBox">
+           <property name="minimum">
+            <double>-30.000000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>30.000000000000000</double>
+           </property>
+          </widget>
+         </item>
+         <item row="8" column="0">
+          <widget class="QLabel" name="label_18">
+           <property name="text">
+            <string>Max freq. drift</string>
+           </property>
+          </widget>
+         </item>
+         <item row="8" column="1">
+          <widget class="QDoubleSpinBox" name="driftFactorSpinBox">
+           <property name="suffix">
+            <string>%</string>
+           </property>
            <property name="decimals">
             <number>1</number>
            </property>
@@ -553,37 +563,47 @@
             <double>0.100000000000000</double>
            </property>
            <property name="maximum">
-            <double>500.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>5.000000000000000</double>
-           </property>
-           <property name="value">
             <double>100.000000000000000</double>
            </property>
+           <property name="singleStep">
+            <double>0.100000000000000</double>
+           </property>
+           <property name="value">
+            <double>2.000000000000000</double>
+           </property>
           </widget>
          </item>
-         <item row="9" column="2">
-          <widget class="QLabel" name="label_17">
+         <item row="10" column="0" colspan="2">
+          <widget class="QCheckBox" name="thresholdCheckBox">
            <property name="text">
-            <string>Trans THold.</string>
+            <string>Use amp threshold</string>
+           </property>
+           <property name="checked">
+            <bool>true</bool>
            </property>
           </widget>
          </item>
-         <item row="9" column="3">
-          <widget class="QDoubleSpinBox" name="transTholdSpinBox">
-           <property name="enabled">
-            <bool>false</bool>
+         <item row="8" column="3">
+          <widget class="QDoubleSpinBox" name="minPeakSpinBox">
+           <property name="minimum">
+            <double>-150.000000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>0.000000000000000</double>
            </property>
           </widget>
          </item>
-         <item row="8" column="2" colspan="2">
-          <widget class="QCheckBox" name="transientsCheckBox">
-           <property name="enabled">
-            <bool>false</bool>
-           </property>
+         <item row="8" column="2">
+          <widget class="QCheckBox" name="minPeakCheckBox">
            <property name="text">
-            <string>Transient detect</string>
+            <string>Min. peak</string>
+           </property>
+          </widget>
+         </item>
+         <item row="10" column="2" colspan="2">
+          <widget class="QCheckBox" name="adaptiveCheckBox">
+           <property name="text">
+            <string>Adaptive threshold</string>
            </property>
           </widget>
          </item>
@@ -628,7 +648,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>823</width>
+     <width>893</width>
      <height>23</height>
     </rect>
    </property>
@@ -657,8 +677,8 @@
      <y>62</y>
     </hint>
     <hint type="destinationlabel">
-     <x>812</x>
-     <y>209</y>
+     <x>882</x>
+     <y>189</y>
     </hint>
    </hints>
   </connection>
@@ -669,12 +689,12 @@
    <slot>click()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>640</x>
-     <y>146</y>
+     <x>700</x>
+     <y>135</y>
     </hint>
     <hint type="destinationlabel">
-     <x>812</x>
-     <y>209</y>
+     <x>882</x>
+     <y>189</y>
     </hint>
    </hints>
   </connection>
@@ -685,12 +705,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>432</x>
-     <y>436</y>
+     <x>454</x>
+     <y>366</y>
     </hint>
     <hint type="destinationlabel">
-     <x>432</x>
-     <y>314</y>
+     <x>454</x>
+     <y>295</y>
     </hint>
    </hints>
   </connection>
@@ -701,12 +721,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>432</x>
-     <y>436</y>
+     <x>454</x>
+     <y>366</y>
     </hint>
     <hint type="destinationlabel">
-     <x>343</x>
-     <y>314</y>
+     <x>359</x>
+     <y>295</y>
     </hint>
    </hints>
   </connection>
@@ -717,12 +737,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>432</x>
-     <y>436</y>
+     <x>454</x>
+     <y>366</y>
     </hint>
     <hint type="destinationlabel">
-     <x>343</x>
-     <y>283</y>
+     <x>359</x>
+     <y>260</y>
     </hint>
    </hints>
   </connection>
@@ -733,12 +753,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>432</x>
-     <y>436</y>
+     <x>454</x>
+     <y>366</y>
     </hint>
     <hint type="destinationlabel">
-     <x>432</x>
-     <y>283</y>
+     <x>454</x>
+     <y>260</y>
     </hint>
    </hints>
   </connection>
@@ -749,12 +769,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>432</x>
-     <y>436</y>
+     <x>454</x>
+     <y>366</y>
     </hint>
     <hint type="destinationlabel">
-     <x>343</x>
-     <y>345</y>
+     <x>359</x>
+     <y>334</y>
     </hint>
    </hints>
   </connection>
@@ -765,12 +785,12 @@
    <slot>setEnabled(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>432</x>
-     <y>436</y>
+     <x>454</x>
+     <y>366</y>
     </hint>
     <hint type="destinationlabel">
-     <x>432</x>
-     <y>345</y>
+     <x>454</x>
+     <y>334</y>
     </hint>
    </hints>
   </connection>
@@ -781,12 +801,28 @@
    <slot>setVisible(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>208</x>
-     <y>556</y>
+     <x>695</x>
+     <y>516</y>
     </hint>
     <hint type="destinationlabel">
      <x>411</x>
      <y>558</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>thresholdCheckBox</sender>
+   <signal>toggled(bool)</signal>
+   <receiver>adaptiveCheckBox</receiver>
+   <slot>setEnabled(bool)</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>376</x>
+     <y>427</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>396</x>
+     <y>458</y>
     </hint>
    </hints>
   </connection>

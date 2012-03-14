@@ -101,7 +101,7 @@ private:
 
 #ifdef USE_NOISE_FOR_BW
 	std::vector<Loris::Filter> m_filters;
-	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt;
+	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> > *m_mt;
 
 #endif
 };
