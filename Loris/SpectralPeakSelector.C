@@ -234,16 +234,6 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 
 	for ( int j = start_j; j < end_j; ++j )
 	{
-		// Used for NBD no longer needed
-//		if ( spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j-1) &&
-//			 spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j+1) )
-//		{
-//			if (peaks.size() > 0) {
-//				SpectralPeak &p = peaks.back();
-//				p.setPeakEnd(j);
-//			}
-//		}
-
 		if ( spectrum.reassignedMagnitude(j) > spectrum.reassignedMagnitude(j-1) && 
 			 spectrum.reassignedMagnitude(j) > spectrum.reassignedMagnitude(j+1) ) 
 		{

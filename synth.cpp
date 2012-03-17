@@ -29,7 +29,6 @@ Synth::Synth(int numOutChnls, int numOscillators,
 								4800,5800,7000,8500,10500,13500, 22050};
 	bands.assign(bandFrequencies,bandFrequencies+26);   // assigning from array.
 	m_modulators = new Modulators(m_numOutChnls, bands);
-	m_modulators->setMode(BAND_LINEAR);
 	m_modulators->setNoiseBandwidthHz(2000, m_sampleRate);
 	m_topology = Topology(m_numOutChnls);
 
@@ -123,20 +122,6 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_SIDELOBES:
 		m_loris->setSidelobeLevel(value);
 		setLatency(m_loris->windowSize() * 2);
-		break;
-	case SP_PARAM_RESOLUTION2:
-		m_loris->setResolution2(value);
-//		setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
-		break;
-	case SP_PARAM_HOP2:
-		if (value != -1) {
-			m_loris->setHop2(value/1000.0);
-//			setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
-		}
-		break;
-	case SP_PARAM_SIDELOBES2:
-		m_loris->setSidelobeLevel2(value);
-//		setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
 		break;
 	case SP_PARAM_SYNTH_BW:
 		m_synthBw = value != 0;
@@ -241,7 +226,6 @@ int Synth::processBuffer()
 	// Now mix in original signal
 	for (int j = 0; j < nsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			/// \todo allow multiple input channels
 			if (m_intRingBuf) {
 				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
 			}
@@ -269,7 +253,6 @@ int Synth::processBufferInterleaved()
 	// Now mix in original signal
 	for (int j = 0; j < nsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			/// \todo allow multiple input channels
 			if (m_intRingBuf) {
 				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
 			}

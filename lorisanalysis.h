@@ -119,9 +119,6 @@ public:
 	int windowSize() {return m_winsize;}
 	int hop() {return m_hopsize;}
 	double winShape() {return m_winshape;}
-	int windowSize2() {return m_winsize2;}
-	int hop2() {return m_hopsize2;}
-	double winShape2() {return m_winshape2;}
 
 	/// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
 	void processBuffer(double *inbuf, unsigned int nsamps);
@@ -165,8 +162,6 @@ private:
 	/// Level of the maximum sidelobe under the main lobe. Should always be negative.
 	double m_sideLobeLevel;
 	double m_windowWidth;
-	double m_sideLobeLevel2;
-	double m_windowWidth2;
 	/// Use adaptive threshold or plaing threshold below peak
 	bool m_adaptiveThreshold;
 	/// Whether to use threshold
@@ -188,10 +183,6 @@ private:
 	std::vector<double> m_windowDerivative;
 	/// Sum of all values in the window for spectrum scaling
 	double m_windowSum;
-	/// Window function for Loris Kaiser class
-	std::vector<double> m_window2;
-	/// Time derivative Window function for Loris Kaiser class
-	std::vector<double> m_windowDerivative2;
 	/// Reassigned spectrum
 	Loris::ReassignedSpectrum *m_spectrum;
 	/// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
@@ -211,8 +202,6 @@ private:
 	Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime, Loris::ReassignedSpectrum *spectrum);
 	/// Calculated smoothed version of spectrum to use as amp threshold
 	std::vector<double> calculateAmpThreshold(Loris::ReassignedSpectrum *spectrum);
-	/// Calculate NBD (Normalized bandwidth distribution) for peak between start and end
-	double calculateNBD(int start, int end, Loris::ReassignedSpectrum *spectrum);
 
 };
 

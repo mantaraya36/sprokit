@@ -59,9 +59,8 @@ private:
 					 QList<QPointF> amPoints,
 					 bool adaptiveThreshold, bool useThreshold,
 					 double thAdjust,
-					 double minPeak, double resolution2, double hop2,
-					 double sidelobes2, bool useTransients,
-					 double transThold, double driftFactor, double maxAmpChange, double randOffset, bool useVectorDistance, double trackBias);
+					 double minPeak,
+					 double driftFactor, double maxAmpChange, double randOffset, bool useVectorDistance, double trackBias);
 
 private slots:
 	void browseInput();

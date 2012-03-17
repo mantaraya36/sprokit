@@ -1,6 +1,5 @@
 /**
 \author Andres Cabrera
-\todo How to optimize oscillator when bw = 0 (no modulation). Loris can do this because the oscillator knows the bw. Maybe check two consecutive values of phase offset and if they are the same it means no bw?
 */
 
 #define _USE_MATH_DEFINES

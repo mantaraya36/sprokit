@@ -35,7 +35,6 @@ static unsigned long nextPO2( unsigned long N )
 
 
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
-/// \todo Use spectrum buffer to calculate stochastic part.
 LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 							 double sampleRate, double minFrequency,
 							 double windowWidthHz , unsigned int maxPartials, double maxDrift)
@@ -138,41 +137,6 @@ void LorisAnalysis::setHop(double hop)
 
 }
 
-
-void LorisAnalysis::setResolution2(double resolution)
-{
-	m_windowWidth2 = resolution * 2;
-	m_winshape2 = Loris::KaiserWindow::computeShape(-m_sideLobeLevel2 );
-	m_winsize2 = Loris::KaiserWindow::computeLength( m_windowWidth2 / m_srate, m_winshape2 );
-	if (! (m_winsize2 % 2)) {
-		++m_winsize2;
-	}
-	m_hopsize2 = (double) m_srate/(double) m_windowWidth2; // See Loris Analyzer.C:414 for explanation
-//	m_cropTimeSamples = m_hopsize;
-	m_window2.resize(m_winsize2);
-	m_windowDerivative2.resize(m_winsize2);
-	Loris::KaiserWindow::buildWindow( m_window2, m_winshape2 );
-	Loris::KaiserWindow::buildTimeDerivativeWindow( m_windowDerivative2, m_winshape2 );
-
-	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
-}
-
-
-void LorisAnalysis::setSidelobeLevel2(double level)
-{
-	m_sideLobeLevel2 = level;
-	setResolution2(m_windowWidth2/2);
-}
-
-void LorisAnalysis::setHop2(double hop)
-{
-	if (hop == -1.0) {
-		return;
-	}
-	m_hopsize2 = hop * m_srate;
-	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
-}
-
 void LorisAnalysis::setDriftFactor(double driftFactor)
 {
 	m_builder->setDriftFactor(driftFactor);
@@ -193,8 +157,6 @@ void LorisAnalysis::setTrackBias(double bias)
 	m_builder->setTrackBias(bias);
 }
 
-/** \todo Fix setting of breakpoint offset
-*/
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 {
 	assert(nsamps < (unsigned int) m_winsize * 2);
@@ -265,7 +227,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		while (itp != peaks.end()) {
 			Loris::SpectralPeak &pk = *itp;
 			std::cerr << "Peak filtered " << c << ":" << pk.frequency() << " Hz - "
-					  << pk.amplitude() << " NBD " << pk.nbd() /*<< " phase:" << (*itp).phase()*/ << std::endl;
+					  << pk.amplitude() << " phase:" << (*itp).phase() << std::endl;
 			itp++; c++;
 		}
 #endif // SP_DEEP_DIAGNOSTICS
@@ -431,12 +393,6 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 //		double lower = pk.frequency() * (1 - m_maxFreqDev);
 //		double upper = pk.frequency() * (1 + m_maxFreqDev);
 		// AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
-		// FIXME: This should not be calculated here, but earlier!!
-#ifdef CALCULATE_NBD
-		// NBD requires using Amplitude peaks, it won't work with Reassignment minima!
-		double nbd = calculateNBD(pk.start(), pk.end(), spectrum);
-		pk.setNbd(nbd);
-#endif
 		if (m_useThreshold) {
 			if (m_adaptiveThreshold) {
 				double pos = specSize *pk.frequency()/m_srate;
@@ -460,9 +416,6 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 //			beginFade = std::pow( 10., 0.05 * (ampFloordB+fadeRangedB) )
 		}
 		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold
-#ifdef CALCULATE_NBD
-				&& nbd < m_nbdThreshold
-#endif
 				/*&&
 				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) )*/ )
 		{
@@ -578,25 +531,4 @@ std::vector<double> LorisAnalysis::calculateAmpThreshold(Loris::ReassignedSpectr
 	fftw_free( ftIn );
 	fftw_free( ftOut );
 	return th;
-}
-
-double LorisAnalysis::calculateNBD(int start, int end, Loris::ReassignedSpectrum *spectrum)
-{
-	double sum_k = 0, w = 0, B = 0, NBD, L;
-
-	for (int i = start; i <= end; i++) {
-		double mag = spectrum->magnitude(i);
-		sum_k += pow(mag,2);
-		w += (i * pow(mag,2));
-	}
-	w = w/sum_k;
-	for (int i = start; i <= end; i++) {
-		// FIXME magnitude spectrum should be precomputed as this calculation is done more times than necessary!
-		double mag = spectrum->magnitude(i);
-		B += pow(i - w, 2) * pow(mag,2);
-	}
-	B = B/sum_k;
-	L = (end - start + 1);
-	NBD = sqrt(B)/ L;
-	return NBD;
 }

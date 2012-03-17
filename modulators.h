@@ -54,9 +54,6 @@ public:
 	  \retval returns 0 on success
 	*/
 	int fillModBuffer(int bufferSize);
-	/** \brief Determines how to calculate the ratios when interpolating between frequency bands
-	*/
-	void setMode(BandMode mode) {m_frequencyBands.setMode(mode);}
 	/** \brief Set the channel matrix m_channelMatrix, which maps streams to output channels
 	  */
 	void setStreamMatrix(std::vector<std::vector<double> > &matrix);

@@ -13,7 +13,6 @@ RtPartialBuilder::RtPartialBuilder(double driftFactor)
 	m_trackBias = 0.;
 }
 
-/// \todo is there a chance frameTime wraps around?
 void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, PartialCollection *partialCollection,
 									 unsigned long frameTime)
 {

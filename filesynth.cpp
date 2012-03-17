@@ -95,7 +95,6 @@ FileSynth::~FileSynth()
 		m_outfiles.pop_back();
 	}
 	free(m_intBuf);
-	int i = 0;
 	for (int i = 0; i < m_numInFileChnls; i++) {
 		free(m_inBufs[i]);
 	}

@@ -4,8 +4,6 @@
 \brief Additive Synthesis Base class
 
 \author Andres Cabrera
-\todo Parallellize rendering to increase efficiency (maybe using OpenMP)
-\todo Allow more than 1 input channel
 */
 
 #ifndef SYNTH_H
@@ -47,9 +45,6 @@ public:
 		SP_PARAM_RESOLUTION,
 		SP_PARAM_HOP,
 		SP_PARAM_SIDELOBES,
-		SP_PARAM_RESOLUTION2,
-		SP_PARAM_HOP2,
-		SP_PARAM_SIDELOBES2,
 		SP_PARAM_SYNTH_BW,
 		SP_PARAM_BW,
 		SP_PARAM_ATT_TIME,
@@ -58,8 +53,6 @@ public:
 		SP_PARAM_USE_THRESHOLD,
 		SP_PARAM_TH_ADJUST,
 		SP_PARAM_MIN_PEAK,
-		SP_PARAM_USE_TRANSIENTS,
-		SP_PARAM_TRANS_THOLD, /* Transients threshold */
 		SP_PARAM_DRIFT_FACTOR,
 		SP_PARAM_MAX_AMP_CHANGE,
 		SP_PARAM_VECTOR_DISTANCE,
@@ -104,8 +97,7 @@ a buffer of samples
 
 protected:
 	/** \brief Fill array with one buffer of audio samples. The input should be stored in the internal input buffers
-   \return the number of audio samples in buffer
-   \todo allow multiple input channels */
+   \return the number of audio samples in buffer */
 	virtual int getBuffer() = 0;
 
 	/** \brief Write buffer of audio samples to output
@@ -118,9 +110,9 @@ protected:
    \return the number of audio samples in buffer */
 	virtual void putBufferInterleaved(int samples) = 0;
 
-	// Analyses one channel stored in the non-interleaved buffer
+	/// Analyses one channel stored in the non-interleaved buffer
 	void analyseBuffer(int bufsize);
-	// Synthesize channels to non-interleaved buffer
+	/// Synthesize channels to non-interleaved buffer
 	void synthesizeBuffer(int bufsize);
 
 	int m_numOutChnls;
@@ -178,7 +170,7 @@ protected:
 	/// Synthesize noise bandwidth
 	bool m_synthBw;
 
-	// Error
+	/// Error description string
 	std::string m_error;
 
 private:
