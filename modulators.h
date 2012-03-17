@@ -14,7 +14,7 @@
 #include "randomspline.h"
 #include "frequencybands.h"
 
-#define USE_NOISE_FOR_BW
+//#define USE_NOISE_FOR_BW
 
 #ifdef USE_NOISE_FOR_BW
 #include "Loris/Filter.h"
@@ -44,6 +44,8 @@ public:
 	void setMaxJump(double max);
 	/** \brief Set number of samples between random modulator breakpoints */
 	void setNumPoints(int points);
+	/** \brief Set the cutoff frequency for the modulators as a fixed Hz value */
+	void setNoiseBandwidthHz(double bwhz, double sampleRate);
 	/** \brief Set the cutoff frequency for the modulators as a function of band frequency */
 	void setNoiseBandwidth(double bw, double sampleRate);
 
@@ -101,7 +103,8 @@ private:
 
 #ifdef USE_NOISE_FOR_BW
 	std::vector<Loris::Filter> m_filters;
-	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> > *m_mt;
+//	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> > *m_mt;
+	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt;
 
 #endif
 };

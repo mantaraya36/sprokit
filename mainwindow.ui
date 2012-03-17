@@ -7,8 +7,14 @@
     <x>0</x>
     <y>0</y>
     <width>893</width>
-    <height>678</height>
+    <height>617</height>
    </rect>
+  </property>
+  <property name="sizePolicy">
+   <sizepolicy hsizetype="MinimumExpanding" vsizetype="MinimumExpanding">
+    <horstretch>0</horstretch>
+    <verstretch>0</verstretch>
+   </sizepolicy>
   </property>
   <property name="windowTitle">
    <string>MainWindow</string>
@@ -77,6 +83,16 @@
     </item>
     <item row="2" column="0" colspan="2">
      <layout class="QHBoxLayout" name="horizontalLayout_2">
+      <item>
+       <widget class="QPushButton" name="presetsButton">
+        <property name="text">
+         <string>Presets</string>
+        </property>
+        <property name="checkable">
+         <bool>false</bool>
+        </property>
+       </widget>
+      </item>
       <item>
        <spacer name="horizontalSpacer_2">
         <property name="orientation">
@@ -493,16 +509,6 @@
            </property>
           </widget>
          </item>
-         <item row="11" column="2" colspan="2">
-          <widget class="QPushButton" name="presetsButton">
-           <property name="text">
-            <string>Presets</string>
-           </property>
-           <property name="checkable">
-            <bool>false</bool>
-           </property>
-          </widget>
-         </item>
          <item row="6" column="2" colspan="2">
           <widget class="QCheckBox" name="transientsCheckBox">
            <property name="enabled">
@@ -604,6 +610,36 @@
           <widget class="QCheckBox" name="adaptiveCheckBox">
            <property name="text">
             <string>Adaptive threshold</string>
+           </property>
+          </widget>
+         </item>
+         <item row="12" column="0">
+          <widget class="QCheckBox" name="vectorDistanceCheckBox">
+           <property name="text">
+            <string>Vector distance</string>
+           </property>
+          </widget>
+         </item>
+         <item row="12" column="1">
+          <widget class="QLabel" name="label_22">
+           <property name="text">
+            <string>Track Bias</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item row="12" column="2">
+          <widget class="QDoubleSpinBox" name="trackBiasDoubleSpinBox"/>
+         </item>
+         <item row="9" column="1">
+          <widget class="QDoubleSpinBox" name="maxAmpChangeSpinBox"/>
+         </item>
+         <item row="9" column="0">
+          <widget class="QLabel" name="label_23">
+           <property name="text">
+            <string>Max amp change (dB)</string>
            </property>
           </widget>
          </item>

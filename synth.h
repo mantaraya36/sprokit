@@ -61,6 +61,9 @@ public:
 		SP_PARAM_USE_TRANSIENTS,
 		SP_PARAM_TRANS_THOLD, /* Transients threshold */
 		SP_PARAM_DRIFT_FACTOR,
+		SP_PARAM_MAX_AMP_CHANGE,
+		SP_PARAM_VECTOR_DISTANCE,
+		SP_PARAM_TRACK_BIAS,
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,
@@ -182,6 +185,7 @@ private:
 	double amForFrequency(double frequency);
 	double fmForFrequency(double frequency);
 	Modulators *m_modulators;
+	double m_bwAmount;
 	Topology m_topology;
 	QList<ModBreakpoint> m_fmModBreakpoints;
 	QList<ModBreakpoint> m_amModBreakpoints;

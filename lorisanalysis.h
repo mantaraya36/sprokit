@@ -89,9 +89,9 @@ class LorisAnalysis
 {
 public:
 	LorisAnalysis(PartialCollection *partialCollection,
-				  double sampleRate = 44100.0, double minFrequency = 35,
+				  double sampleRate = 44100.0, double minFrequency = 20,
 				  double windowWidthHz = 160, unsigned int maxPartials = 512,
-				  double maxDrift = 100);
+				  double maxDrift = 0.005);
 	~LorisAnalysis();
 
 	void reset();
@@ -100,8 +100,12 @@ public:
 	void setHop(double hop);
 	void setResolution2(double resolution);
 	void setSidelobeLevel2(double level);
+	void setAmpFloor(double level);
 	void setHop2(double hop);
 	void setDriftFactor(double driftFactor);
+	void setMaxAmpChange(double maxAmpChange);
+	void setUseVectorDistance(bool use);
+	void setTrackBias(double bias);
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 	void setAdaptiveThreshold(bool th) {m_adaptiveThreshold = th;}
@@ -177,9 +181,6 @@ private:
 	//!  component to be considered reliable, and to be eligible
 	//!  for extraction and for Breakpoint formation
 	double m_cropTimeSamples;
-	//!  dB, relative to full amplitude sine wave, absolute
-	//!  amplitude threshold (negative)
-	double m_ampFloor;
 
 	/// Window function for Loris Kaiser class
 	std::vector<double> m_window;

@@ -150,6 +150,9 @@ QStringList MainWindow::currentAnalysisSettings()
 	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
 	s << QString::number(ui->transTholdSpinBox->value());
 	s << QString::number(ui->driftFactorSpinBox->value());
+	s << QString::number(ui->maxAmpChangeSpinBox->value());
+	s << (ui->vectorDistanceCheckBox->isChecked() ? QString("VD") : QString("NOVD"));
+	s << QString::number(ui->trackBiasDoubleSpinBox->value());
 #ifdef CALCULATE_NBD
 	s << QString::number(ui->nbdThreshSpinBox->value());
 	s << QString::number(ui->noisynessDial->value());
@@ -222,6 +225,9 @@ void MainWindow::process()
 		minPeak = -9999.0;
 	}
 	double driftFactor = ui->driftFactorSpinBox->value()/100;
+	double maxAmpChange = ui->maxAmpChangeSpinBox->value();
+	bool useVectorDistance = ui->vectorDistanceCheckBox->isChecked();
+	double trackBias = ui->trackBiasDoubleSpinBox->value();
 	double sidelobes = ui->sidelobesSpinBox->value();
 	double sidelobes2 = ui->sidelobes2SpinBox->value();
 	bool useTransients = ui->transientsCheckBox->isChecked();
@@ -253,7 +259,8 @@ void MainWindow::process()
 				multipleFiles, useCurves, fmPoints, amPoints,
 				adaptiveThreshold, useThreshold, thresholdAdjust, minPeak,
 				resolution2, hop2, sidelobes2, useTransients, transThold,
-				driftFactor, randOffset /*,
+				driftFactor, maxAmpChange, randOffset,
+				useVectorDistance, trackBias /*,
 				nbdThreshold, noisyness*/);
 	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
@@ -317,7 +324,7 @@ void MainWindow::loadSynthPreset(QString fileName)
 
 void MainWindow::setAnalysisParameters(QStringList parameters)
 {
-	if (parameters.size() < 17) {
+	if (parameters.size() < 21) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
@@ -337,9 +344,12 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 	ui->transientsCheckBox->setChecked(parameters.at(13) == "TR");
 	ui->transTholdSpinBox->setValue(parameters.at(14).toDouble());
 	ui->driftFactorSpinBox->setValue(parameters.at(15).toDouble());
+	ui->maxAmpChangeSpinBox->setValue(parameters.at(16).toDouble());
+	ui->vectorDistanceCheckBox->setChecked(parameters.at(17) == "VD");
+	ui->trackBiasDoubleSpinBox->setValue(parameters.at(18).toDouble());
 #ifdef CALCULATE_NBD
-	ui->nbdThreshSpinBox->setValue(parameters.at(16).toDouble());
-	ui->noisynessDial->setValue(parameters.at(17).toDouble());
+	ui->nbdThreshSpinBox->setValue(parameters.at(19).toDouble());
+	ui->noisynessDial->setValue(parameters.at(20).toDouble());
 #endif
 }
 
@@ -436,7 +446,10 @@ void MainWindow::readSettings()
 	ui->minPeakCheckBox->setChecked(s.value("useMinPeak", true).toBool());
 	ui->minPeakSpinBox->setValue(s.value("minPeak", -120.0).toDouble());
 	ui->bwCheckBox->setChecked(s.value("synthbw", true).toBool());
-	ui->driftFactorSpinBox->setValue(s.value("driftFactor", 2).toDouble());
+	ui->driftFactorSpinBox->setValue(s.value("driftFactor", 10).toDouble());
+	ui->maxAmpChangeSpinBox->setValue(s.value("maxAmpChange", 40).toDouble());
+	ui->vectorDistanceCheckBox->setChecked(s.value("vectorDistance", true).toBool());
+	ui->trackBiasDoubleSpinBox->setValue(s.value("trackBias", 0.0).toDouble());
 	ui->bwSpinBox->setValue(s.value("bw", 1.0).toDouble());
 	ui->attSpinBox->setValue(s.value("att", 0.01).toDouble());
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
@@ -500,6 +513,9 @@ void MainWindow::writeSettings()
 	s.setValue("useMinPeak", ui->minPeakCheckBox->isChecked());
 	s.setValue("minPeak", ui->minPeakSpinBox->value());
 	s.setValue("driftFactor", ui->driftFactorSpinBox->value());
+	s.setValue("maxAmpChange", ui->maxAmpChangeSpinBox->value());
+	s.setValue("vectorDistance", ui->vectorDistanceCheckBox->isChecked());
+	s.setValue("trackBias", ui->trackBiasDoubleSpinBox->value());
 	s.setValue("bw", ui->bwSpinBox->value());
 	s.setValue("att", ui->attSpinBox->value());
 	s.setValue("rel", ui->relSpinBox->value());
@@ -547,7 +563,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double minPeak,
 							 double resolution2, double hop2, double sidelobes2,
 							 bool useTransients, double transThold,
-							 double driftFactor, double randOffset)
+							 double driftFactor, double maxAmpChange, double randOffset,
+							 bool useVectorDistance, double trackBias)
 {
 	qDebug() << "MainWindow::processFile() " <<  inputName << " "
 			 <<  outputName << " " << numChnls << modAmount;
@@ -597,6 +614,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_USE_TRANSIENTS, useTransients);
 		synth.setParameter(Synth::SP_PARAM_TRANS_THOLD, transThold);
 		synth.setParameter(Synth::SP_PARAM_DRIFT_FACTOR, driftFactor);
+		synth.setParameter(Synth::SP_PARAM_MAX_AMP_CHANGE, maxAmpChange);
+		synth.setParameter(Synth::SP_PARAM_VECTOR_DISTANCE, useVectorDistance);
+		synth.setParameter(Synth::SP_PARAM_TRACK_BIAS, trackBias);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);

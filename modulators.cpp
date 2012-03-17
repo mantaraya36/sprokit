@@ -72,10 +72,10 @@ Modulators::Modulators(int numChannels,std::vector<double> &bands)
 		m_filters.push_back(Loris::Filter(MaCoefs, MaCoefs + 4, ArCoefs, ArCoefs + 4, ExtraScaling/Gain ));
 	}
 	int seed = 0;
-	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> >
-			( std::tr1::mt19937(seed), std::tr1::normal_distribution<>(0) );
-//	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
-//			( std::tr1::mt19937(seed), std::tr1::uniform_real<>(-1,1) );
+//	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> >
+//			( std::tr1::mt19937(seed), std::tr1::normal_distribution<>(0) );
+	m_mt = new std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> >
+			( std::tr1::mt19937(seed), std::tr1::uniform_real<>(-1,1) );
 #endif
 
 	fillModBuffer(10); // Just to make sure all modulators start out at a different point than 0!
@@ -126,6 +126,7 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 			modul.am += m_AmpModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
 			modul.bw = m_BwModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
 			modul.bw += m_BwModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+
 			modul.pm *= amount;
 			modul.am *= amount;
 			modul.bw *= amount;
@@ -186,6 +187,20 @@ void Modulators::setNumPoints(int points)
 		for (int j = 0; j < m_numBands; j++) {
 			m_fmsplines[i][j].setNumPoints(points);
 			m_amsplines[i][j].setNumPoints(points);
+		}
+	}
+}
+
+void Modulators::setNoiseBandwidthHz(double bwhz, double sampleRate)
+{
+	for (int i = 0; i < m_numChannels + 1; i++) {
+		for (int j = 0; j < m_numBands; j++) {
+			double bw = bwhz;
+			int points = (int) (sampleRate/bw);
+			if (points <= 0) {
+				points = 1;
+			}
+			m_bwsplines[i][j].setNumPoints(points);
 		}
 	}
 }

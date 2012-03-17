@@ -107,7 +107,7 @@ SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum,
 	const double sampsToHz = mSampleRate / spectrum.size();
 //	const double oneOverSR = 1. / mSampleRate;
 	const double minFreqSample = minFrequency / sampsToHz;
-	const double maxCorrectionSamples = mMaxTimeOffsetSamples;
+//	const double maxCorrectionSamples = mMaxTimeOffsetSamples;
 
 #ifdef SP_STORE_INTERNAL_DATA
 	m_maxAbsReassignment = 0;
@@ -157,43 +157,43 @@ SpectralPeakSelector::selectReassignmentMinima( ReassignedSpectrum & spectrum,
             {            	         
                 //	keep only peaks with small time corrections:
                 double timeCorrectionSamps = spectrum.reassignedTime( peakidx );
-                if ( fabs(timeCorrectionSamps) < maxCorrectionSamples )
-                {
-                    double mag = spectrum.reassignedMagnitude( peakidx );
-                    double phase = spectrum.reassignedPhase( peakidx );    			
+//				if ( fabs(timeCorrectionSamps) > maxCorrectionSamples )
+//                {
+//					continue;
+//				}
+				double mag = spectrum.reassignedMagnitude( peakidx );
+				double phase = spectrum.reassignedPhase( peakidx );
 
-                    //	this will be overwritten later in analysis, 
-                    //	might be ignored altogether, only used if the
-                    //	mixed derivative convergence indicator is stored
-                    //	as bandwidth in Analyzer:
-                    double bw = spectrum.convergence( j );
+				//	this will be overwritten later in analysis,
+				//	might be ignored altogether, only used if the
+				//	mixed derivative convergence indicator is stored
+				//	as bandwidth in Analyzer:
+				double bw = spectrum.convergence( j );
 
 
-                    //	also store the corrected peak time in seconds, won't
-                    //	be able to compute it later:
-//                    double time = timeCorrectionSamps * oneOverSR;
-                    Breakpoint bp( freq, mag, bw, phase );
-                    peaks.push_back( SpectralPeak( timeCorrectionSamps, bp ) );
+				//	also store the corrected peak time in seconds, won't
+				//	be able to compute it later:
+				//                    double time = timeCorrectionSamps * oneOverSR;
+				Breakpoint bp( freq, mag, bw, phase );
+				peaks.push_back( SpectralPeak( timeCorrectionSamps, bp ) );
 #ifdef SP_STORE_INTERNAL_DATA
-					if (m_maxAbsReassignment < fabs(timeCorrectionSamps)) {
-						m_maxAbsReassignment = fabs(timeCorrectionSamps);
-					}
-					if (m_minAbsReassignment > fabs(timeCorrectionSamps)) {
-						m_minAbsReassignment = fabs(timeCorrectionSamps);
-					}
-					if (m_maxReassignment < timeCorrectionSamps) {
-						m_maxReassignment = timeCorrectionSamps;
-					}
-					if (m_minReassignment > timeCorrectionSamps) {
-						m_minReassignment = timeCorrectionSamps;
-					}
-					m_avgReassignment += timeCorrectionSamps;
-					m_avgReassignmentCounter++;
-#endif
+				if (m_maxAbsReassignment < fabs(timeCorrectionSamps)) {
+					m_maxAbsReassignment = fabs(timeCorrectionSamps);
 				}
-            }
-                	        
-	    }
+				if (m_minAbsReassignment > fabs(timeCorrectionSamps)) {
+					m_minAbsReassignment = fabs(timeCorrectionSamps);
+				}
+				if (m_maxReassignment < timeCorrectionSamps) {
+					m_maxReassignment = timeCorrectionSamps;
+				}
+				if (m_minReassignment > timeCorrectionSamps) {
+					m_minReassignment = timeCorrectionSamps;
+				}
+				m_avgReassignment += timeCorrectionSamps;
+				m_avgReassignmentCounter++;
+#endif
+			}
+		}
 	    fsample = next_fsample;
 	}
     
@@ -230,29 +230,25 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 		fsample = spectrum.reassignedFrequency( start_j++ );
 	} while( fsample < minFreqSample );
 
-	int peak_start = 0;
 	
 
 	for ( int j = start_j; j < end_j; ++j )
-	{	 
-		if ( spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j-1) &&
-			 spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j+1) )
-		{
-			peak_start = j;
-			if (peaks.size() > 0) {
-				SpectralPeak &p = peaks.back();
-				p.setPeakEnd(j);
-			}
-		}
+	{
+		// Used for NBD no longer needed
+//		if ( spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j-1) &&
+//			 spectrum.reassignedMagnitude(j) < spectrum.reassignedMagnitude(j+1) )
+//		{
+//			if (peaks.size() > 0) {
+//				SpectralPeak &p = peaks.back();
+//				p.setPeakEnd(j);
+//			}
+//		}
 
 		if ( spectrum.reassignedMagnitude(j) > spectrum.reassignedMagnitude(j-1) && 
 			 spectrum.reassignedMagnitude(j) > spectrum.reassignedMagnitude(j+1) ) 
 		{
-			// TODO this thinning of peaks should occur in the thin peaks function, not here!
 //			//	skip low-frequency peaks:
 			double fsample = spectrum.reassignedFrequency( j );
-//			if ( fsample < minFreqSample )
-//				continue;
 
 //			//	skip peaks with large time corrections:
 			double timeCorrectionSamps = spectrum.reassignedTime( j );

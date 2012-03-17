@@ -30,7 +30,7 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	bands.assign(bandFrequencies,bandFrequencies+26);   // assigning from array.
 	m_modulators = new Modulators(m_numOutChnls, bands);
 	m_modulators->setMode(BAND_LINEAR);
-	m_modulators->setNoiseBandwidth(1, m_sampleRate);
+	m_modulators->setNoiseBandwidthHz(2000, m_sampleRate);
 	m_topology = Topology(m_numOutChnls);
 
 	m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
@@ -51,6 +51,8 @@ Synth::Synth(int numOutChnls, int numOscillators,
 							 numPartialBreakpoints,
 							 attTime,
 							 closeTime);
+	node->ampDistance = 0;
+	node->freqDistance = 0;
 	for (int i = 0; i < numOscillators - 1; i++) {
 		node->next = new PartialNode;
 		node = node->next;
@@ -59,6 +61,8 @@ Synth::Synth(int numOutChnls, int numOscillators,
 								 numPartialBreakpoints,
 								 attTime,
 								 closeTime);
+		node->ampDistance = 0;
+		node->freqDistance = 0;
 	}
 	node->next = NULL;
 
@@ -138,7 +142,7 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		m_synthBw = value != 0;
 		break;
 	case SP_PARAM_BW:
-		m_modulators->setNoiseBandwidth(value, m_sampleRate);
+		m_bwAmount = value;
 		break;
 	case SP_PARAM_ATT_TIME:
 		node = m_partialCollection->partialsHead;
@@ -175,6 +179,15 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		break;
 	case SP_PARAM_DRIFT_FACTOR:
 		m_loris->setDriftFactor(value);
+		break;
+	case SP_PARAM_MAX_AMP_CHANGE:
+		m_loris->setMaxAmpChange(value);
+		break;
+	case SP_PARAM_VECTOR_DISTANCE:
+		m_loris->setUseVectorDistance(value == 1);
+		break;
+	case SP_PARAM_TRACK_BIAS:
+		m_loris->setTrackBias(value);
 		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);
@@ -288,7 +301,7 @@ void Synth::synthesizeBuffer(int bufsize)
 	for (int i = 0; i < m_numOutChnls; i++) {
 		memset(m_outBufs[i], 0, bufsize * sizeof(double));
 	}
-	if (m_elapsedSamples - m_latency + bufsize < 0) {
+	if (((int) m_elapsedSamples) - m_latency + bufsize < 0) {
 		m_elapsedSamples += bufsize;
 		return;
 	}
@@ -312,7 +325,8 @@ void Synth::synthesizeBuffer(int bufsize)
 				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
 				double bwmod = 1;
 				if (m_synthBw) {
-					bwmod = sqrt(1 - bp.bw()) + (mod.bw * sqrt(2*bp.bw())); // From Loris
+					double curbw = bp.bw()*m_bwAmount;
+					bwmod = sqrt(1 - curbw) + (mod.bw * sqrt(2*curbw)); // From Loris
 				}
 				double value;
 				value = p->partial->m_oscillators[i].next(

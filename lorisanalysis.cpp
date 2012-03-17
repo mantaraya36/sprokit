@@ -47,10 +47,9 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 	m_maxPartials = maxPartials;
 	m_processedSamples = 0;
 	m_freqFloor = minFrequency;
-	m_ampFloor = -90.0;
 	m_windowWidth = windowWidthHz;
 	m_sideLobeHysteresis = 30.0;
-	m_sideLobeLevel = m_ampFloor;
+	m_sideLobeLevel = -60.0;
 	m_partialCollection = partialCollection;
 	setResolution(windowWidthHz);
 
@@ -126,7 +125,6 @@ void LorisAnalysis::setResolution(double resolution)
 void LorisAnalysis::setSidelobeLevel(double level)
 {
 	m_sideLobeLevel = level;
-	m_ampFloor = level;
 	setResolution(m_windowWidth/2);
 }
 
@@ -178,6 +176,21 @@ void LorisAnalysis::setHop2(double hop)
 void LorisAnalysis::setDriftFactor(double driftFactor)
 {
 	m_builder->setDriftFactor(driftFactor);
+}
+
+void LorisAnalysis::setMaxAmpChange(double maxAmpChange)
+{
+	m_builder->setMaxAmpChange(maxAmpChange);
+}
+
+void LorisAnalysis::setUseVectorDistance(bool use)
+{
+	m_builder->setUseVectorDistance(use);
+}
+
+void LorisAnalysis::setTrackBias(double bias)
+{
+	m_builder->setTrackBias(bias);
 }
 
 /** \todo Fix setting of breakpoint offset
@@ -238,7 +251,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		}
 #endif // SP_DEEP_DIAGNOSTICS
 		Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples, m_spectrum );
-		// Mixed phase derivative is stored on the bw parameter (as a hack), so clear it
+		// Mixed phase derivative is stored on the bw parameter (as a hack), so clear it (fixBandwidth function in original)
 		for ( Loris::Peaks::iterator it = peaks.begin(); it != peaks.end(); ++it ) {
 			Loris::SpectralPeak & pk = *it;
 			pk.setBandwidth( 0 );
@@ -371,8 +384,6 @@ private:
 Loris::Peaks::iterator
 LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::ReassignedSpectrum *spectrum )
 {
-	const double ampFloordB = m_ampFloor;
-
 	//  fade quiet peaks out over 10 dB:
 //	const double fadeRangedB = 10.0;
 
@@ -390,10 +401,12 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 	//  a noisy part of the spectrum...
 	Loris::Peaks::iterator bogusTimes =
 			std::remove_if( peaks.begin(), peaks.end(), negative_time( frameTime ) );
-
 	//	...get rid of them anyway
+
 	peaks.erase( bogusTimes, peaks.end() );
-	bogusTimes = peaks.end();
+
+	//			if ( fsample < minFreqSample )
+	//				continue;
 
 	Loris::Peaks::iterator it = peaks.begin();
 	Loris::Peaks::iterator beginRejected = it;
@@ -434,21 +447,21 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 					threshold += fraction * (ampThreshold[index + 1]  - ampThreshold[index]);
 				}
 				threshold *= std::pow( 10., 0.05 * m_thAdjust);
-				std::cout << "pos " << pos << " freq " << pk.frequency() << std::endl;
+//				std::cout << "pos " << pos << " freq " << pk.frequency() << std::endl;
 			}
 			else {
 				threshold = maxAmp * std::pow( 10., 0.05 * m_sideLobeLevel);
 //				beginFade = maxAmp * std::pow( 10., 0.05 * (m_sideLobeLevel+fadeRangedB) );
 			}
 		}
-		double floor = std::pow( 10., 0.05 * ampFloordB);
+		double floor = m_minPeakLin;
 		if (threshold < floor) {
 			threshold = floor;
 //			beginFade = std::pow( 10., 0.05 * (ampFloordB+fadeRangedB) )
 		}
 		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold
 #ifdef CALCULATE_NBD
-				 && nbd < m_nbdThreshold
+				&& nbd < m_nbdThreshold
 #endif
 				/*&&
 				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) )*/ )
