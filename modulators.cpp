@@ -90,6 +90,9 @@ Modulators::~Modulators()
 			free(m_BwModulationBlocks[i][j]);
 		}
 	}
+#ifdef USE_NOISE_FOR_BW
+	delete m_mt;
+#endif
 }
 
 void Modulators::setStreamMatrix(std::vector<std::vector<double> > &matrix)

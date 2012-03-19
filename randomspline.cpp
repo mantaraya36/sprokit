@@ -37,6 +37,13 @@ RandomSpline::RandomSpline(int seed)
 	newBreakpoint(); // Pre-fill breakpoint history
 }
 
+RandomSpline::~RandomSpline()
+{
+#ifdef USE_MERSENNE_TWISTER
+//	delete m_mt;
+#endif
+}
+
 double RandomSpline::next()
 {
 	if (m_counter >= m_numPoints) { // Time to generate a new value

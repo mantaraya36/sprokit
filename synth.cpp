@@ -99,6 +99,28 @@ Synth::Synth(int numOutChnls, int numOscillators,
 Synth::~Synth()
 {
 	delete m_loris;
+	PartialNode *node = m_partialCollection->freeNodes;
+	while (node) {
+		Oscillator *oscils = node->partial->m_oscillators;
+		for (int j = 0; j < m_numOutChnls; j++) {
+			free(&oscils[j]);
+		}
+		delete node->partial;
+		PartialNode *oldnode = node;
+		node = node->next;
+		delete oldnode;
+	}
+	node = m_partialCollection->partialsHead;
+	while (node) {
+		Oscillator *oscils = node->partial->m_oscillators;
+		for (int j = 0; j < m_numOutChnls; j++) {
+			free(&oscils[j]);
+		}
+		delete node->partial;
+		PartialNode *oldnode = node;
+		node = node->next;
+		delete oldnode;
+	}
 	delete m_partialCollection;
 	delete m_modulators;
 	free(m_table);

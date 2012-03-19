@@ -32,6 +32,7 @@ class RandomSpline
 {
 public:
 	RandomSpline(int seed = -1);
+	~RandomSpline();
 
 	/** \brief Set number of points between random breakpoints
 	* \param numPoints number of points

@@ -63,14 +63,20 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 
 LorisAnalysis::~LorisAnalysis()
 {
-	free(m_winBuffer);
-	free(m_inputBuffer);
+	if (m_winBuffer) {
+		free(m_winBuffer);
+	}
+	if (m_inputBuffer) {
+		free(m_inputBuffer);
+	}
 #ifdef SP_STORE_INTERNAL_DATA
 	m_outFile.close();
 #endif
-	free(m_spectrum);
-	free(m_selector);
-	free(m_builder);
+	if (m_spectrum) {
+		delete m_spectrum;
+	}
+	delete m_selector;
+	delete m_builder;
 }
 
 void LorisAnalysis::reset()
@@ -103,7 +109,7 @@ void LorisAnalysis::setResolution(double resolution)
 //	m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 //	m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 	if (m_spectrum) {
-		delete (m_spectrum);
+		delete m_spectrum;
 	}
 	m_spectrum = new Loris::ReassignedSpectrum(m_window, m_windowDerivative);
 	if (m_winBuffer) {
