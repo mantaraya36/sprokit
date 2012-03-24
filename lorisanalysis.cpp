@@ -27,13 +27,6 @@
 
 #define SP_IN_BUFFER_SIZE 8192
 
-// From Loris:
-static unsigned long nextPO2( unsigned long N )
-{
-	return (unsigned long)ceil( log( double(N) ) / log( 2. ) );
-}
-
-
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
 LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 							 double sampleRate, double minFrequency,
@@ -133,9 +126,10 @@ void LorisAnalysis::setSidelobeLevel(double level)
 	setResolution(m_windowWidth/2);
 }
 
-void LorisAnalysis::setHop(double hop)
+void LorisAnalysis::setHopTime(double hop)
 {
 	if (hop == -1.0) {
+		setResolution(m_windowWidth/2); // To reset default hop size
 		return;
 	}
 	m_hopsize = hop * m_srate;
@@ -486,7 +480,7 @@ std::vector<double> LorisAnalysis::calculateAmpThreshold(Loris::ReassignedSpectr
 	ftwin.transform();
 
 	std::vector<std::complex< double > >::const_iterator complex_it = spectrum->getMagnitudeTransform().begin();
-	for ( Loris::FourierTransform::size_type k = 0; k < spectrumSize; ++k )
+	for ( Loris::FourierTransform::size_type k = 0; (int) k < spectrumSize; ++k )
 	{
 		spec[ k ] = spectrum->reassignedMagnitude(k);
 		++complex_it;
@@ -503,7 +497,7 @@ std::vector<double> LorisAnalysis::calculateAmpThreshold(Loris::ReassignedSpectr
 	// copy inputs
 	Loris::FourierTransform::iterator bufPtr = conv.begin();
 
-	for ( Loris::FourierTransform::size_type k = 0; k < spectrumSize; ++k )
+	for ( Loris::FourierTransform::size_type k = 0; (int) k < spectrumSize; ++k )
 	{
 		ftIn[ k ][0] = bufPtr->real();
 		ftIn[ k ][1] = bufPtr->imag();
@@ -515,7 +509,7 @@ std::vector<double> LorisAnalysis::calculateAmpThreshold(Loris::ReassignedSpectr
 	fftw_execute(plan);
 	// Copy output
 	std::vector<double>::iterator outit = th.begin();
-	for ( Loris::FourierTransform::size_type k = winNumPoints/2; k < spectrumSize; ++k )
+	for ( Loris::FourierTransform::size_type k = winNumPoints/2; (int) k < spectrumSize; ++k )
 	{
 		*outit = ftOut[ k ]/(spectrumSize * winsum); // There should be no imaginary part
 //		std::cout << spectrum->reassignedMagnitude(k) << " " << *outit << ",";

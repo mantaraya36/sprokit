@@ -97,7 +97,7 @@ public:
 	void reset();
 	void setResolution(double resolution);
 	void setSidelobeLevel(double level);
-	void setHop(double hop);
+	void setHopTime(double hop);
 	void setResolution2(double resolution);
 	void setSidelobeLevel2(double level);
 	void setAmpFloor(double level);
@@ -117,7 +117,7 @@ public:
 	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
 
 	int windowSize() {return m_winsize;}
-	int hop() {return m_hopsize;}
+	int hopSize() {return m_hopsize;}
 	double winShape() {return m_winshape;}
 
 	/// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.

@@ -68,11 +68,11 @@ SOURCES = main.cpp \
     Loris/fftsg.c \ # trajectorygenerator.cpp \
     rtpartial.cpp \
     rtpartialbuilder.cpp \
-    testsynth.cpp \
     frequencyplot.cpp \
     plotpoint.cpp \
     Loris/Filter.C \
-    presetswidget.cpp
+    presetswidget.cpp \
+    plotline.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
@@ -105,7 +105,8 @@ HEADERS = mainwindow.h \
     frequencyplot.h \
     plotpoint.h \
     Loris/Filter.h \
-    presetswidget.h
+    presetswidget.h \
+    plotline.h
 FORMS = mainwindow.ui \
     presetswidget.ui
 SP_USE_JACK { 

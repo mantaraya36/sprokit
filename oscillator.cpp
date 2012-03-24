@@ -10,7 +10,7 @@
 
 #include "oscillator.h"
 
-Oscillator::Oscillator(double sampleRate, double initialFreq)
+Oscillator::Oscillator(double sampleRate)
 {
 	m_samplePeriod = 1.0/sampleRate;
 

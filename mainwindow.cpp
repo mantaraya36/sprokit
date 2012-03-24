@@ -19,6 +19,8 @@
 #include "rtsynth.h"
 #endif
 
+#define SP_VERSION "0.5.0"
+
 MainWindow::MainWindow(QWidget *parent) :
 	QMainWindow(parent),
 	ui(new Ui::MainWindow)
@@ -108,6 +110,7 @@ MainWindow::MainWindow(QWidget *parent) :
 		qWarning() << "Command line argument error. Unrecognized arguments.";
 	}
 	readSettings();
+	setWindowTitle("Sprokit ver. " + QString(SP_VERSION));
 }
 
 MainWindow::~MainWindow()
