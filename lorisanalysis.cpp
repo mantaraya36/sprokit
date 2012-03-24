@@ -231,7 +231,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 			itp++; c++;
 		}
 #endif // SP_DEEP_DIAGNOSTICS
-		m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples + (m_winsize/2) ); // Time is middle of window
+		m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples); // Time is middle of window, but first window starts hal a window earlier!
 #ifdef SP_STORE_INTERNAL_DATA
 		m_internalData.addRejected(m_builder->getNumRejected());
 		m_internalData.setMaxAbsReassignment(m_selector->m_maxAbsReassignment);
@@ -313,7 +313,7 @@ struct negative_time
 	// 	plus the current frame time is less than 0:
 	bool operator()( const Loris::Peaks::value_type & v )  const
 	{
-		return 0 > ( v.timeSamples() + _frameTime );
+		return 0 >= ( v.timeSamples() + _frameTime );
 	}
 
 	//	constructor:

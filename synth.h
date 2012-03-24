@@ -34,11 +34,6 @@ public:
 	Synth(int numOutChnls, int numOscillators = 1024,
 		  double sampleRate = 44100, int numPartialBreakpoints = 32);
 	~Synth();
-	std::string error() {return m_error;}
-	/** \brief Sets the speaker topology
-	  \param topology Speaker topology
-	  */
-	void defineTopology(Topology topology);
 
 	typedef enum {
 		/* analysis parameters first */
@@ -62,12 +57,19 @@ public:
 		SP_PARAM_AMDEPTH,
 		SP_PARAM_FMDEPTH,
 		SP_PARAM_MIX,
+		SP_PARAM_PREDELAY,
 		SP_PARAM_MAXJUMP,
 		SP_PARAM_RANDOMFREQ,
 		SP_PARAM_RANDOFFSET,
 		SP_PARAM_GAIN,
 		SP_PARAM_END
 	} ParameterType;
+
+	std::string error() {return m_error;}
+	/** \brief Sets the speaker topology
+	  \param topology Speaker topology
+	  */
+	void defineTopology(Topology topology);
 
 	/** \brief Set Synth parameter
 	  */
@@ -91,6 +93,9 @@ a buffer of samples
 	int processBuffer();
 	int processBufferInterleaved();
 
+	std::vector<std::vector<double> > getStreamMatrix();
+	void setStreamMatrix(std::vector<std::vector<double> > & matrix);
+
 #ifdef SP_STORE_INTERNAL_DATA
 	InternalData &getAnalysisData() {return m_loris->m_internalData;}
 #endif
@@ -112,8 +117,12 @@ protected:
 
 	/// Analyses one channel stored in the non-interleaved buffer
 	void analyseBuffer(int bufsize);
-	/// Synthesize channels to non-interleaved buffer
-	void synthesizeBuffer(int bufsize);
+	/** \brief Synthesize channels to non-interleaved buffer
+	  \param bufsize number of samples to write to output buffer
+	  \return number of samples actually written to the buffer. This buffer is
+			  interleaved so the number of samples is num frames*num channels.
+	  */
+	int synthesizeBuffer(int bufsize);
 
 	int m_numOutChnls;
 	int m_numOscillators;
@@ -134,6 +143,8 @@ protected:
 	double *m_table;
 	/// Number of samples that have been read.
 	unsigned long m_elapsedSamples;
+	/// Size of processing buffer size (must be the same for input and output) in sample frames
+	int m_bufferSize;
 	/// Non-interleaved input buffers
 	double **m_inBufs;
 	/// Interleaved input buffers
@@ -141,6 +152,7 @@ protected:
 	/// Single input buffer to be analysed
 	double *m_inBuf;
 	/// Interleaved input ring buffer to compensate for analysis delay
+	/// The original (dry) signal is delayed using this buffer so that it is time aligned with the resynthesized buffer.
 	double *m_intRingBuf;
 	int m_ringBufRead;
 	int m_ringBufWrite;
@@ -149,8 +161,10 @@ protected:
 	double **m_outBufs;
 	/// Interleaved output buffer
 	double *m_outBuf;
-	/// Number of samples to delay resynth by to accomodate analysis. Set this using setLatency to ensure ring buffer size is changed
+	/// Number of samples to delay original signal by to accomodate analysis. Set this using setLatency to ensure ring buffer size is changed
 	int m_latency;
+	/// Time in ms to delay the resynthesis by, to offset it from the original signal
+	double m_predelay;
 	/// Loris analyser
 	LorisAnalysis *m_loris;
 	/// Collection of partial tracks
@@ -182,7 +196,7 @@ private:
 	QList<ModBreakpoint> m_fmModBreakpoints;
 	QList<ModBreakpoint> m_amModBreakpoints;
 
-	void setLatency(int latency);
+	void setLatencyParameters(int winsize, int bufsize, int hopsize);
 };
 
 #endif // SYNTH_H

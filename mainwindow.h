@@ -48,19 +48,19 @@ private:
 	void processFile(QString inputName, QString outputName,
 					 int numChnls, double modAmount,
 					 double amAmount,
-					 double mix, double gain,double sidelobes,
+					 double mix, double predelay,double gain,
 					 double resolution, double hop,
-					 bool synthbw, double bw,
-					 double att, double rel,
-					 double maxJump, double randomFreq,
+					 double sidelobes, bool synthbw,
+					 double bw, double att,
+					 double rel, double maxJump,
+					 double randomFreq,
 					 bool multipleFiles,
 					 bool useCurves,
 					 QList<QPointF> fmPoints,
-					 QList<QPointF> amPoints,
-					 bool adaptiveThreshold, bool useThreshold,
+					 QList<QPointF> amPoints, bool adaptiveThreshold,
+					 bool useThreshold,
 					 double thAdjust,
-					 double minPeak,
-					 double driftFactor, double maxAmpChange, double randOffset, bool useVectorDistance, double trackBias);
+					 double minPeak, double driftFactor, double maxAmpChange, double randOffset, bool useVectorDistance, double trackBias);
 
 private slots:
 	void browseInput();

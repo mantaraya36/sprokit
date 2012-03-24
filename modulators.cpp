@@ -95,6 +95,11 @@ Modulators::~Modulators()
 #endif
 }
 
+std::vector<std::vector<double> > Modulators::getStreamMatrix()
+{
+	return m_streamMatrix;
+}
+
 void Modulators::setStreamMatrix(std::vector<std::vector<double> > &matrix)
 {
 	m_streamMatrix = matrix;

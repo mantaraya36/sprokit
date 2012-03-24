@@ -156,6 +156,7 @@ QStringList MainWindow::currentSynthesisSettings()
 	s << QString::number(ui->outputChannelsSpinBox->value());
 	s << (ui->multipleFilesCheckBox->isChecked()? "MF" : "NOMF");
 	s << QString::number(ui->randOffsetSpinBox->value());
+	s << QString::number(ui->predelaySpinBox->value());
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QString pointsString = QString::number(fmPoints.size()) + ":";
 	foreach (QPointF point, fmPoints) {
@@ -190,6 +191,7 @@ void MainWindow::process()
 	double modAmount = ui->modAmountSpinBox->value()/100.0;
 	double amAmount = ui->amAmountSpinBox->value()/100.0;
 	double mix = ui->mixSpinBox->value()/100.0;
+	double predelay = ui->predelaySpinBox->value();
 	double gain = pow(10,ui->gainSpinBox->value()/10.0);
 	double resolution = ui->resolutionSpinBox->value();
 	double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
@@ -221,7 +223,7 @@ void MainWindow::process()
 	m_running = true;
 	processFile(inputName, outputName,
 				numChnls, modAmount,
-				amAmount, mix, gain,
+				amAmount, mix, predelay, gain,
 				resolution, hop, sidelobes,
 				synthbw, bw,
 				att, rel,
@@ -314,7 +316,7 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
 {
-	if (parameters.size() < 14) {
+	if (parameters.size() < 15) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
@@ -330,9 +332,10 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	ui->outputChannelsSpinBox->setValue(parameters.at(9).toInt());
 	ui->multipleFilesCheckBox->setChecked(parameters.at(10) == "MF");
 	ui->randOffsetSpinBox->setValue(parameters.at(11).toDouble());
+	ui->predelaySpinBox->setValue(parameters.at(12).toDouble());
 
 	QList<QPointF> fmPoints;
-	QStringList pointsData = parameters.at(12).split(":");
+	QStringList pointsData = parameters.at(13).split(":");
 	int numPoints = pointsData.takeFirst().toInt();
 	QStringList pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -351,7 +354,7 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	m_freqPlotFm->setPoints(fmPoints);
 
 	QList<QPointF> amPoints;
-	pointsData = parameters.at(13).split(":");
+	pointsData = parameters.at(14).split(":");
 	numPoints = pointsData.takeFirst().toInt();
 	pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -391,6 +394,7 @@ void MainWindow::readSettings()
 	ui->modAmountSpinBox->setValue(s.value("fmAmount", 5.0).toDouble());
 	ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
 	ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
+	ui->predelaySpinBox->setValue(s.value("predelay", 0.0).toDouble());
 	ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
 	ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
 	ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
@@ -450,6 +454,7 @@ void MainWindow::writeSettings()
 	s.setValue("fmAmount", ui->modAmountSpinBox->value());
 	s.setValue("amAmount", ui->amAmountSpinBox->value());
 	s.setValue("mix", ui->mixSpinBox->value());
+	s.setValue("predelay", ui->predelaySpinBox->value());
 	s.setValue("gain", ui->gainSpinBox->value());
 	s.setValue("resolution", ui->resolutionSpinBox->value());
 	s.setValue("hop", ui->hopComboBox->currentIndex());
@@ -493,7 +498,7 @@ void MainWindow::writeSettings()
 void MainWindow::processFile(QString inputName, QString outputName,
 							 int numChnls, double modAmount,
 							 double amAmount,
-							 double mix, double gain,
+							 double mix, double predelay, double gain,
 							 double resolution, double hop, double sidelobes,
 							 bool synthbw, double bw,
 							 double att, double rel,
@@ -557,6 +562,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);
 		synth.setParameter(Synth::SP_PARAM_MIX, mix);
+		synth.setParameter(Synth::SP_PARAM_PREDELAY, predelay);
 		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
 		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
 		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);

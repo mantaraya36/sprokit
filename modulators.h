@@ -40,6 +40,9 @@ public:
 	Modulators(int numChannels, std::vector<double> &bands);
 	~Modulators();
 
+	/** \brief Get the channel matrix m_channelMatrix
+	  */
+	std::vector<std::vector<double> > getStreamMatrix();
 	/** \brief Set maximum jump between random breakpoints (Normalized) for all bands */
 	void setMaxJump(double max);
 	/** \brief Set number of samples between random modulator breakpoints */

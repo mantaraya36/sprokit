@@ -55,7 +55,6 @@ private:
 	/// Filename length in samples
 	long m_lenSamples;
 	int m_inChannel;
-	int m_bufferSize;
 	bool m_multipleFiles; // multiple mono files rather than a single multichannel file will be generated
 };
 
