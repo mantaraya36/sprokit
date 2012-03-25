@@ -15,6 +15,8 @@
 #include "filesynth.h"
 #include "ui_mainwindow.h"
 #include "frequencyplot.h"
+#include "modulatormatrix.h"
+
 #ifdef SP_USE_JACK
 #include "rtsynth.h"
 #endif
@@ -28,6 +30,8 @@ MainWindow::MainWindow(QWidget *parent) :
 	QStringList args = qApp->arguments();
 	m_running = false;
 	ui->setupUi(this);
+
+	m_modulatorMatrix = new ModulatorMatrix(); // has to be here because it is used in a slot
 	connect(ui->processButton, SIGNAL(released()),
 			this, SLOT(process()));
 	connect(ui->browseInputButton, SIGNAL(released()),
@@ -40,6 +44,8 @@ MainWindow::MainWindow(QWidget *parent) :
 			this, SLOT(playOutput()));
 	connect(ui->runRtButton, SIGNAL(toggled(bool)),
 			this, SLOT(runRt(bool)));
+	connect(ui->outputChannelsComboBox, SIGNAL(currentIndexChanged(QString)),
+			this, SLOT(numChannelsChanged(QString)));
 	ui->hopComboBox->addItem("Auto", -1.0);
 	ui->hopComboBox->addItem("1ms", 1.0);
 	ui->hopComboBox->addItem("2ms", 2.0);
@@ -111,11 +117,17 @@ MainWindow::MainWindow(QWidget *parent) :
 	}
 	readSettings();
 	setWindowTitle("Sprokit ver. " + QString(SP_VERSION));
+	m_topology = Topology(ui->outputChannelsComboBox->currentText().toInt() );
+	m_modulatorMatrix->setSpeakerTopology(m_topology);
+	m_modulatorMatrix->show();
 }
 
 MainWindow::~MainWindow()
 {
 	writeSettings();
+	delete m_AnalysisPresetsWidget;
+	delete m_SynthPresetsWidget;
+	delete m_modulatorMatrix;
 	delete ui;
 }
 
@@ -153,7 +165,7 @@ QStringList MainWindow::currentSynthesisSettings()
 	s << QString::number(ui->maxJumpSpinBox->value());
 	s << QString::number(ui->randomFreqSpinBox->value());
 	s << (ui->useCurvesCheckBox->isChecked() ? "CV" : "NOCV");
-	s << QString::number(ui->outputChannelsSpinBox->value());
+	s << QString::number(ui->outputChannelsComboBox->currentText().toInt());
 	s << (ui->multipleFilesCheckBox->isChecked()? "MF" : "NOMF");
 	s << QString::number(ui->randOffsetSpinBox->value());
 	s << QString::number(ui->predelaySpinBox->value());
@@ -185,7 +197,9 @@ void MainWindow::process()
 		ui->processButton->setText(tr("Process"));
 		return;
 	}
-	int numChnls = ui->outputChannelsSpinBox->value();
+
+	std::vector<std::vector<double> > mat = m_modulatorMatrix->getModulationMatrix();
+	int numChnls = ui->outputChannelsComboBox->currentText().toInt();
 	QString inputName = ui->inputLineEdit->text();
 	QString outputName = ui->outputLineEdit->text();
 	double modAmount = ui->modAmountSpinBox->value()/100.0;
@@ -329,7 +343,7 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	ui->maxJumpSpinBox->setValue(parameters.at(6).toDouble());
 	ui->randomFreqSpinBox->setValue(parameters.at(7).toDouble());
 	ui->useCurvesCheckBox->setChecked(parameters.at(8) == "CV");
-	ui->outputChannelsSpinBox->setValue(parameters.at(9).toInt());
+	ui->outputChannelsComboBox->setCurrentIndex(ui->outputChannelsComboBox->findText(parameters.at(9)));
 	ui->multipleFilesCheckBox->setChecked(parameters.at(10) == "MF");
 	ui->randOffsetSpinBox->setValue(parameters.at(11).toDouble());
 	ui->predelaySpinBox->setValue(parameters.at(12).toDouble());
@@ -390,7 +404,8 @@ void MainWindow::readSettings()
 	QSettings s("Cabrera", "SpatialProcessor");
 	ui->inputLineEdit->setText(s.value("input").toString());
 	ui->outputLineEdit->setText(s.value("output").toString());
-	ui->outputChannelsSpinBox->setValue(s.value("outputChannels", 4).toInt());
+	ui->outputChannelsComboBox->setCurrentIndex(
+				ui->outputChannelsComboBox->findText(QString::number(s.value("outputChannels", 4).toInt())));
 	ui->modAmountSpinBox->setValue(s.value("fmAmount", 5.0).toDouble());
 	ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
 	ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
@@ -450,7 +465,7 @@ void MainWindow::writeSettings()
 	QSettings s("Cabrera", "SpatialProcessor");
 	s.setValue("input", ui->inputLineEdit->text());
 	s.setValue("output", ui->outputLineEdit->text());
-	s.setValue("outputChannels", ui->outputChannelsSpinBox->value());
+	s.setValue("outputChannels", ui->outputChannelsComboBox->currentText().toInt());
 	s.setValue("fmAmount", ui->modAmountSpinBox->value());
 	s.setValue("amAmount", ui->amAmountSpinBox->value());
 	s.setValue("mix", ui->mixSpinBox->value());
@@ -595,6 +610,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 
 		synth.setFmModBreakpoints(fmPoints_);
 		synth.setAmModBreakpoints(amPoints_);
+
+//		std::vector<std::vector<double> > matrix = getModulationMatrix();
+
 		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
 		clock_t startTime = clock();
 		int ret = 0;
@@ -663,6 +681,12 @@ void MainWindow::playOutput()
 	QDesktopServices::openUrl(QUrl("file://" + ui->outputLineEdit->text()));
 }
 
+void MainWindow::numChannelsChanged(QString text)
+{
+	m_topology = Topology(text.toInt() );
+	m_modulatorMatrix->setSpeakerTopology(m_topology);
+}
+
 void MainWindow::runRt(bool run)
 {
 	//  qDebug() << "MainWindow::runRt " << run;
@@ -670,7 +694,7 @@ void MainWindow::runRt(bool run)
 	if (run) {
 		if (m_rtsynth == 0) {
 			ui->runRtButton->setText("Stop Realtime");
-			m_rtsynth = new RtSynth(1, ui->outputChannelsSpinBox->value());
+			m_rtsynth = new RtSynth(1, ui->outputChannelsComboBox->currentText().toInt());
 		}
 	}
 	else {

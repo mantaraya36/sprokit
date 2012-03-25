@@ -21,13 +21,13 @@ public:
 	/** \brief Constructor
   */
 	Speaker() {
-		active = false;
+		active = true;
 	}
 	/// Index of the speaker
 	int index;
 	/// Distance of speaker in meters
 	double distance;
-	/// Azimuth of speaker. Front is 0 degrees. Measured clock-wise.
+	/// Azimuth of speaker in degrees. Front is 0 degrees. Measured clock-wise.
 	double azimuth;
 	/// Elevation of speaker. Front is 0 degrees. A positive angle is above, negative below.
 	double elevation;
@@ -37,8 +37,6 @@ public:
 
 	/// Human identifier name for the speaker
 	std::string name;
-	/// Vector containing pointers to the neighbor speakers
-	std::vector<Speaker *> neighbors;
 };
 
 /** \brief Speaker layout and relationship topology
@@ -59,7 +57,6 @@ public:
 	*/
 	void setSpeakerProperties(int index,
 							  double distance,double azimuth,double elevation,
-							  std::vector<int> neighborIndeces,
 							  std::string name = std::string());
 	/** \brief Set the speaker active flag
 	  \param index Index of the speaker to activate/deactivate
@@ -70,7 +67,8 @@ public:
 	  \param index Index of the speaker to return
 	  \retval pointer to the speaker
 	*/
-	Speaker *getSpeaker(int index) {return &(m_speakers[index]);}
+	Speaker *getSpeakerPointer(int index) {return &(m_speakers[index]);}
+	std::vector<Speaker> getSpeakers() {return m_speakers;}
 
 private:
 	/// Vector that contains the speakers in the topology

@@ -129,8 +129,8 @@ int FileSynth::getBuffer()
 
 void FileSynth::putBuffers(int nsamps)
 {
-	int numOutfiles = m_outfiles.size();
-	for(unsigned int i = 0; i < numOutfiles; i++) {
+	int numOutfiles = (int) m_outfiles.size();
+	for(int i = 0; i < numOutfiles; i++) {
 		m_outfiles[i]->writef(m_outBufs[i], nsamps/numOutfiles);
 	}
 }

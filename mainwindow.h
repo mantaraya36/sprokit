@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <QStringList>
 #include <QListWidgetItem>
+#include "topology.h"
 
 namespace Ui {
 class MainWindow;
@@ -12,6 +13,7 @@ class MainWindow;
 class RtSynth;
 class FrequencyPlot;
 class PresetsWidget;
+class ModulatorMatrix;
 
 class MainWindow : public QMainWindow {
 	Q_OBJECT
@@ -41,6 +43,8 @@ private:
 	FrequencyPlot *m_freqPlotAm;
 	PresetsWidget *m_AnalysisPresetsWidget;
 	PresetsWidget *m_SynthPresetsWidget;
+	ModulatorMatrix *m_modulatorMatrix;
+	Topology m_topology;
 	bool m_running;
 
 	void readSettings();
@@ -62,11 +66,13 @@ private:
 					 double thAdjust,
 					 double minPeak, double driftFactor, double maxAmpChange, double randOffset, bool useVectorDistance, double trackBias);
 
+
 private slots:
 	void browseInput();
 	void browseOutput();
 	void playInput();
 	void playOutput();
+	void numChannelsChanged(QString text);
 	void runRt(bool run);
 };
 

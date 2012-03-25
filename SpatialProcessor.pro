@@ -7,6 +7,8 @@ OBJECTS_DIR = build
 MOC_DIR = build/moc
 UI_DIR = build/ui
 
+QT += declarative
+
 #CONFIG+= SP_USE_JACK
 # TEMPLATE = app
 # Dependencies
@@ -72,7 +74,8 @@ SOURCES = main.cpp \
     plotpoint.cpp \
     Loris/Filter.C \
     presetswidget.cpp \
-    plotline.cpp
+    plotline.cpp \
+    modulatormatrix.cpp
 HEADERS = mainwindow.h \
     oscillator.h \
     randomspline.h \
@@ -106,7 +109,8 @@ HEADERS = mainwindow.h \
     plotpoint.h \
     Loris/Filter.h \
     presetswidget.h \
-    plotline.h
+    plotline.h \
+    modulatormatrix.h
 FORMS = mainwindow.ui \
     presetswidget.ui
 SP_USE_JACK { 
@@ -115,6 +119,14 @@ SP_USE_JACK {
     HEADERS += rtsynth.h
     DEFINES += SP_USE_JACK
 }
+
+OTHER_FILES += \
+    qml/desktop/SpeakerCanvas.qml \
+    qml/desktop/Speaker.qml \
+    qml/desktop/ModulatorStream.qml
+
+RESOURCES += \
+    res.qrc
 
 
 

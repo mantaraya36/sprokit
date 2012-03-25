@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file>qml/desktop/ModulatorStream.qml</file>
+        <file>qml/desktop/Speaker.qml</file>
+        <file>qml/desktop/SpeakerCanvas.qml</file>
+    </qresource>
+</RCC>
