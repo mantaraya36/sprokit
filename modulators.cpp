@@ -156,7 +156,7 @@ int Modulators::fillModBuffer(int bufferSize)
 			double value = m_filters[stream].apply((*m_mt)());
 			for (int band = 0; band < m_numBands; band++) {
 				double *bw = m_BwModulationBlocks[stream][band];
-				bw[i] = 0; // The same for all bands!
+				bw[i] = value; // The same for all bands!
 			}
 		}
 	}
