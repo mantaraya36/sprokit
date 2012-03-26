@@ -89,22 +89,27 @@ class LorisAnalysis
 {
 public:
 	LorisAnalysis(PartialCollection *partialCollection,
-				  double sampleRate = 44100.0, double minFrequency = 35,
+				  double sampleRate = 44100.0, double minFrequency = 20,
 				  double windowWidthHz = 160, unsigned int maxPartials = 512,
-				  double maxDrift = 100);
+				  double maxDrift = 0.005);
 	~LorisAnalysis();
 
 	void reset();
 	void setResolution(double resolution);
 	void setSidelobeLevel(double level);
-	void setHop(double hop);
+	void setHopTime(double hop);
 	void setResolution2(double resolution);
 	void setSidelobeLevel2(double level);
+	void setAmpFloor(double level);
 	void setHop2(double hop);
-	void setMaxDrift(double maxDrift);
+	void setDriftFactor(double driftFactor);
+	void setMaxAmpChange(double maxAmpChange);
+	void setUseVectorDistance(bool use);
+	void setTrackBias(double bias);
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
-	void setThreshold(double th) {m_threshold = th;}
+	void setAdaptiveThreshold(bool th) {m_adaptiveThreshold = th;}
+	void setThAdjust(double thAdjust) {m_thAdjust = thAdjust;}
 	void setUseThreshold(bool ut) {m_useThreshold = ut;}
 	void setMinPeak(double minPeak) {m_minPeakLin = pow(10, 0.05 * minPeak);}
 
@@ -112,11 +117,8 @@ public:
 	PartialNode *partialsHead() {return m_partialCollection->partialsHead;}
 
 	int windowSize() {return m_winsize;}
-	int hop() {return m_hopsize;}
+	int hopSize() {return m_hopsize;}
 	double winShape() {return m_winshape;}
-	int windowSize2() {return m_winsize2;}
-	int hop2() {return m_hopsize2;}
-	double winShape2() {return m_winshape2;}
 
 	/// Process a sample buffer. All windowing, overlapping an analysis is taken care of here.
 	void processBuffer(double *inbuf, unsigned int nsamps);
@@ -157,14 +159,15 @@ private:
 	double m_sideLobeHysteresis;
 
 	// Loris-specific parameters
+	/// Level of the maximum sidelobe under the main lobe. Should always be negative.
 	double m_sideLobeLevel;
 	double m_windowWidth;
-	double m_sideLobeLevel2;
-	double m_windowWidth2;
-	/// Threshold for peaks from highest peak
-	double m_threshold;
+	/// Use adaptive threshold or plaing threshold below peak
+	bool m_adaptiveThreshold;
 	/// Whether to use threshold
 	bool m_useThreshold;
+	/// Threshold adjustment value in dB
+	double m_thAdjust;
 	/// Minimum peak to use (in linear amplitude value)
 	double m_minPeakLin;
 	/// Minimum frequency to process for partial extraction
@@ -173,18 +176,14 @@ private:
 	//!  component to be considered reliable, and to be eligible
 	//!  for extraction and for Breakpoint formation
 	double m_cropTimeSamples;
-	//!  dB, relative to full amplitude sine wave, absolute
-	//!  amplitude threshold (negative)
-	double m_ampFloor;
 
 	/// Window function for Loris Kaiser class
 	std::vector<double> m_window;
 	/// Time derivative Window function for Loris Kaiser class
 	std::vector<double> m_windowDerivative;
-	/// Window function for Loris Kaiser class
-	std::vector<double> m_window2;
-	/// Time derivative Window function for Loris Kaiser class
-	std::vector<double> m_windowDerivative2;
+	/// Sum of all values in the window for spectrum scaling
+	double m_windowSum;
+	/// Reassigned spectrum
 	Loris::ReassignedSpectrum *m_spectrum;
 	/// Buffer to hold past transforms. Used as a circular buffer, using m_specIndex as next write index
 	std::vector<Loris::FourierTransform> m_ftBuffer;
@@ -201,7 +200,8 @@ private:
 	PartialCollection *m_partialCollection;
 
 	Loris::Peaks::iterator thinPeaks(Loris::Peaks & peaks, double frameTime, Loris::ReassignedSpectrum *spectrum);
-	double calculateNBD(int start, int end, Loris::ReassignedSpectrum *spectrum);
+	/// Calculated smoothed version of spectrum to use as amp threshold
+	std::vector<double> calculateAmpThreshold(Loris::ReassignedSpectrum *spectrum);
 
 };
 

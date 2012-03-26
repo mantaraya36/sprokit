@@ -30,6 +30,7 @@ FrequencyPlot::FrequencyPlot(QWidget *parent) :
 	PlotPoint *p = m_firstPoint;
 	for (int i = 0; i < 5; i++) {
 		p->setNext(new PlotPoint(m_sc));
+		p->setAcceptHoverEvents(true);
 		p = p->getNext();
 	}
 }

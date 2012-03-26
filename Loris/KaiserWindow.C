@@ -69,7 +69,7 @@ static double firstOrderBessel( double x );
 //! \param      shape is the Kaiser shaping parameter, controlling
 //!             the sidelobe rejection level.
 //
-void
+double
 KaiserWindow::buildWindow( vector< double > & win, double shape )
 {   
     //  Pre-compute the shared denominator in the Kaiser equation. 
@@ -77,6 +77,7 @@ KaiserWindow::buildWindow( vector< double > & win, double shape )
   
     const unsigned int N = win.size() - 1;
     const double oneOverN = 1.0 / N;
+	double sum = 0;
     
     for ( unsigned int n = 0; n <= N; ++n )
     {
@@ -84,7 +85,9 @@ KaiserWindow::buildWindow( vector< double > & win, double shape )
         const double arg = sqrt( 1.0 - (K * K) );
         
         win[n] = zeroethOrderBessel( shape * arg ) * oneOverDenom;
+		sum += zeroethOrderBessel( shape * arg ) * oneOverDenom;
     }
+	return sum;
 }
 
 // ---------------------------------------------------------------------------

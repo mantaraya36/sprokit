@@ -99,12 +99,15 @@ void PlotPoint::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
 void PlotPoint::hoverEnterEvent(QGraphicsSceneHoverEvent *event)
 {
 	Q_UNUSED(event);
+	qDebug() << "PlotPoint::hoverEnterEvent " << pos().x();
 	m_text->show();
 	m_text->setPos(pos().x(), pos().y() + 10);
 }
 
 void PlotPoint::hoverLeaveEvent(QGraphicsSceneHoverEvent *event)
 {
+	Q_UNUSED(event);
+	qDebug() << "PlotPoint::hoverLeaveEvent " << pos().x();
 	m_text->hide();
 }
 

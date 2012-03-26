@@ -14,7 +14,7 @@
 #include "randomspline.h"
 #include "frequencybands.h"
 
-#define USE_NOISE_FOR_BW
+//#define USE_NOISE_FOR_BW
 
 #ifdef USE_NOISE_FOR_BW
 #include "Loris/Filter.h"
@@ -40,10 +40,15 @@ public:
 	Modulators(int numChannels, std::vector<double> &bands);
 	~Modulators();
 
+	/** \brief Get the channel matrix m_channelMatrix
+	  */
+	std::vector<std::vector<double> > getStreamMatrix();
 	/** \brief Set maximum jump between random breakpoints (Normalized) for all bands */
 	void setMaxJump(double max);
 	/** \brief Set number of samples between random modulator breakpoints */
 	void setNumPoints(int points);
+	/** \brief Set the cutoff frequency for the modulators as a fixed Hz value */
+	void setNoiseBandwidthHz(double bwhz, double sampleRate);
 	/** \brief Set the cutoff frequency for the modulators as a function of band frequency */
 	void setNoiseBandwidth(double bw, double sampleRate);
 
@@ -52,9 +57,6 @@ public:
 	  \retval returns 0 on success
 	*/
 	int fillModBuffer(int bufferSize);
-	/** \brief Determines how to calculate the ratios when interpolating between frequency bands
-	*/
-	void setMode(BandMode mode) {m_frequencyBands.setMode(mode);}
 	/** \brief Set the channel matrix m_channelMatrix, which maps streams to output channels
 	  */
 	void setStreamMatrix(std::vector<std::vector<double> > &matrix);
@@ -101,6 +103,7 @@ private:
 
 #ifdef USE_NOISE_FOR_BW
 	std::vector<Loris::Filter> m_filters;
+//	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::normal_distribution<> > *m_mt;
 	std::tr1::variate_generator< std::tr1::mt19937, std::tr1::uniform_real<> > *m_mt;
 
 #endif

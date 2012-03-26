@@ -18,21 +18,9 @@ Ratios FrequencyBands::getRatios(double frequency)
 		if (frequency < m_bands[i]) { break;}
 	}
 	rat.lowerIndex = i-1;
-	if (m_mode == BAND_LINEAR) {
-		double separation = m_bands[rat.lowerIndex + 1] - m_bands[rat.lowerIndex];
-		rat.upperCoefficient = (frequency - m_bands[rat.lowerIndex])/separation;
-		rat.lowerCoefficient = 1 - rat.upperCoefficient;
-	}
-	else if (m_mode == BAND_EXPONENTIAL) {
-		assert(false);
-		/** \todo Implement BAND_EXPONENTIAL mode
-		  */
-	}
-	else if (m_mode == BAND_GAUSSIAN) {
-		assert(false);
-		/** \todo Implement BAND_GAUSSIAN mode
-		  */
-	}
+	double separation = m_bands[rat.lowerIndex + 1] - m_bands[rat.lowerIndex];
+	rat.upperCoefficient = (frequency - m_bands[rat.lowerIndex])/separation;
+	rat.lowerCoefficient = 1 - rat.upperCoefficient;
 	return rat;
 }
 

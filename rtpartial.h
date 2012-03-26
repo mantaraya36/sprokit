@@ -12,6 +12,8 @@ class PartialNode {
 public:
 	RtPartial *partial;
 	int number;
+	double freqDistance;
+	double ampDistance;
 	PartialNode *next;
 };
 

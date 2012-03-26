@@ -83,6 +83,8 @@ public:
     //! The type of a const iterator of (complex) transform samples.		
     typedef std::vector< std::complex< double > >::const_iterator const_iterator;
 
+	typedef std::vector< std::complex< double > >::const_reverse_iterator const_reverse_iterator;
+
 //	--- lifecycle ---
 
     //! Initialize a new FourierTransform of the specified size.
@@ -176,7 +178,12 @@ public:
     const_iterator begin( void ) const	
     { 
         return _buffer.begin(); 
-    }
+	}
+
+	const_reverse_iterator rbegin( void ) const
+	{
+		return _buffer.rbegin();
+	}
 	
     //! Return a const iterator refering to the end of the sequence of
     //! complex samples in the transform buffer.

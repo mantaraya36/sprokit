@@ -20,6 +20,7 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_mix = 1;
 	m_gain = 1;
 	m_synthBw = true;
+	m_bufferSize = 512;
 
 	std::vector<double> bands;
 	// By default use Bark Scale
@@ -29,8 +30,7 @@ Synth::Synth(int numOutChnls, int numOscillators,
 								4800,5800,7000,8500,10500,13500, 22050};
 	bands.assign(bandFrequencies,bandFrequencies+26);   // assigning from array.
 	m_modulators = new Modulators(m_numOutChnls, bands);
-	m_modulators->setMode(BAND_LINEAR);
-	m_modulators->setNoiseBandwidth(1, m_sampleRate);
+	m_modulators->setNoiseBandwidthHz(2000, m_sampleRate);
 	m_topology = Topology(m_numOutChnls);
 
 	m_table = (double *) calloc(OSCILLATOR_TABLE_SIZE + 1, sizeof(double));
@@ -51,6 +51,8 @@ Synth::Synth(int numOutChnls, int numOscillators,
 							 numPartialBreakpoints,
 							 attTime,
 							 closeTime);
+	node->ampDistance = 0;
+	node->freqDistance = 0;
 	for (int i = 0; i < numOscillators - 1; i++) {
 		node->next = new PartialNode;
 		node = node->next;
@@ -59,6 +61,8 @@ Synth::Synth(int numOutChnls, int numOscillators,
 								 numPartialBreakpoints,
 								 attTime,
 								 closeTime);
+		node->ampDistance = 0;
+		node->freqDistance = 0;
 	}
 	node->next = NULL;
 
@@ -91,11 +95,38 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_amModBreakpoints << point;
 	m_fmModBreakpoints << point;
 
+	m_predelay = 0;
+	m_ringBufSize = 0.3 * 48000; // 300 ms at 48k
+	m_intRingBuf = (double *) calloc(m_ringBufSize, sizeof(double));
+	memset(m_intRingBuf, 0, sizeof(double)*m_ringBufSize);
 }
 
 Synth::~Synth()
 {
 	delete m_loris;
+	free(m_intRingBuf);
+	PartialNode *node = m_partialCollection->freeNodes;
+	while (node) {
+		Oscillator *oscils = node->partial->m_oscillators;
+//		for (int j = 0; j < m_numOutChnls; j++) {
+//			free(&oscils[j]);
+//		}
+		delete node->partial;
+		PartialNode *oldnode = node;
+		node = node->next;
+		delete oldnode;
+	}
+	node = m_partialCollection->partialsHead;
+	while (node) {
+		Oscillator *oscils = node->partial->m_oscillators;
+//		for (int j = 0; j < m_numOutChnls; j++) {
+//			free(&oscils[j]);
+//		}
+		delete node->partial;
+		PartialNode *oldnode = node;
+		node = node->next;
+		delete oldnode;
+	}
 	delete m_partialCollection;
 	delete m_modulators;
 	free(m_table);
@@ -108,37 +139,23 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	switch (pt) {
 	case SP_PARAM_RESOLUTION:
 		m_loris->setResolution(value);
-		setLatency(m_loris->windowSize() * 2);
+		setLatencyParameters(m_loris->windowSize(), m_bufferSize, m_loris->hopSize());
 		break;
 	case SP_PARAM_HOP:
 		if (value != -1) {
-			m_loris->setHop(value/1000.0);
-			setLatency(m_loris->windowSize() * 2);
+			m_loris->setHopTime(value/1000.0);
+			setLatencyParameters(m_loris->windowSize(), m_bufferSize, m_loris->hopSize());
 		}
 		break;
 	case SP_PARAM_SIDELOBES:
 		m_loris->setSidelobeLevel(value);
-		setLatency(m_loris->windowSize() * 2);
-		break;
-	case SP_PARAM_RESOLUTION2:
-		m_loris->setResolution2(value);
-//		setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
-		break;
-	case SP_PARAM_HOP2:
-		if (value != -1) {
-			m_loris->setHop2(value/1000.0);
-//			setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
-		}
-		break;
-	case SP_PARAM_SIDELOBES2:
-		m_loris->setSidelobeLevel2(value);
-//		setLatency(m_loris->windowSize2() + (m_loris->hop2() * 2));
+		setLatencyParameters(m_loris->windowSize(), m_bufferSize, m_loris->hopSize());
 		break;
 	case SP_PARAM_SYNTH_BW:
 		m_synthBw = value != 0;
 		break;
 	case SP_PARAM_BW:
-		m_modulators->setNoiseBandwidth(value, m_sampleRate);
+		m_bwAmount = value;
 		break;
 	case SP_PARAM_ATT_TIME:
 		node = m_partialCollection->partialsHead;
@@ -164,14 +181,26 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 			node = node->next;
 		}
 		break;
-	case SP_PARAM_THRESHOLD:
-		m_loris->setThreshold(value);
+	case SP_PARAM_ADAPTIVE_THRESHOLD:
+		m_loris->setAdaptiveThreshold(value == 1);
+		break;
+	case SP_PARAM_TH_ADJUST:
+		m_loris->setThAdjust(value);
 		break;
 	case SP_PARAM_USE_THRESHOLD:
 		m_loris->setUseThreshold(value == 1);
 		break;
-	case SP_PARAM_MAX_FREQ_DEV:
-		m_loris->setMaxDrift(value);
+	case SP_PARAM_DRIFT_FACTOR:
+		m_loris->setDriftFactor(value);
+		break;
+	case SP_PARAM_MAX_AMP_CHANGE:
+		m_loris->setMaxAmpChange(value);
+		break;
+	case SP_PARAM_VECTOR_DISTANCE:
+		m_loris->setUseVectorDistance(value == 1);
+		break;
+	case SP_PARAM_TRACK_BIAS:
+		m_loris->setTrackBias(value);
 		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);
@@ -184,6 +213,9 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		break;
 	case SP_PARAM_MIX:
 		m_mix = value;
+		break;
+	case SP_PARAM_PREDELAY:
+		m_predelay = value;
 		break;
 	case SP_PARAM_MAXJUMP:
 		m_modulators->setMaxJump(value);
@@ -221,11 +253,10 @@ int Synth::processBuffer()
 {
 	int nsamps = getBuffer();
 	analyseBuffer(nsamps);
-	synthesizeBuffer(nsamps);
+	int outsamps = synthesizeBuffer(nsamps);
 	// Now mix in original signal
-	for (int j = 0; j < nsamps; j++) {
+	for (int j = 0; j < outsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			/// \todo allow multiple input channels
 			if (m_intRingBuf) {
 				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
 			}
@@ -240,20 +271,18 @@ int Synth::processBuffer()
 		}
 	}
 //	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
-	putBuffers(nsamps);
-	return (nsamps != 0 ? 0 : -1);
+	putBuffers(outsamps);
+	return (outsamps != 0 ? 0 : -1);
 }
 
 int Synth::processBufferInterleaved()
 {
-
 	int nsamps = getBuffer();
 	analyseBuffer(nsamps);
-	synthesizeBuffer(nsamps);
+	int outsamps = synthesizeBuffer(nsamps);
 	// Now mix in original signal
-	for (int j = 0; j < nsamps; j++) {
+	for (int j = 0; j < outsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			/// \todo allow multiple input channels
 			if (m_intRingBuf) {
 				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
 			}
@@ -267,9 +296,19 @@ int Synth::processBufferInterleaved()
 			std::cerr << "Synth::processBuffer overflow!" << std::endl;
 		}
 	}
-	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
-	putBufferInterleaved(nsamps);
+	interleaveBuffers(m_numOutChnls, outsamps, m_outBufs, m_outBuf);
+	putBufferInterleaved(outsamps);
 	return (nsamps != 0 ? 0 : -1);
+}
+
+std::vector<std::vector<double> > Synth::getStreamMatrix()
+{
+	return m_modulators->getStreamMatrix();
+}
+
+void Synth::setStreamMatrix(std::vector<std::vector<double> > &matrix)
+{
+	m_modulators->setStreamMatrix(matrix);
 }
 
 void Synth::analyseBuffer(int bufsize)
@@ -277,23 +316,28 @@ void Synth::analyseBuffer(int bufsize)
 	m_loris->processBuffer(m_inBuf, bufsize);
 }
 
-void Synth::synthesizeBuffer(int bufsize)
+int Synth::synthesizeBuffer(int bufsize)
 {
+	int outsamps = 0;
 	m_modulators->fillModBuffer(bufsize);
 	PartialNode *p = m_partialCollection->partialsHead;
 	PartialNode *oldp = NULL;
 	for (int i = 0; i < m_numOutChnls; i++) {
 		memset(m_outBufs[i], 0, bufsize * sizeof(double));
 	}
-	if (m_elapsedSamples - m_latency + bufsize < 0) {
-		m_elapsedSamples += bufsize;
-		return;
+	int i = 0;
+	while (((int) m_elapsedSamples) - m_latency - (m_predelay * m_sampleRate / 1000.0) < 0) {
+		m_elapsedSamples++;
+		i++;
+		if (i == bufsize) {
+			return outsamps;
+		}
 	}
 	while (p != 0) {
 		//    p->partial->printDebug();
 		m_modulators->resetPosition();
 		for (int j = 0; j < bufsize; j++) {
-			RtBreakPoint bp = p->partial->next(m_elapsedSamples + j - m_latency);
+			RtBreakPoint bp = p->partial->next(m_elapsedSamples + j - m_latency - (m_predelay * m_sampleRate / 1000.0) );
 			if (bp.amplitude() == 0) {
 				m_modulators->nextPosition();
 				if (bp.frequency() > 0) { // The partial is starting
@@ -309,7 +353,8 @@ void Synth::synthesizeBuffer(int bufsize)
 				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
 				double bwmod = 1;
 				if (m_synthBw) {
-					bwmod = sqrt(1 - bp.bw()) + (mod.bw * sqrt(2*bp.bw())); // From Loris
+					double curbw = bp.bw()*m_bwAmount;
+					bwmod = sqrt(1 - curbw) + (mod.bw * sqrt(2*curbw)); // From Loris
 				}
 				double value;
 				value = p->partial->m_oscillators[i].next(
@@ -341,6 +386,7 @@ void Synth::synthesizeBuffer(int bufsize)
 		p = p->next;
 	}
 	m_elapsedSamples += bufsize;
+	return bufsize;
 }
 
 void Synth::deinterleaveBuffer(int numFileChnls, int bufferSize,
@@ -367,18 +413,18 @@ void Synth::interleaveBuffers(int numFileChnls, int bufferSize,
 
 }
 
-void Synth::setLatency(int latency)
+void Synth::setLatencyParameters(int winsize, int bufsize, int hopsize)
 {
-	m_latency = latency;
-	if (m_intRingBuf) {
-		free(m_intRingBuf);
-	}
-	// FIXME the size of the buffer should be latency + buffersize!
-	m_intRingBuf = (double *) calloc(latency * 2, sizeof(double));
-	memset(m_intRingBuf, 0, sizeof(double)*latency*2);
-	m_ringBufWrite = latency;
+	m_latency = winsize * 2 - (bufsize - winsize/2); // Add another half winsize to compensate for attack times coming before the actual partial time!
+	m_ringBufWrite = 0;
 	m_ringBufRead = 0;
-	m_ringBufSize = latency * 2;
+	// Now pass half a window to Loris of empty samples so that the window time of the first analysis window is exactly the start of
+	// the actual audio data. This introduces an artificial latency, but works better for file based processing
+	m_loris->reset();
+	double *zeros = (double *) calloc(winsize/2, sizeof(double));
+	memset(zeros, 0, sizeof(double)*winsize/2); // make sure buffer is clear
+	m_loris->processBuffer(zeros, winsize/2);
+	free(zeros);
 	std::cerr << "Synth::setLatency " << m_latency << std::endl;
 }
 

@@ -15,9 +15,13 @@
 #include "filesynth.h"
 #include "ui_mainwindow.h"
 #include "frequencyplot.h"
+#include "modulatormatrix.h"
+
 #ifdef SP_USE_JACK
 #include "rtsynth.h"
 #endif
+
+#define SP_VERSION "0.5.0"
 
 MainWindow::MainWindow(QWidget *parent) :
 	QMainWindow(parent),
@@ -26,6 +30,8 @@ MainWindow::MainWindow(QWidget *parent) :
 	QStringList args = qApp->arguments();
 	m_running = false;
 	ui->setupUi(this);
+
+	m_modulatorMatrix = new ModulatorMatrix(); // has to be here because it is used in a slot
 	connect(ui->processButton, SIGNAL(released()),
 			this, SLOT(process()));
 	connect(ui->browseInputButton, SIGNAL(released()),
@@ -38,6 +44,8 @@ MainWindow::MainWindow(QWidget *parent) :
 			this, SLOT(playOutput()));
 	connect(ui->runRtButton, SIGNAL(toggled(bool)),
 			this, SLOT(runRt(bool)));
+	connect(ui->outputChannelsComboBox, SIGNAL(currentIndexChanged(QString)),
+			this, SLOT(numChannelsChanged(QString)));
 	ui->hopComboBox->addItem("Auto", -1.0);
 	ui->hopComboBox->addItem("1ms", 1.0);
 	ui->hopComboBox->addItem("2ms", 2.0);
@@ -50,19 +58,6 @@ MainWindow::MainWindow(QWidget *parent) :
 	ui->hopComboBox->addItem("12ms", 12.0);
 	ui->hopComboBox->addItem("15ms", 15.0);
 	ui->hopComboBox->addItem("20ms", 20.0);
-
-	ui->hop2ComboBox->addItem("Auto", -1.0);
-	ui->hop2ComboBox->addItem("1ms", 1.0);
-	ui->hop2ComboBox->addItem("2ms", 2.0);
-	ui->hop2ComboBox->addItem("3ms", 3.0);
-	ui->hop2ComboBox->addItem("4ms", 4.0);
-	ui->hop2ComboBox->addItem("5ms", 5.0);
-	ui->hop2ComboBox->addItem("6ms", 6.0);
-	ui->hop2ComboBox->addItem("8ms", 8.0);
-	ui->hop2ComboBox->addItem("10ms", 10.0);
-	ui->hop2ComboBox->addItem("12ms", 12.0);
-	ui->hop2ComboBox->addItem("15ms", 15.0);
-	ui->hop2ComboBox->addItem("20ms", 20.0);
 
 #ifdef SP_USEJACK
 	m_rtsynth = 0;
@@ -121,11 +116,18 @@ MainWindow::MainWindow(QWidget *parent) :
 		qWarning() << "Command line argument error. Unrecognized arguments.";
 	}
 	readSettings();
+	setWindowTitle("Sprokit ver. " + QString(SP_VERSION));
+	m_topology = Topology(ui->outputChannelsComboBox->currentText().toInt() );
+	m_modulatorMatrix->setSpeakerTopology(m_topology);
+	m_modulatorMatrix->show();
 }
 
 MainWindow::~MainWindow()
 {
 	writeSettings();
+	delete m_AnalysisPresetsWidget;
+	delete m_SynthPresetsWidget;
+	delete m_modulatorMatrix;
 	delete ui;
 }
 
@@ -133,26 +135,20 @@ QStringList MainWindow::currentAnalysisSettings()
 {
 	QStringList s;
 	s << QString::number(ui->resolutionSpinBox->value());
-	s << QString::number(ui->resolution2SpinBox->value());
 	s << QString::number(ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
 										   Qt::UserRole).toDouble());
-	s << QString::number(ui->hop2ComboBox->itemData(ui->hop2ComboBox->currentIndex(),
-										   Qt::UserRole).toDouble());
 	s << QString::number(ui->sidelobesSpinBox->value());
-	s << QString::number(ui->sidelobes2SpinBox->value());
 	s << QString::number(ui->attSpinBox->value());
 	s << QString::number(ui->relSpinBox->value());
 	s << QString::number(ui->thresholdSpinBox->value());
 	s << (ui->thresholdCheckBox->isChecked() ? QString("TH") : QString("NOTH"));
+	s << (ui->adaptiveCheckBox->isChecked() ? QString("AD") : QString("NOAD"));
 	s << QString::number(ui->minPeakSpinBox->value());
 	s << (ui->minPeakCheckBox->isChecked() ? QString("MP") : QString("NOMP"));
-	s << (ui->transientsCheckBox->isChecked() ? QString("TR") : QString("NOTR"));
-	s << QString::number(ui->transTholdSpinBox->value());
-	s << QString::number(ui->maxFreqDevSpinBox->value());
-#ifdef CALCULATE_NBD
-	s << QString::number(ui->nbdThreshSpinBox->value());
-	s << QString::number(ui->noisynessDial->value());
-#endif
+	s << QString::number(ui->driftFactorSpinBox->value());
+	s << QString::number(ui->maxAmpChangeSpinBox->value());
+	s << (ui->vectorDistanceCheckBox->isChecked() ? QString("VD") : QString("NOVD"));
+	s << QString::number(ui->trackBiasDoubleSpinBox->value());
 	return s;
 
 }
@@ -169,9 +165,10 @@ QStringList MainWindow::currentSynthesisSettings()
 	s << QString::number(ui->maxJumpSpinBox->value());
 	s << QString::number(ui->randomFreqSpinBox->value());
 	s << (ui->useCurvesCheckBox->isChecked() ? "CV" : "NOCV");
-	s << QString::number(ui->outputChannelsSpinBox->value());
+	s << QString::number(ui->outputChannelsComboBox->currentText().toInt());
 	s << (ui->multipleFilesCheckBox->isChecked()? "MF" : "NOMF");
 	s << QString::number(ui->randOffsetSpinBox->value());
+	s << QString::number(ui->predelaySpinBox->value());
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QString pointsString = QString::number(fmPoints.size()) + ":";
 	foreach (QPointF point, fmPoints) {
@@ -200,29 +197,31 @@ void MainWindow::process()
 		ui->processButton->setText(tr("Process"));
 		return;
 	}
-	int numChnls = ui->outputChannelsSpinBox->value();
+
+	std::vector<std::vector<double> > mat = m_modulatorMatrix->getModulationMatrix();
+	int numChnls = ui->outputChannelsComboBox->currentText().toInt();
 	QString inputName = ui->inputLineEdit->text();
 	QString outputName = ui->outputLineEdit->text();
 	double modAmount = ui->modAmountSpinBox->value()/100.0;
 	double amAmount = ui->amAmountSpinBox->value()/100.0;
 	double mix = ui->mixSpinBox->value()/100.0;
+	double predelay = ui->predelaySpinBox->value();
 	double gain = pow(10,ui->gainSpinBox->value()/10.0);
 	double resolution = ui->resolutionSpinBox->value();
-	double resolution2 = ui->resolution2SpinBox->value();
 	double hop = ui->hopComboBox->itemData(ui->hopComboBox->currentIndex(),
 										   Qt::UserRole).toDouble();
-	double hop2 = ui->hop2ComboBox->itemData(ui->hop2ComboBox->currentIndex(),
-										   Qt::UserRole).toDouble();
-	double threshold = ui->thresholdSpinBox->value();
+	double thresholdAdjust = ui->thresholdSpinBox->value();
 	bool useThreshold = ui->thresholdCheckBox->isChecked();
+	bool adaptiveThreshold = ui->adaptiveCheckBox->isChecked();
 	double minPeak = ui->minPeakSpinBox->value();
 	if (!ui->minPeakCheckBox->isChecked()) {
 		minPeak = -9999.0;
 	}
-	double maxFreqDev = ui->maxFreqDevSpinBox->value();
+	double driftFactor = ui->driftFactorSpinBox->value()/100;
+	double maxAmpChange = ui->maxAmpChangeSpinBox->value();
+	bool useVectorDistance = ui->vectorDistanceCheckBox->isChecked();
+	double trackBias = ui->trackBiasDoubleSpinBox->value();
 	double sidelobes = ui->sidelobesSpinBox->value();
-	double sidelobes2 = ui->sidelobes2SpinBox->value();
-	bool useTransients = ui->transientsCheckBox->isChecked();
 	bool synthbw = ui->bwCheckBox->isChecked();
 	double bw = ui->bwSpinBox->value();
 	double att = ui->attSpinBox->value();
@@ -234,25 +233,19 @@ void MainWindow::process()
 	bool useCurves = ui->useCurvesCheckBox->isChecked();
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QList<QPointF> amPoints = m_freqPlotAm->getPoints();
-	double transThold = ui->transTholdSpinBox->value();
-#ifdef CALCULATE_NBD
-	double nbdThreshold = ui->nbdThreshSpinBox->value();
-	double noisyness = ui->noisynessDial->value()/100.0;
-#endif
 	ui->processButton->setText(tr("Stop"));
 	m_running = true;
 	processFile(inputName, outputName,
 				numChnls, modAmount,
-				amAmount, mix, gain,
+				amAmount, mix, predelay, gain,
 				resolution, hop, sidelobes,
 				synthbw, bw,
 				att, rel,
 				maxJump, randomFreq,
 				multipleFiles, useCurves, fmPoints, amPoints,
-				threshold, useThreshold, minPeak,
-				resolution2, hop2, sidelobes2, useTransients, transThold,
-				maxFreqDev, randOffset /*,
-				nbdThreshold, noisyness*/);
+				adaptiveThreshold, useThreshold, thresholdAdjust, minPeak,
+				driftFactor, maxAmpChange, randOffset,
+				useVectorDistance, trackBias);
 	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
 }
@@ -315,34 +308,29 @@ void MainWindow::loadSynthPreset(QString fileName)
 
 void MainWindow::setAnalysisParameters(QStringList parameters)
 {
-	if (parameters.size() < 17) {
+	if (parameters.size() < 14) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
 	ui->resolutionSpinBox->setValue(parameters.at(0).toInt());
-	ui->resolution2SpinBox->setValue(parameters.at(1).toInt());
-	ui->hopComboBox->setCurrentIndex(ui->hopComboBox->findData(parameters.at(2).toDouble()));
-	ui->hop2ComboBox->setCurrentIndex(ui->hop2ComboBox->findData(parameters.at(3).toDouble()));
-	ui->sidelobesSpinBox->setValue(parameters.at(4).toDouble());
-	ui->sidelobes2SpinBox->setValue(parameters.at(5).toDouble());
-	ui->attSpinBox->setValue(parameters.at(6).toDouble());
-	ui->relSpinBox->setValue(parameters.at(7).toDouble());
-	ui->thresholdSpinBox->setValue(parameters.at(8).toDouble());
-	ui->thresholdCheckBox->setChecked(parameters.at(9) == "TH");
-	ui->minPeakSpinBox->setValue(parameters.at(10).toDouble());
-	ui->minPeakCheckBox->setChecked(parameters.at(11) == "MP");
-	ui->transientsCheckBox->setChecked(parameters.at(12) == "TR");
-	ui->transTholdSpinBox->setValue(parameters.at(13).toDouble());
-	ui->maxFreqDevSpinBox->setValue(parameters.at(14).toDouble());
-#ifdef CALCULATE_NBD
-	ui->nbdThreshSpinBox->setValue(parameters.at(15).toDouble());
-	ui->noisynessDial->setValue(parameters.at(16).toDouble());
-#endif
+	ui->hopComboBox->setCurrentIndex(ui->hopComboBox->findData(parameters.at(1).toDouble()));
+	ui->sidelobesSpinBox->setValue(parameters.at(2).toDouble());
+	ui->attSpinBox->setValue(parameters.at(3).toDouble());
+	ui->relSpinBox->setValue(parameters.at(4).toDouble());
+	ui->thresholdSpinBox->setValue(parameters.at(5).toDouble());
+	ui->thresholdCheckBox->setChecked(parameters.at(6) == "TH");
+	ui->adaptiveCheckBox->setChecked(parameters.at(7) == "AD");
+	ui->minPeakSpinBox->setValue(parameters.at(8).toDouble());
+	ui->minPeakCheckBox->setChecked(parameters.at(9) == "MP");
+	ui->driftFactorSpinBox->setValue(parameters.at(10).toDouble());
+	ui->maxAmpChangeSpinBox->setValue(parameters.at(11).toDouble());
+	ui->vectorDistanceCheckBox->setChecked(parameters.at(12) == "VD");
+	ui->trackBiasDoubleSpinBox->setValue(parameters.at(13).toDouble());
 }
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
 {
-	if (parameters.size() < 14) {
+	if (parameters.size() < 15) {
 		QMessageBox::critical(this, tr("Error"), tr("Error setting preset values"));
 		return;
 	}
@@ -355,12 +343,13 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	ui->maxJumpSpinBox->setValue(parameters.at(6).toDouble());
 	ui->randomFreqSpinBox->setValue(parameters.at(7).toDouble());
 	ui->useCurvesCheckBox->setChecked(parameters.at(8) == "CV");
-	ui->outputChannelsSpinBox->setValue(parameters.at(9).toInt());
+	ui->outputChannelsComboBox->setCurrentIndex(ui->outputChannelsComboBox->findText(parameters.at(9)));
 	ui->multipleFilesCheckBox->setChecked(parameters.at(10) == "MF");
 	ui->randOffsetSpinBox->setValue(parameters.at(11).toDouble());
+	ui->predelaySpinBox->setValue(parameters.at(12).toDouble());
 
 	QList<QPointF> fmPoints;
-	QStringList pointsData = parameters.at(12).split(":");
+	QStringList pointsData = parameters.at(13).split(":");
 	int numPoints = pointsData.takeFirst().toInt();
 	QStringList pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -379,7 +368,7 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	m_freqPlotFm->setPoints(fmPoints);
 
 	QList<QPointF> amPoints;
-	pointsData = parameters.at(13).split(":");
+	pointsData = parameters.at(14).split(":");
 	numPoints = pointsData.takeFirst().toInt();
 	pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -415,34 +404,32 @@ void MainWindow::readSettings()
 	QSettings s("Cabrera", "SpatialProcessor");
 	ui->inputLineEdit->setText(s.value("input").toString());
 	ui->outputLineEdit->setText(s.value("output").toString());
-	ui->outputChannelsSpinBox->setValue(s.value("outputChannels", 4).toInt());
+	ui->outputChannelsComboBox->setCurrentIndex(
+				ui->outputChannelsComboBox->findText(QString::number(s.value("outputChannels", 4).toInt())));
 	ui->modAmountSpinBox->setValue(s.value("fmAmount", 5.0).toDouble());
 	ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
 	ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
+	ui->predelaySpinBox->setValue(s.value("predelay", 0.0).toDouble());
 	ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
 	ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
 	ui->hopComboBox->setCurrentIndex(s.value("hop", 0).toInt());
 	ui->sidelobesSpinBox->setValue(s.value("sidelobes", -75.0).toDouble());
-	ui->resolution2SpinBox->setValue(s.value("resolution2", 120.0).toDouble());
-	ui->hop2ComboBox->setCurrentIndex(s.value("hop2", 0).toInt());
-	ui->sidelobes2SpinBox->setValue(s.value("sidelobes2", -75.0).toDouble());
-	ui->transientsCheckBox->setChecked(s.value("transients", false).toBool());
 	ui->thresholdCheckBox->setChecked(s.value("useThreshold", true).toBool());
+	ui->adaptiveCheckBox->setChecked(s.value("adaptiveTh", true).toBool());
 	ui->thresholdSpinBox->setValue(s.value("threshold", -80.0).toDouble());
 	ui->minPeakCheckBox->setChecked(s.value("useMinPeak", true).toBool());
 	ui->minPeakSpinBox->setValue(s.value("minPeak", -120.0).toDouble());
 	ui->bwCheckBox->setChecked(s.value("synthbw", true).toBool());
-	ui->maxFreqDevSpinBox->setValue(s.value("maxFreqDev", 5).toDouble());
+	ui->driftFactorSpinBox->setValue(s.value("driftFactor", 10).toDouble());
+	ui->maxAmpChangeSpinBox->setValue(s.value("maxAmpChange", 40).toDouble());
+	ui->vectorDistanceCheckBox->setChecked(s.value("vectorDistance", true).toBool());
+	ui->trackBiasDoubleSpinBox->setValue(s.value("trackBias", 0.0).toDouble());
 	ui->bwSpinBox->setValue(s.value("bw", 1.0).toDouble());
 	ui->attSpinBox->setValue(s.value("att", 0.01).toDouble());
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
 	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
 	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
 	ui->randOffsetSpinBox->setValue(s.value("randOffset", 1.0).toDouble());
-#ifdef CALCULATE_NBD
-	ui->nbdThreshSpinBox->setValue(s.value("nbdThreshold", 0.13).toDouble());
-	ui->noisynessDial->setValue(s.value("noisyness", 50).toInt());
-#endif
 	ui->multipleFilesCheckBox->setChecked(s.value("multipleFiles").toBool());
 	ui->useCurvesCheckBox->setChecked(s.value("useCurves").toBool());
 	QList<QVariant> points = s.value("fmPoints").toList();
@@ -478,23 +465,24 @@ void MainWindow::writeSettings()
 	QSettings s("Cabrera", "SpatialProcessor");
 	s.setValue("input", ui->inputLineEdit->text());
 	s.setValue("output", ui->outputLineEdit->text());
-	s.setValue("outputChannels", ui->outputChannelsSpinBox->value());
+	s.setValue("outputChannels", ui->outputChannelsComboBox->currentText().toInt());
 	s.setValue("fmAmount", ui->modAmountSpinBox->value());
 	s.setValue("amAmount", ui->amAmountSpinBox->value());
 	s.setValue("mix", ui->mixSpinBox->value());
+	s.setValue("predelay", ui->predelaySpinBox->value());
 	s.setValue("gain", ui->gainSpinBox->value());
 	s.setValue("resolution", ui->resolutionSpinBox->value());
 	s.setValue("hop", ui->hopComboBox->currentIndex());
 	s.setValue("sidelobes", ui->sidelobesSpinBox->value());
-	s.setValue("resolution2", ui->resolution2SpinBox->value());
-	s.setValue("hop2", ui->hop2ComboBox->currentIndex());
-	s.setValue("sidelobes2", ui->sidelobes2SpinBox->value());
-	s.setValue("transients", ui->transientsCheckBox->isChecked());
 	s.setValue("useThreshold", ui->thresholdCheckBox->isChecked());
+	s.setValue("adaptiveTh", ui->adaptiveCheckBox->isChecked());
 	s.setValue("threshold", ui->thresholdSpinBox->value());
 	s.setValue("useMinPeak", ui->minPeakCheckBox->isChecked());
 	s.setValue("minPeak", ui->minPeakSpinBox->value());
-	s.setValue("maxFreqDev", ui->maxFreqDevSpinBox->value());
+	s.setValue("driftFactor", ui->driftFactorSpinBox->value());
+	s.setValue("maxAmpChange", ui->maxAmpChangeSpinBox->value());
+	s.setValue("vectorDistance", ui->vectorDistanceCheckBox->isChecked());
+	s.setValue("trackBias", ui->trackBiasDoubleSpinBox->value());
 	s.setValue("bw", ui->bwSpinBox->value());
 	s.setValue("att", ui->attSpinBox->value());
 	s.setValue("rel", ui->relSpinBox->value());
@@ -503,10 +491,6 @@ void MainWindow::writeSettings()
 	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
 	s.setValue("randOffset", ui->randOffsetSpinBox->value());
 	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
-#ifdef CALCULATE_NBD
-	s.setValue("nbdThreshold", ui->nbdThreshSpinBox->value());
-	s.setValue("noisyness", ui->noisynessDial->value());
-#endif
 	s.setValue("useCurves", ui->useCurvesCheckBox->isChecked());
 	QList<QPointF> points = m_freqPlotFm->getPoints();
 	QVariantList finalPoints;
@@ -529,7 +513,7 @@ void MainWindow::writeSettings()
 void MainWindow::processFile(QString inputName, QString outputName,
 							 int numChnls, double modAmount,
 							 double amAmount,
-							 double mix, double gain,
+							 double mix, double predelay, double gain,
 							 double resolution, double hop, double sidelobes,
 							 bool synthbw, double bw,
 							 double att, double rel,
@@ -538,11 +522,10 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 bool useCurves,
 							 QList<QPointF> fmPoints,
 							 QList<QPointF> amPoints,
-							 double threshold, bool useThreshold,
+							 bool adaptiveThreshold, bool useThreshold, double thAdjust,
 							 double minPeak,
-							 double resolution2, double hop2, double sidelobes2,
-							 bool useTransients, double transThold,
-							 double maxFreqDev, double randOffset)
+							 double driftFactor, double maxAmpChange, double randOffset,
+							 bool useVectorDistance, double trackBias)
 {
 	qDebug() << "MainWindow::processFile() " <<  inputName << " "
 			 <<  outputName << " " << numChnls << modAmount;
@@ -578,23 +561,23 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
 		synth.setParameter(Synth::SP_PARAM_HOP, hop);
 		synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
-		synth.setParameter(Synth::SP_PARAM_RESOLUTION2, resolution2);
-		synth.setParameter(Synth::SP_PARAM_HOP2, hop2);
-		synth.setParameter(Synth::SP_PARAM_SIDELOBES2, sidelobes2);
 		synth.setParameter(Synth::SP_PARAM_SYNTH_BW, synthbw);
 		synth.setParameter(Synth::SP_PARAM_BW, bw);
 		synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
 		synth.setParameter(Synth::SP_PARAM_REL_TIME, rel);
-		synth.setParameter(Synth::SP_PARAM_THRESHOLD, threshold);
+		synth.setParameter(Synth::SP_PARAM_ADAPTIVE_THRESHOLD, adaptiveThreshold);
 		synth.setParameter(Synth::SP_PARAM_USE_THRESHOLD, useThreshold);
+		synth.setParameter(Synth::SP_PARAM_TH_ADJUST, thAdjust);
 		synth.setParameter(Synth::SP_PARAM_MIN_PEAK, minPeak);
-		synth.setParameter(Synth::SP_PARAM_USE_TRANSIENTS, useTransients);
-		synth.setParameter(Synth::SP_PARAM_TRANS_THOLD, transThold);
-		synth.setParameter(Synth::SP_PARAM_MAX_FREQ_DEV, maxFreqDev);
+		synth.setParameter(Synth::SP_PARAM_DRIFT_FACTOR, driftFactor);
+		synth.setParameter(Synth::SP_PARAM_MAX_AMP_CHANGE, maxAmpChange);
+		synth.setParameter(Synth::SP_PARAM_VECTOR_DISTANCE, useVectorDistance);
+		synth.setParameter(Synth::SP_PARAM_TRACK_BIAS, trackBias);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);
 		synth.setParameter(Synth::SP_PARAM_MIX, mix);
+		synth.setParameter(Synth::SP_PARAM_PREDELAY, predelay);
 		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
 		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
 		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);
@@ -627,6 +610,9 @@ void MainWindow::processFile(QString inputName, QString outputName,
 
 		synth.setFmModBreakpoints(fmPoints_);
 		synth.setAmModBreakpoints(amPoints_);
+
+//		std::vector<std::vector<double> > matrix = getModulationMatrix();
+
 		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
 		clock_t startTime = clock();
 		int ret = 0;
@@ -695,6 +681,12 @@ void MainWindow::playOutput()
 	QDesktopServices::openUrl(QUrl("file://" + ui->outputLineEdit->text()));
 }
 
+void MainWindow::numChannelsChanged(QString text)
+{
+	m_topology = Topology(text.toInt() );
+	m_modulatorMatrix->setSpeakerTopology(m_topology);
+}
+
 void MainWindow::runRt(bool run)
 {
 	//  qDebug() << "MainWindow::runRt " << run;
@@ -702,7 +694,7 @@ void MainWindow::runRt(bool run)
 	if (run) {
 		if (m_rtsynth == 0) {
 			ui->runRtButton->setText("Stop Realtime");
-			m_rtsynth = new RtSynth(1, ui->outputChannelsSpinBox->value());
+			m_rtsynth = new RtSynth(1, ui->outputChannelsComboBox->currentText().toInt());
 		}
 	}
 	else {

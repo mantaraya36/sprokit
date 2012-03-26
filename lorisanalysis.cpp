@@ -11,10 +11,14 @@
 #include <algorithm>
 #include <list>
 
+#include <complex> // Used in calculate amp thresholds
+#include <fftw3.h> // Used in calculate amp thresholds
+
 #include <limits.h> // for UINT_MAX value
 #include "Loris/KaiserWindow.h"
 #include "Loris/BreakpointEnvelope.h"
 #include "Loris/AssociateBandwidth.h"
+#include "Loris/FourierTransform.h"
 
 // From http://music.columbia.edu/cmc/music-dsp/musicdspFAQ.html#denormals
 #define IS_DENORMAL(f) (((*(unsigned int *)&(f))&0x7f800000) == 0)
@@ -23,15 +27,7 @@
 
 #define SP_IN_BUFFER_SIZE 8192
 
-// From Loris:
-static unsigned long nextPO2( unsigned long N )
-{
-	return (unsigned long)ceil( log( double(N) ) / log( 2. ) );
-}
-
-
 /// \todo Loris calculates the length of the kaiser window independently to the FFT window size
-/// \todo Use spectrum buffer to calculate stochastic part.
 LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 							 double sampleRate, double minFrequency,
 							 double windowWidthHz , unsigned int maxPartials, double maxDrift)
@@ -43,10 +39,9 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 	m_maxPartials = maxPartials;
 	m_processedSamples = 0;
 	m_freqFloor = minFrequency;
-	m_ampFloor = -90.0;
 	m_windowWidth = windowWidthHz;
 	m_sideLobeHysteresis = 30.0;
-	m_sideLobeLevel = m_ampFloor;
+	m_sideLobeLevel = -60.0;
 	m_partialCollection = partialCollection;
 	setResolution(windowWidthHz);
 
@@ -61,14 +56,20 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 
 LorisAnalysis::~LorisAnalysis()
 {
-	free(m_winBuffer);
-	free(m_inputBuffer);
+	if (m_winBuffer) {
+		free(m_winBuffer);
+	}
+	if (m_inputBuffer) {
+		free(m_inputBuffer);
+	}
 #ifdef SP_STORE_INTERNAL_DATA
 	m_outFile.close();
 #endif
-	free(m_spectrum);
-	free(m_selector);
-	free(m_builder);
+	if (m_spectrum) {
+		delete m_spectrum;
+	}
+	delete m_selector;
+	delete m_builder;
 }
 
 void LorisAnalysis::reset()
@@ -93,7 +94,7 @@ void LorisAnalysis::setResolution(double resolution)
 	m_cropTimeSamples = m_hopsize;
 	m_window.resize(m_winsize);
 	m_windowDerivative.resize(m_winsize);
-	Loris::KaiserWindow::buildWindow( m_window, m_winshape );
+	m_windowSum = Loris::KaiserWindow::buildWindow( m_window, m_winshape );
 	Loris::KaiserWindow::buildTimeDerivativeWindow( m_windowDerivative, m_winshape );
 
 	m_specBufferSize = 6;
@@ -101,7 +102,7 @@ void LorisAnalysis::setResolution(double resolution)
 //	m_ftBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 //	m_reassignedBuffer = std::vector<Loris::FourierTransform>(m_specBufferSize,Loris::FourierTransform(nextPO2(m_winsize)));
 	if (m_spectrum) {
-		delete (m_spectrum);
+		delete m_spectrum;
 	}
 	m_spectrum = new Loris::ReassignedSpectrum(m_window, m_windowDerivative);
 	if (m_winBuffer) {
@@ -122,13 +123,13 @@ void LorisAnalysis::setResolution(double resolution)
 void LorisAnalysis::setSidelobeLevel(double level)
 {
 	m_sideLobeLevel = level;
-	m_ampFloor = level;
 	setResolution(m_windowWidth/2);
 }
 
-void LorisAnalysis::setHop(double hop)
+void LorisAnalysis::setHopTime(double hop)
 {
 	if (hop == -1.0) {
+		setResolution(m_windowWidth/2); // To reset default hop size
 		return;
 	}
 	m_hopsize = hop * m_srate;
@@ -136,48 +137,26 @@ void LorisAnalysis::setHop(double hop)
 
 }
 
-
-void LorisAnalysis::setResolution2(double resolution)
+void LorisAnalysis::setDriftFactor(double driftFactor)
 {
-	m_windowWidth2 = resolution * 2;
-	m_winshape2 = Loris::KaiserWindow::computeShape(-m_sideLobeLevel2 );
-	m_winsize2 = Loris::KaiserWindow::computeLength( m_windowWidth2 / m_srate, m_winshape2 );
-	if (! (m_winsize2 % 2)) {
-		++m_winsize2;
-	}
-	m_hopsize2 = (double) m_srate/(double) m_windowWidth2; // See Loris Analyzer.C:414 for explanation
-//	m_cropTimeSamples = m_hopsize;
-	m_window2.resize(m_winsize2);
-	m_windowDerivative2.resize(m_winsize2);
-	Loris::KaiserWindow::buildWindow( m_window2, m_winshape2 );
-	Loris::KaiserWindow::buildTimeDerivativeWindow( m_windowDerivative2, m_winshape2 );
-
-	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
+	m_builder->setDriftFactor(driftFactor);
 }
 
-
-void LorisAnalysis::setSidelobeLevel2(double level)
+void LorisAnalysis::setMaxAmpChange(double maxAmpChange)
 {
-	m_sideLobeLevel2 = level;
-	setResolution2(m_windowWidth2/2);
+	m_builder->setMaxAmpChange(maxAmpChange);
 }
 
-void LorisAnalysis::setHop2(double hop)
+void LorisAnalysis::setUseVectorDistance(bool use)
 {
-	if (hop == -1.0) {
-		return;
-	}
-	m_hopsize2 = hop * m_srate;
-	std::cerr << "Kaiser window 2--" << m_winsize2 << " shape: " << m_winshape2 << " Hopsize: " << m_hopsize2 <<std::endl;
+	m_builder->setUseVectorDistance(use);
 }
 
-void LorisAnalysis::setMaxDrift(double maxDrift)
+void LorisAnalysis::setTrackBias(double bias)
 {
-	m_builder->setMaxDrift(maxDrift);
+	m_builder->setTrackBias(bias);
 }
 
-/** \todo Fix setting of breakpoint offset
-*/
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 {
 	assert(nsamps < (unsigned int) m_winsize * 2);
@@ -234,7 +213,7 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		}
 #endif // SP_DEEP_DIAGNOSTICS
 		Loris::Peaks::iterator rejected = thinPeaks( peaks, m_processedSamples, m_spectrum );
-		// Mixed phase derivative is stored on the bw parameter (as a hack), so clear it
+		// Mixed phase derivative is stored on the bw parameter (as a hack), so clear it (fixBandwidth function in original)
 		for ( Loris::Peaks::iterator it = peaks.begin(); it != peaks.end(); ++it ) {
 			Loris::SpectralPeak & pk = *it;
 			pk.setBandwidth( 0 );
@@ -248,11 +227,11 @@ void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
 		while (itp != peaks.end()) {
 			Loris::SpectralPeak &pk = *itp;
 			std::cerr << "Peak filtered " << c << ":" << pk.frequency() << " Hz - "
-					  << pk.amplitude() << " NBD " << pk.nbd() /*<< " phase:" << (*itp).phase()*/ << std::endl;
+					  << pk.amplitude() << " phase:" << (*itp).phase() << std::endl;
 			itp++; c++;
 		}
 #endif // SP_DEEP_DIAGNOSTICS
-		m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples + (m_winsize/2) ); // Time is middle of window
+		m_builder->buildPartials(peaks, m_partialCollection, m_processedSamples); // Time is middle of window, but first window starts hal a window earlier!
 #ifdef SP_STORE_INTERNAL_DATA
 		m_internalData.addRejected(m_builder->getNumRejected());
 		m_internalData.setMaxAbsReassignment(m_selector->m_maxAbsReassignment);
@@ -334,7 +313,7 @@ struct negative_time
 	// 	plus the current frame time is less than 0:
 	bool operator()( const Loris::Peaks::value_type & v )  const
 	{
-		return 0 > ( v.timeSamples() + _frameTime );
+		return 0 >= ( v.timeSamples() + _frameTime );
 	}
 
 	//	constructor:
@@ -367,14 +346,14 @@ private:
 Loris::Peaks::iterator
 LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::ReassignedSpectrum *spectrum )
 {
-	const double ampFloordB = m_ampFloor;
-
 	//  fade quiet peaks out over 10 dB:
-	const double fadeRangedB = 10.0;
+//	const double fadeRangedB = 10.0;
 
-	//	compute absolute magnitude thresholds:
-	double threshold;
-	double beginFade;
+	//	magnitude thresholds:
+	double threshold = 0.0;
+//	double beginFade;
+
+	std::vector<double> ampThreshold = calculateAmpThreshold(spectrum);
 
 	//	louder peaks are preferred, so consider them
 	//	in order of louder magnitude:
@@ -384,10 +363,12 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 	//  a noisy part of the spectrum...
 	Loris::Peaks::iterator bogusTimes =
 			std::remove_if( peaks.begin(), peaks.end(), negative_time( frameTime ) );
-
 	//	...get rid of them anyway
+
 	peaks.erase( bogusTimes, peaks.end() );
-	bogusTimes = peaks.end();
+
+	//			if ( fsample < minFreqSample )
+	//				continue;
 
 	Loris::Peaks::iterator it = peaks.begin();
 	Loris::Peaks::iterator beginRejected = it;
@@ -398,21 +379,8 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 		return beginRejected;
 	}
 	// Peaks are sorted so the maximum will be the first one.
-	double maxAmp = (*it).amplitude(), ampAvg = 0;
-	while ( it != peaks.end() ) {
-		Loris::SpectralPeak & pk = *it;
-		ampAvg += pk.amplitude();
-		++it;
-	}
-	ampAvg /= peaks.size(); // ampAvg is not being used, so might as well remove
-
-	if (m_useThreshold) {
-		threshold = maxAmp * std::pow( 10., 0.05 * m_threshold);
-		beginFade = maxAmp * std::pow( 10., 0.05 * (m_threshold+fadeRangedB) );
-	} else {
-		threshold = std::pow( 10., 0.05 * ampFloordB );
-		beginFade = std::pow( 10., 0.05 * (ampFloordB+fadeRangedB) );
-	}
+	double maxAmp = (*it).amplitude();
+	int specSize = spectrum->size()/2;
 
 	it = peaks.begin();
 
@@ -425,16 +393,29 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 //		double lower = pk.frequency() * (1 - m_maxFreqDev);
 //		double upper = pk.frequency() * (1 + m_maxFreqDev);
 		// AC: Sometimes freuqnecies above Nyquist turn up... Why!!??
-		// FIXME: This should not be calculated here, but earlier!!
-#ifdef CALCULATE_NBD
-		// NBD requires using Amplitude peaks, it won't work with Reassignment minima!
-		double nbd = calculateNBD(pk.start(), pk.end(), spectrum);
-		pk.setNbd(nbd);
-#endif
+		if (m_useThreshold) {
+			if (m_adaptiveThreshold) {
+				double pos = specSize *pk.frequency()/m_srate;
+				double index, fraction;
+				fraction = modf(pos, &index);
+				threshold = ampThreshold[index];
+				if (index < ampThreshold.size() - 1) {
+					threshold += fraction * (ampThreshold[index + 1]  - ampThreshold[index]);
+				}
+				threshold *= std::pow( 10., 0.05 * m_thAdjust);
+//				std::cout << "pos " << pos << " freq " << pk.frequency() << std::endl;
+			}
+			else {
+				threshold = maxAmp * std::pow( 10., 0.05 * m_sideLobeLevel);
+//				beginFade = maxAmp * std::pow( 10., 0.05 * (m_sideLobeLevel+fadeRangedB) );
+			}
+		}
+		double floor = m_minPeakLin;
+		if (threshold < floor) {
+			threshold = floor;
+//			beginFade = std::pow( 10., 0.05 * (ampFloordB+fadeRangedB) )
+		}
 		if (pk.amplitude() > m_minPeakLin && pk.amplitude() > threshold
-#ifdef CALCULATE_NBD
-				 && nbd < m_nbdThreshold
-#endif
 				/*&&
 				beginRejected == std::find_if( peaks.begin(), beginRejected, can_mask(lower, upper) )*/ )
 		{
@@ -464,23 +445,90 @@ LorisAnalysis::thinPeaks( Loris::Peaks & peaks, double frameTime, Loris::Reassig
 	return beginRejected;
 }
 
-double LorisAnalysis::calculateNBD(int start, int end, Loris::ReassignedSpectrum *spectrum)
+std::vector<double> LorisAnalysis::calculateAmpThreshold(Loris::ReassignedSpectrum *spectrum)
 {
-	double sum_k = 0, w = 0, B = 0, NBD, L;
+	// For efficiency the output vector and the transform object could be preallocated
+	std::vector<double> th;
+	int spectrumSize = spectrum->size()/2;
+	double winSizeHz = 2000.;
+	double winsum = 0.0; // sum of window elements for scaling
+	int winNumPoints = spectrumSize*winSizeHz/(2.0*m_srate);
 
-	for (int i = start; i <= end; i++) {
-		double mag = spectrum->magnitude(i);
-		sum_k += pow(mag,2);
-		w += (i * pow(mag,2));
+	th.resize(spectrumSize);
+	// This implementation is seriously inefficient, but it's a quick
+	// prototype to work with what's already available
+	// It's also suboptimal as the convolution will wrap around the maximimum frequency,
+	// But this shouldn't be a big problem as tehre shouldn't be much energy way up in the spectrum
+	// for actual signals
+	Loris::FourierTransform ftwin(spectrumSize);
+	Loris::FourierTransform spec(spectrumSize);
+	Loris::FourierTransform conv(spectrumSize);
+	Loris::FourierTransform::iterator it = ftwin.begin();
+	for (int n = 0; n < winNumPoints; n ++) { // Create Hann window
+		double value =  0.5 * (1- cos((2.0 *M_PI * n)/ winNumPoints ));
+		*it = value;
+		winsum += value;
+//		std::cout << it->real() << ",";
+		it++;
 	}
-	w = w/sum_k;
-	for (int i = start; i <= end; i++) {
-		// FIXME magnitude spectrum should be precomputed as this calculation is done more times than necessary!
-		double mag = spectrum->magnitude(i);
-		B += pow(i - w, 2) * pow(mag,2);
+	while (it != ftwin.end()) {
+		*it = 0.0; // Clear the rest to zero pad.
+//		std::cout << it->real() << ",";
+		it++;
 	}
-	B = B/sum_k;
-	L = (end - start + 1);
-	NBD = sqrt(B)/ L;
-	return NBD;
+
+	ftwin.transform();
+
+	std::vector<std::complex< double > >::const_iterator complex_it = spectrum->getMagnitudeTransform().begin();
+	for ( Loris::FourierTransform::size_type k = 0; (int) k < spectrumSize; ++k )
+	{
+		spec[ k ] = spectrum->reassignedMagnitude(k);
+		++complex_it;
+	}
+	spec.transform();
+	std::transform(spec.begin(), spec.end(), ftwin.begin(), conv.begin(),
+				   std::multiplies< std::complex< double > >());
+
+	// Now do inverse transform
+
+	fftw_complex *ftIn = (fftw_complex *)fftw_malloc( sizeof( fftw_complex ) * spectrumSize );
+	double *ftOut = (double *)fftw_malloc( sizeof( double ) * spectrumSize );
+	fftw_plan plan = fftw_plan_dft_c2r_1d(spectrumSize, ftIn, ftOut,FFTW_ESTIMATE);
+	// copy inputs
+	Loris::FourierTransform::iterator bufPtr = conv.begin();
+
+	for ( Loris::FourierTransform::size_type k = 0; (int) k < spectrumSize; ++k )
+	{
+		ftIn[ k ][0] = bufPtr->real();
+		ftIn[ k ][1] = bufPtr->imag();
+//		std::cout << bufPtr->real() << " " << bufPtr->imag() << "," << std::endl;
+		++bufPtr;
+	}
+
+	// Do inverse FFT
+	fftw_execute(plan);
+	// Copy output
+	std::vector<double>::iterator outit = th.begin();
+	for ( Loris::FourierTransform::size_type k = winNumPoints/2; (int) k < spectrumSize; ++k )
+	{
+		*outit = ftOut[ k ]/(spectrumSize * winsum); // There should be no imaginary part
+//		std::cout << spectrum->reassignedMagnitude(k) << " " << *outit << ",";
+		++outit;
+	}
+	// Now use the last value of ftOut to fill the rest of the output vector
+	int index = (winNumPoints/2) - 1;
+	while (outit != th.end()) {
+		*outit = ftOut[ index ]/(spectrumSize * winsum);
+		outit++;
+	}
+//	std::cout << std::endl << "----------" << std::endl;
+	// Cleanup fftw
+	if ( 0 != plan )
+	{
+		fftw_destroy_plan( plan );
+	}
+
+	fftw_free( ftIn );
+	fftw_free( ftOut );
+	return th;
 }

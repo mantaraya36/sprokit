@@ -4,8 +4,6 @@
 \brief Additive Synthesis Base class
 
 \author Andres Cabrera
-\todo Parallellize rendering to increase efficiency (maybe using OpenMP)
-\todo Allow more than 1 input channel
 */
 
 #ifndef SYNTH_H
@@ -36,41 +34,42 @@ public:
 	Synth(int numOutChnls, int numOscillators = 1024,
 		  double sampleRate = 44100, int numPartialBreakpoints = 32);
 	~Synth();
-	std::string error() {return m_error;}
-	/** \brief Sets the speaker topology
-	  \param topology Speaker topology
-	  */
-	void defineTopology(Topology topology);
 
 	typedef enum {
 		/* analysis parameters first */
 		SP_PARAM_RESOLUTION,
 		SP_PARAM_HOP,
 		SP_PARAM_SIDELOBES,
-		SP_PARAM_RESOLUTION2,
-		SP_PARAM_HOP2,
-		SP_PARAM_SIDELOBES2,
 		SP_PARAM_SYNTH_BW,
 		SP_PARAM_BW,
 		SP_PARAM_ATT_TIME,
 		SP_PARAM_REL_TIME,
-		SP_PARAM_THRESHOLD,  /* Threshold under maximum peak */
+		SP_PARAM_ADAPTIVE_THRESHOLD,  /* Threshold under maximum peak */
 		SP_PARAM_USE_THRESHOLD,
+		SP_PARAM_TH_ADJUST,
 		SP_PARAM_MIN_PEAK,
-		SP_PARAM_USE_TRANSIENTS,
-		SP_PARAM_TRANS_THOLD, /* Transients threshold */
-		SP_PARAM_MAX_FREQ_DEV,
+		SP_PARAM_DRIFT_FACTOR,
+		SP_PARAM_MAX_AMP_CHANGE,
+		SP_PARAM_VECTOR_DISTANCE,
+		SP_PARAM_TRACK_BIAS,
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,
 		SP_PARAM_FMDEPTH,
 		SP_PARAM_MIX,
+		SP_PARAM_PREDELAY,
 		SP_PARAM_MAXJUMP,
 		SP_PARAM_RANDOMFREQ,
 		SP_PARAM_RANDOFFSET,
 		SP_PARAM_GAIN,
 		SP_PARAM_END
 	} ParameterType;
+
+	std::string error() {return m_error;}
+	/** \brief Sets the speaker topology
+	  \param topology Speaker topology
+	  */
+	void defineTopology(Topology topology);
 
 	/** \brief Set Synth parameter
 	  */
@@ -94,14 +93,16 @@ a buffer of samples
 	int processBuffer();
 	int processBufferInterleaved();
 
+	std::vector<std::vector<double> > getStreamMatrix();
+	void setStreamMatrix(std::vector<std::vector<double> > & matrix);
+
 #ifdef SP_STORE_INTERNAL_DATA
 	InternalData &getAnalysisData() {return m_loris->m_internalData;}
 #endif
 
 protected:
 	/** \brief Fill array with one buffer of audio samples. The input should be stored in the internal input buffers
-   \return the number of audio samples in buffer
-   \todo allow multiple input channels */
+   \return the number of audio samples in buffer */
 	virtual int getBuffer() = 0;
 
 	/** \brief Write buffer of audio samples to output
@@ -114,10 +115,14 @@ protected:
    \return the number of audio samples in buffer */
 	virtual void putBufferInterleaved(int samples) = 0;
 
-	// Analyses one channel stored in the non-interleaved buffer
+	/// Analyses one channel stored in the non-interleaved buffer
 	void analyseBuffer(int bufsize);
-	// Synthesize channels to non-interleaved buffer
-	void synthesizeBuffer(int bufsize);
+	/** \brief Synthesize channels to non-interleaved buffer
+	  \param bufsize number of samples to write to output buffer
+	  \return number of samples actually written to the buffer. This buffer is
+			  interleaved so the number of samples is num frames*num channels.
+	  */
+	int synthesizeBuffer(int bufsize);
 
 	int m_numOutChnls;
 	int m_numOscillators;
@@ -138,6 +143,8 @@ protected:
 	double *m_table;
 	/// Number of samples that have been read.
 	unsigned long m_elapsedSamples;
+	/// Size of processing buffer size (must be the same for input and output) in sample frames
+	int m_bufferSize;
 	/// Non-interleaved input buffers
 	double **m_inBufs;
 	/// Interleaved input buffers
@@ -145,6 +152,7 @@ protected:
 	/// Single input buffer to be analysed
 	double *m_inBuf;
 	/// Interleaved input ring buffer to compensate for analysis delay
+	/// The original (dry) signal is delayed using this buffer so that it is time aligned with the resynthesized buffer.
 	double *m_intRingBuf;
 	int m_ringBufRead;
 	int m_ringBufWrite;
@@ -153,8 +161,10 @@ protected:
 	double **m_outBufs;
 	/// Interleaved output buffer
 	double *m_outBuf;
-	/// Number of samples to delay resynth by to accomodate analysis. Set this using setLatency to ensure ring buffer size is changed
+	/// Number of samples to delay original signal by to accomodate analysis. Set this using setLatency to ensure ring buffer size is changed
 	int m_latency;
+	/// Time in ms to delay the resynthesis by, to offset it from the original signal
+	double m_predelay;
 	/// Loris analyser
 	LorisAnalysis *m_loris;
 	/// Collection of partial tracks
@@ -174,18 +184,19 @@ protected:
 	/// Synthesize noise bandwidth
 	bool m_synthBw;
 
-	// Error
+	/// Error description string
 	std::string m_error;
 
 private:
 	double amForFrequency(double frequency);
 	double fmForFrequency(double frequency);
 	Modulators *m_modulators;
+	double m_bwAmount;
 	Topology m_topology;
 	QList<ModBreakpoint> m_fmModBreakpoints;
 	QList<ModBreakpoint> m_amModBreakpoints;
 
-	void setLatency(int latency);
+	void setLatencyParameters(int winsize, int bufsize, int hopsize);
 };
 
 #endif // SYNTH_H
