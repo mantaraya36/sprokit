@@ -112,6 +112,12 @@ int FileSynth::percentageDone()
 	return pc;
 }
 
+int FileSynth::getNumChannels(std::string fileName)
+{
+	SndfileHandle f(fileName, SFM_READ);
+	return f.channels();
+}
+
 int FileSynth::getBuffer()
 {
 	sf_count_t framesRead = 0;

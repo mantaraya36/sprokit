@@ -6,7 +6,8 @@ Item {
 	width:5
 	height:5
 	property int speakerWidth: 30
-	property bool showName: false
+	property bool showName: true
+	property string modulatorName: "X"
 
 	Rectangle {
 		id: modRect
@@ -23,7 +24,6 @@ Item {
 		}
 	}
 
-	property string modulatorName: "X"
 	Rectangle {
 		color: "#00000000"
 		border.color: "#33003887"
@@ -36,10 +36,10 @@ Item {
 
 	Text {
 		visible: modBaseItem.showName
-		anchors.verticalCenter: modRect.verticalCenter
+		anchors.bottom: modRect.bottom
 		anchors.horizontalCenter: modRect.horizontalCenter
 		text: modulatorName
-		color: "blue"
+		color: "#330000ff"
 	}
 	Rectangle {
 		id: sizeRect

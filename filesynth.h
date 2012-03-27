@@ -31,13 +31,14 @@ public:
 	  \param multipleFiles true if multiple mono files rather than a multichannel file will be written
   */
 	FileSynth(double sampleRate,
-			  int inChannel, int numOutChnls,
-			  std::string inputName,  std::string outputName,
+			  int inChannel = 0, int numOutChnls = 1,
+	          std::string inputName = std::string(),  std::string outputName = std::string(),
 			  int numOscillators = 1024, int outBitDepth = 0, int bufferSize = 512,
 			  bool multipleFiles = true);
 	~FileSynth();
 
 	int percentageDone();
+	static int getNumChannels(std::string fileName);
 
 protected:
 	// Implementation of functions from pure virtual parent class
