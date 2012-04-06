@@ -105,7 +105,7 @@ public:
 	void setDriftFactor(double driftFactor);
 	void setMaxAmpChange(double maxAmpChange);
 	void setUseVectorDistance(bool use);
-	void setTrackBias(double bias);
+	void setTrackMemory(double bias);
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 	void setAdaptiveThreshold(bool th) {m_adaptiveThreshold = th;}

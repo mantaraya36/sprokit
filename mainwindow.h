@@ -56,15 +56,16 @@ private:
 					 double resolution, double hop,
 					 double sidelobes, bool synthbw,
 					 double bw, double att,
-					 double rel, double maxJump,
-					 double randomFreq,
+					 double rel, double fmMaxJump,
+					 double fmRandomFreq,
+					 double amMaxJump,
+					 double amRandomFreq,
 					 bool multipleFiles,
-					 bool useCurves,
-					 QList<QPointF> fmPoints,
-					 QList<QPointF> amPoints, bool adaptiveThreshold,
-					 bool useThreshold,
-					 double thAdjust,
-					 double minPeak, double driftFactor, double maxAmpChange, double randOffset, bool useVectorDistance, double trackBias);
+					 bool useCurves, QList<QPointF> fmPoints,
+					 QList<QPointF> amPoints,
+					 bool adaptiveThreshold,
+					 bool useThreshold, double thAdjust, double minPeak, double driftFactor,
+					 double maxAmpChange, double randOffset, bool useVectorDistance, double trackMemory);
 
 
 private slots:

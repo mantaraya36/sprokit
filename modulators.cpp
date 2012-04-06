@@ -175,7 +175,7 @@ int Modulators::fillModBuffer(int bufferSize)
 	return 0;
 }
 
-void Modulators::setMaxJump(double max)
+void Modulators::setFmMaxJump(double max)
 {
 	if (max < 0) {
 		std::cerr << "Modulators::setMaxJump invalid value" << std::endl;
@@ -184,16 +184,36 @@ void Modulators::setMaxJump(double max)
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
 			m_fmsplines[i][j].setMaxJump(max);
+		}
+	}
+}
+
+void Modulators::setFmNumPoints(int points)
+{
+	for (int i = 0; i < m_numChannels + 1; i++) {
+		for (int j = 0; j < m_numBands; j++) {
+			m_fmsplines[i][j].setNumPoints(points);
+		}
+	}
+}
+
+void Modulators::setAmMaxJump(double max)
+{
+	if (max < 0) {
+		std::cerr << "Modulators::setMaxJump invalid value" << std::endl;
+		return;
+	}
+	for (int i = 0; i < m_numChannels + 1; i++) {
+		for (int j = 0; j < m_numBands; j++) {
 			m_amsplines[i][j].setMaxJump(max);
 		}
 	}
 }
 
-void Modulators::setNumPoints(int points)
+void Modulators::setAmNumPoints(int points)
 {
 	for (int i = 0; i < m_numChannels + 1; i++) {
 		for (int j = 0; j < m_numBands; j++) {
-			m_fmsplines[i][j].setNumPoints(points);
 			m_amsplines[i][j].setNumPoints(points);
 		}
 	}

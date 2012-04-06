@@ -43,10 +43,14 @@ public:
 	/** \brief Get the channel matrix m_channelMatrix
 	  */
 	std::vector<std::vector<double> > getStreamMatrix();
-	/** \brief Set maximum jump between random breakpoints (Normalized) for all bands */
-	void setMaxJump(double max);
-	/** \brief Set number of samples between random modulator breakpoints */
-	void setNumPoints(int points);
+	/** \brief Set maximum jump between random breakpoints (Normalized) for frequency modulation for all bands */
+	void setFmMaxJump(double max);
+	/** \brief Set number of samples between random modulator breakpoints for frequency modulation */
+	void setFmNumPoints(int points);
+	/** \brief Set maximum jump between random breakpoints (Normalized) for amplitude modulation for all bands */
+	void setAmMaxJump(double max);
+	/** \brief Set number of samples between random modulator breakpoints for amplitude modulation */
+	void setAmNumPoints(int points);
 	/** \brief Set the cutoff frequency for the modulators as a fixed Hz value */
 	void setNoiseBandwidthHz(double bwhz, double sampleRate);
 	/** \brief Set the cutoff frequency for the modulators as a function of band frequency */

@@ -10,7 +10,7 @@ RtPartialBuilder::RtPartialBuilder(double driftFactor)
 	assert(driftFactor > 0 && driftFactor < 1);
 	m_driftFactor = driftFactor;
 	m_minNumWindows = 1;
-	m_trackBias = 0.;
+	m_trackMemory = 0.;
 }
 
 void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, PartialCollection *partialCollection,
@@ -53,9 +53,9 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 			if (m_useVectorDistance) {
 				double freqDistance = (f2 - f1)/(f1*m_driftFactor);
 				double ampDistance = 20 *log10(amp2/amp1)/m_maxAmpChange; // log10(amp2/amp1) is log10(amp2) -log10(amp1)
-				double freqBias = p->freqDistance * m_trackBias;
-				double ampBias = p->ampDistance * m_trackBias;
-				double curDistance = getVectorDistance(freqDistance, ampDistance, freqBias, ampBias);
+				double freqMemory = p->freqDistance * m_trackMemory;
+				double ampMemory = p->ampDistance * m_trackMemory;
+				double curDistance = getVectorDistance(freqDistance, ampDistance, freqMemory, ampMemory);
 				if (fabs(curDistance) < bestDistance) { // Since bestDistance is initialized at 1, it automatically discards distances greater than 1
 					bestDistance = fabs(curDistance);
 					bestp = p;
@@ -183,9 +183,9 @@ bool RtPartialBuilder::hasBetterMatch(double peakFrequency, double partialFreque
 	return false;
 }
 
-double RtPartialBuilder::getVectorDistance(double freqDistance, double ampDistance, double freqBias, double ampBias)
+double RtPartialBuilder::getVectorDistance(double freqDistance, double ampDistance, double freqMemory, double ampMemory)
 {
 	double distance;
-	distance = sqrt(pow(freqDistance + freqBias, 2) + pow(ampDistance + ampBias, 2));
+	distance = sqrt(pow(freqDistance + freqMemory, 2) + pow(ampDistance + ampMemory, 2));
 	return distance;
 }

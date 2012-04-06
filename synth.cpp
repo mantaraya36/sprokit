@@ -200,7 +200,7 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		m_loris->setUseVectorDistance(value == 1);
 		break;
 	case SP_PARAM_TRACK_BIAS:
-		m_loris->setTrackBias(value);
+		m_loris->setTrackMemory(value);
 		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);
@@ -217,11 +217,17 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_PREDELAY:
 		m_predelay = value;
 		break;
-	case SP_PARAM_MAXJUMP:
-		m_modulators->setMaxJump(value);
+	case SP_PARAM_FMMAXJUMP:
+		m_modulators->setFmMaxJump(value);
 		break;
-	case SP_PARAM_RANDOMFREQ:
-		m_modulators->setNumPoints(m_sampleRate/value);
+	case SP_PARAM_FMRANDOMFREQ:
+		m_modulators->setFmNumPoints(m_sampleRate/value);
+		break;
+	case SP_PARAM_AMMAXJUMP:
+		m_modulators->setAmMaxJump(value);
+		break;
+	case SP_PARAM_AMRANDOMFREQ:
+		m_modulators->setAmNumPoints(m_sampleRate/value);
 		break;
 	case SP_PARAM_RANDOFFSET:
 		m_randOffset = value;

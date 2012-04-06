@@ -148,7 +148,7 @@ QStringList MainWindow::currentAnalysisSettings()
 	s << QString::number(ui->driftFactorSpinBox->value());
 	s << QString::number(ui->maxAmpChangeSpinBox->value());
 	s << (ui->vectorDistanceCheckBox->isChecked() ? QString("VD") : QString("NOVD"));
-	s << QString::number(ui->trackBiasDoubleSpinBox->value());
+	s << QString::number(ui->trackMemoryDoubleSpinBox->value());
 	return s;
 
 }
@@ -162,8 +162,10 @@ QStringList MainWindow::currentSynthesisSettings()
 	s << QString::number(ui->gainSpinBox->value());
 	s << (ui->bwCheckBox->isChecked() ? QString("BW") : QString("NOBW"));
 	s << QString::number(ui->bwSpinBox->value());
-	s << QString::number(ui->maxJumpSpinBox->value());
-	s << QString::number(ui->randomFreqSpinBox->value());
+	s << QString::number(ui->fmMaxJumpSpinBox->value());
+	s << QString::number(ui->fmRandomFreqSpinBox->value());
+	s << QString::number(ui->amMaxJumpSpinBox->value());
+	s << QString::number(ui->amRandomFreqSpinBox->value());
 	s << (ui->useCurvesCheckBox->isChecked() ? "CV" : "NOCV");
 	s << QString::number(ui->outputChannelsComboBox->currentText().toInt());
 	s << (ui->multipleFilesCheckBox->isChecked()? "MF" : "NOMF");
@@ -220,14 +222,16 @@ void MainWindow::process()
 	double driftFactor = ui->driftFactorSpinBox->value()/100;
 	double maxAmpChange = ui->maxAmpChangeSpinBox->value();
 	bool useVectorDistance = ui->vectorDistanceCheckBox->isChecked();
-	double trackBias = ui->trackBiasDoubleSpinBox->value();
+	double trackMemory = ui->trackMemoryDoubleSpinBox->value();
 	double sidelobes = ui->sidelobesSpinBox->value();
 	bool synthbw = ui->bwCheckBox->isChecked();
 	double bw = ui->bwSpinBox->value();
 	double att = ui->attSpinBox->value();
 	double rel = ui->relSpinBox->value();
-	double maxJump = ui->maxJumpSpinBox->value();
-	double randomFreq = ui->randomFreqSpinBox->value();
+	double fmMaxJump = ui->fmMaxJumpSpinBox->value();
+	double fmRandomFreq = ui->fmRandomFreqSpinBox->value();
+	double amMaxJump = ui->amMaxJumpSpinBox->value();
+	double amRandomFreq = ui->amRandomFreqSpinBox->value();
 	double randOffset = ui->randOffsetSpinBox->value();
 	bool multipleFiles = ui->multipleFilesCheckBox->isChecked();
 	bool useCurves = ui->useCurvesCheckBox->isChecked();
@@ -241,11 +245,12 @@ void MainWindow::process()
 				resolution, hop, sidelobes,
 				synthbw, bw,
 				att, rel,
-				maxJump, randomFreq,
+				fmMaxJump, fmRandomFreq,
+				amMaxJump, amRandomFreq,
 				multipleFiles, useCurves, fmPoints, amPoints,
 				adaptiveThreshold, useThreshold, thresholdAdjust, minPeak,
 				driftFactor, maxAmpChange, randOffset,
-				useVectorDistance, trackBias);
+				useVectorDistance, trackMemory);
 	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
 }
@@ -325,7 +330,7 @@ void MainWindow::setAnalysisParameters(QStringList parameters)
 	ui->driftFactorSpinBox->setValue(parameters.at(10).toDouble());
 	ui->maxAmpChangeSpinBox->setValue(parameters.at(11).toDouble());
 	ui->vectorDistanceCheckBox->setChecked(parameters.at(12) == "VD");
-	ui->trackBiasDoubleSpinBox->setValue(parameters.at(13).toDouble());
+	ui->trackMemoryDoubleSpinBox->setValue(parameters.at(13).toDouble());
 }
 
 void MainWindow::setSynthesisParameters(QStringList parameters)
@@ -340,16 +345,18 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	ui->gainSpinBox->setValue(parameters.at(3).toDouble());
 	ui->bwCheckBox->setChecked(parameters.at(4) == "BW");
 	ui->bwSpinBox->setValue(parameters.at(5).toDouble());
-	ui->maxJumpSpinBox->setValue(parameters.at(6).toDouble());
-	ui->randomFreqSpinBox->setValue(parameters.at(7).toDouble());
-	ui->useCurvesCheckBox->setChecked(parameters.at(8) == "CV");
-	ui->outputChannelsComboBox->setCurrentIndex(ui->outputChannelsComboBox->findText(parameters.at(9)));
-	ui->multipleFilesCheckBox->setChecked(parameters.at(10) == "MF");
-	ui->randOffsetSpinBox->setValue(parameters.at(11).toDouble());
-	ui->predelaySpinBox->setValue(parameters.at(12).toDouble());
+	ui->fmMaxJumpSpinBox->setValue(parameters.at(6).toDouble());
+	ui->fmRandomFreqSpinBox->setValue(parameters.at(7).toDouble());
+	ui->amMaxJumpSpinBox->setValue(parameters.at(8).toDouble());
+	ui->amRandomFreqSpinBox->setValue(parameters.at(9).toDouble());
+	ui->useCurvesCheckBox->setChecked(parameters.at(10) == "CV");
+	ui->outputChannelsComboBox->setCurrentIndex(ui->outputChannelsComboBox->findText(parameters.at(11)));
+	ui->multipleFilesCheckBox->setChecked(parameters.at(12) == "MF");
+	ui->randOffsetSpinBox->setValue(parameters.at(13).toDouble());
+	ui->predelaySpinBox->setValue(parameters.at(14).toDouble());
 
 	QList<QPointF> fmPoints;
-	QStringList pointsData = parameters.at(13).split(":");
+	QStringList pointsData = parameters.at(15).split(":");
 	int numPoints = pointsData.takeFirst().toInt();
 	QStringList pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -368,7 +375,7 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	m_freqPlotFm->setPoints(fmPoints);
 
 	QList<QPointF> amPoints;
-	pointsData = parameters.at(14).split(":");
+	pointsData = parameters.at(16).split(":");
 	numPoints = pointsData.takeFirst().toInt();
 	pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -408,7 +415,7 @@ void MainWindow::readSettings()
 				ui->outputChannelsComboBox->findText(QString::number(s.value("outputChannels", 4).toInt())));
 	ui->modAmountSpinBox->setValue(s.value("fmAmount", 5.0).toDouble());
 	ui->amAmountSpinBox->setValue(s.value("amAmount", 0.0).toDouble());
-	ui->mixSpinBox->setValue(s.value("mix", 90.0).toDouble());
+	ui->mixSpinBox->setValue(s.value("mix", 100.0).toDouble());
 	ui->predelaySpinBox->setValue(s.value("predelay", 0.0).toDouble());
 	ui->gainSpinBox->setValue(s.value("gain", 0.0).toDouble());
 	ui->resolutionSpinBox->setValue(s.value("resolution", 120.0).toDouble());
@@ -418,17 +425,19 @@ void MainWindow::readSettings()
 	ui->adaptiveCheckBox->setChecked(s.value("adaptiveTh", true).toBool());
 	ui->thresholdSpinBox->setValue(s.value("threshold", -80.0).toDouble());
 	ui->minPeakCheckBox->setChecked(s.value("useMinPeak", true).toBool());
-	ui->minPeakSpinBox->setValue(s.value("minPeak", -120.0).toDouble());
+	ui->minPeakSpinBox->setValue(s.value("minPeak", -90.0).toDouble());
 	ui->bwCheckBox->setChecked(s.value("synthbw", true).toBool());
 	ui->driftFactorSpinBox->setValue(s.value("driftFactor", 10).toDouble());
 	ui->maxAmpChangeSpinBox->setValue(s.value("maxAmpChange", 40).toDouble());
 	ui->vectorDistanceCheckBox->setChecked(s.value("vectorDistance", true).toBool());
-	ui->trackBiasDoubleSpinBox->setValue(s.value("trackBias", 0.0).toDouble());
+	ui->trackMemoryDoubleSpinBox->setValue(s.value("trackMemory", 0.0).toDouble());
 	ui->bwSpinBox->setValue(s.value("bw", 1.0).toDouble());
 	ui->attSpinBox->setValue(s.value("att", 0.01).toDouble());
 	ui->relSpinBox->setValue(s.value("rel", 0.01).toDouble());
-	ui->maxJumpSpinBox->setValue(s.value("maxJump", 0.5).toDouble());
-	ui->randomFreqSpinBox->setValue(s.value("randomFreq", 85.0).toDouble());
+	ui->fmMaxJumpSpinBox->setValue(s.value("fmMaxJump", 1).toDouble());
+	ui->fmRandomFreqSpinBox->setValue(s.value("fmRandomFreq", 12.0).toDouble());
+	ui->amMaxJumpSpinBox->setValue(s.value("amMaxJump", 0.5).toDouble());
+	ui->amRandomFreqSpinBox->setValue(s.value("amRandomFreq", 20.0).toDouble());
 	ui->randOffsetSpinBox->setValue(s.value("randOffset", 1.0).toDouble());
 	ui->multipleFilesCheckBox->setChecked(s.value("multipleFiles").toBool());
 	ui->useCurvesCheckBox->setChecked(s.value("useCurves").toBool());
@@ -482,13 +491,15 @@ void MainWindow::writeSettings()
 	s.setValue("driftFactor", ui->driftFactorSpinBox->value());
 	s.setValue("maxAmpChange", ui->maxAmpChangeSpinBox->value());
 	s.setValue("vectorDistance", ui->vectorDistanceCheckBox->isChecked());
-	s.setValue("trackBias", ui->trackBiasDoubleSpinBox->value());
+	s.setValue("trackMemory", ui->trackMemoryDoubleSpinBox->value());
 	s.setValue("bw", ui->bwSpinBox->value());
 	s.setValue("att", ui->attSpinBox->value());
 	s.setValue("rel", ui->relSpinBox->value());
 	s.setValue("synthbw", ui->bwCheckBox->isChecked());
-	s.setValue("maxJump", ui->maxJumpSpinBox->value());
-	s.setValue("randomFreq", ui->randomFreqSpinBox->value());
+	s.setValue("fmMaxJump", ui->fmMaxJumpSpinBox->value());
+	s.setValue("fmRandomFreq", ui->fmRandomFreqSpinBox->value());
+	s.setValue("amMaxJump", ui->amMaxJumpSpinBox->value());
+	s.setValue("amRandomFreq", ui->amRandomFreqSpinBox->value());
 	s.setValue("randOffset", ui->randOffsetSpinBox->value());
 	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
 	s.setValue("useCurves", ui->useCurvesCheckBox->isChecked());
@@ -517,7 +528,8 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double resolution, double hop, double sidelobes,
 							 bool synthbw, double bw,
 							 double att, double rel,
-							 double maxJump, double randomFreq,
+							 double fmMaxJump, double fmRandomFreq,
+							 double amMaxJump, double amRandomFreq,
 							 bool multipleFiles,
 							 bool useCurves,
 							 QList<QPointF> fmPoints,
@@ -525,7 +537,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 bool adaptiveThreshold, bool useThreshold, double thAdjust,
 							 double minPeak,
 							 double driftFactor, double maxAmpChange, double randOffset,
-							 bool useVectorDistance, double trackBias)
+							 bool useVectorDistance, double trackMemory)
 {
 	qDebug() << "MainWindow::processFile() " <<  inputName << " "
 			 <<  outputName << " " << numChnls << modAmount;
@@ -572,15 +584,17 @@ void MainWindow::processFile(QString inputName, QString outputName,
 		synth.setParameter(Synth::SP_PARAM_DRIFT_FACTOR, driftFactor);
 		synth.setParameter(Synth::SP_PARAM_MAX_AMP_CHANGE, maxAmpChange);
 		synth.setParameter(Synth::SP_PARAM_VECTOR_DISTANCE, useVectorDistance);
-		synth.setParameter(Synth::SP_PARAM_TRACK_BIAS, trackBias);
+		synth.setParameter(Synth::SP_PARAM_TRACK_BIAS, trackMemory);
 
 		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
 		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);
 		synth.setParameter(Synth::SP_PARAM_MIX, mix);
 		synth.setParameter(Synth::SP_PARAM_PREDELAY, predelay);
 		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
-		synth.setParameter(Synth::SP_PARAM_MAXJUMP, maxJump);
-		synth.setParameter(Synth::SP_PARAM_RANDOMFREQ, randomFreq);
+		synth.setParameter(Synth::SP_PARAM_FMMAXJUMP, fmMaxJump);
+		synth.setParameter(Synth::SP_PARAM_FMRANDOMFREQ, fmRandomFreq);
+		synth.setParameter(Synth::SP_PARAM_AMMAXJUMP, amMaxJump);
+		synth.setParameter(Synth::SP_PARAM_AMRANDOMFREQ, amRandomFreq);
 		synth.setParameter(Synth::SP_PARAM_RANDOFFSET, randOffset);
 		QList<ModBreakpoint> fmPoints_;
 		QList<ModBreakpoint> amPoints_;

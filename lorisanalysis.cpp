@@ -152,9 +152,9 @@ void LorisAnalysis::setUseVectorDistance(bool use)
 	m_builder->setUseVectorDistance(use);
 }
 
-void LorisAnalysis::setTrackBias(double bias)
+void LorisAnalysis::setTrackMemory(double bias)
 {
-	m_builder->setTrackBias(bias);
+	m_builder->setTrackMemory(bias);
 }
 
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)

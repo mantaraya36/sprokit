@@ -21,7 +21,7 @@ public:
 		assert(maxAmpChange > 0); m_maxAmpChange = maxAmpChange; }
 
 	void setUseVectorDistance(bool use) {m_useVectorDistance = use;}
-	void setTrackBias(double bias) {m_trackBias = bias;}
+	void setTrackMemory(double bias) {m_trackMemory = bias;}
 
 #ifdef SP_STORE_INTERNAL_DATA
 	int getNumRejected() {return m_numRejected;}
@@ -44,14 +44,14 @@ private:
 	/// Check whether the peakFrequency has a better match to partialFrequency within the peaks list.
 	bool hasBetterMatch(double peakFrequency, double partialFrequency, Loris::Peaks & peaks);
 	/// Calculate vector distance from amplitude in dB and frequency in Hz, taking bias into account
-	double getVectorDistance(double freqDistance,double ampDistance,double freqBias,double ampBias);
+	double getVectorDistance(double freqDistance,double ampDistance,double freqMemory,double ampMemory);
 
 	/// Maximum frequency deviation factor between breakpoints (factor of the partial's frequency)
 	double m_driftFactor;
 	/// Maximum change in amplitude (dB) allowed between breakpoints in a track
 	double m_maxAmpChange;
 	/// Amount of bias from previous analysis frame for partial tracking
-	double m_trackBias;
+	double m_trackMemory;
 	/// Minimum number of windows where a peak must be present to qualify as a partial
 	int m_minNumWindows;
 	/// Use vector distance calculation to match partials, otherwise use closest frequency
