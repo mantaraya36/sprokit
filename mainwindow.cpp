@@ -119,7 +119,7 @@ MainWindow::MainWindow(QWidget *parent) :
 	setWindowTitle("Sprokit ver. " + QString(SP_VERSION));
 	m_topology = Topology(ui->outputChannelsComboBox->currentText().toInt() );
 	m_modulatorMatrix->setSpeakerTopology(m_topology);
-	m_modulatorMatrix->show();
+//	m_modulatorMatrix->show();
 }
 
 MainWindow::~MainWindow()
@@ -567,82 +567,91 @@ void MainWindow::processFile(QString inputName, QString outputName,
 //		synth.syntheziseFile();
 	}
 	else { // Try to open as soundfile
-		FileSynth synth(sampleRate, 0, numChnls,
-						inputName.toStdString(), outputName.toStdString(),
-						numOscillators, 0, bufferSize, multipleFiles);
-		synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
-		synth.setParameter(Synth::SP_PARAM_HOP, hop);
-		synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
-		synth.setParameter(Synth::SP_PARAM_SYNTH_BW, synthbw);
-		synth.setParameter(Synth::SP_PARAM_BW, bw);
-		synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
-		synth.setParameter(Synth::SP_PARAM_REL_TIME, rel);
-		synth.setParameter(Synth::SP_PARAM_ADAPTIVE_THRESHOLD, adaptiveThreshold);
-		synth.setParameter(Synth::SP_PARAM_USE_THRESHOLD, useThreshold);
-		synth.setParameter(Synth::SP_PARAM_TH_ADJUST, thAdjust);
-		synth.setParameter(Synth::SP_PARAM_MIN_PEAK, minPeak);
-		synth.setParameter(Synth::SP_PARAM_DRIFT_FACTOR, driftFactor);
-		synth.setParameter(Synth::SP_PARAM_MAX_AMP_CHANGE, maxAmpChange);
-		synth.setParameter(Synth::SP_PARAM_VECTOR_DISTANCE, useVectorDistance);
-		synth.setParameter(Synth::SP_PARAM_TRACK_BIAS, trackMemory);
-
-		synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
-		synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);
-		synth.setParameter(Synth::SP_PARAM_MIX, mix);
-		synth.setParameter(Synth::SP_PARAM_PREDELAY, predelay);
-		synth.setParameter(Synth::SP_PARAM_GAIN, gain);
-		synth.setParameter(Synth::SP_PARAM_FMMAXJUMP, fmMaxJump);
-		synth.setParameter(Synth::SP_PARAM_FMRANDOMFREQ, fmRandomFreq);
-		synth.setParameter(Synth::SP_PARAM_AMMAXJUMP, amMaxJump);
-		synth.setParameter(Synth::SP_PARAM_AMRANDOMFREQ, amRandomFreq);
-		synth.setParameter(Synth::SP_PARAM_RANDOFFSET, randOffset);
-		QList<ModBreakpoint> fmPoints_;
-		QList<ModBreakpoint> amPoints_;
-		if (useCurves) {
-			foreach (QPointF bp, fmPoints) {
-				ModBreakpoint bp_;
-				bp_.frequency = bp.x();
-				bp_.modulation = bp.y();
-				fmPoints_ << bp_;
-			}
-			foreach (QPointF bp, amPoints) {
-				ModBreakpoint bp_;
-				bp_.frequency = bp.x();
-				bp_.modulation = bp.y();
-				amPoints_ << bp_;
-			}
-		} else {
-			ModBreakpoint bp;
-			bp.modulation = 1.0;
-			bp.frequency = 0.0;
-			fmPoints_ << bp;
-			amPoints_ << bp;
-			bp.frequency = 22050.0;
-			fmPoints_ << bp;
-			amPoints_ << bp;
-		}
-
-		synth.setFmModBreakpoints(fmPoints_);
-		synth.setAmModBreakpoints(amPoints_);
-
-//		std::vector<std::vector<double> > matrix = getModulationMatrix();
-
-		//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+		int numFileChannels = FileSynth::getNumChannels(inputName.toStdString());
 		clock_t startTime = clock();
-		int ret = 0;
-		long processed = 0;
 		ui->progressBar->setValue(0);
-		std::cerr << "---START---" << std::endl;
-		while (ret == 0 && m_running) {
-			if (multipleFiles) {
-				ret = synth.processBuffer();
+		for(int channelIndex = 0; channelIndex < numFileChannels; channelIndex++) {
+			std::string outFileName;
+			if (numFileChannels == 1) {
+				outFileName = outputName.toStdString();
 			} else {
-				ret = synth.processBufferInterleaved();
+				outFileName = outputName.insert(outputName.lastIndexOf("."), "-" + QString::number(channelIndex)).toStdString();
 			}
-			processed += ret;
-			ui->progressBar->setValue(synth.percentageDone());
-			qApp->processEvents();
-			// winsize + 2*hopsize / buffer size (rounded upwards)
+			FileSynth synth(sampleRate, channelIndex, numChnls,
+			                inputName.toStdString(),
+			                outFileName,
+			                numOscillators, 0, bufferSize, multipleFiles);
+			synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
+			synth.setParameter(Synth::SP_PARAM_HOP, hop);
+			synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
+			synth.setParameter(Synth::SP_PARAM_SYNTH_BW, synthbw);
+			synth.setParameter(Synth::SP_PARAM_BW, bw);
+			synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
+			synth.setParameter(Synth::SP_PARAM_REL_TIME, rel);
+			synth.setParameter(Synth::SP_PARAM_ADAPTIVE_THRESHOLD, adaptiveThreshold);
+			synth.setParameter(Synth::SP_PARAM_USE_THRESHOLD, useThreshold);
+			synth.setParameter(Synth::SP_PARAM_TH_ADJUST, thAdjust);
+			synth.setParameter(Synth::SP_PARAM_MIN_PEAK, minPeak);
+			synth.setParameter(Synth::SP_PARAM_DRIFT_FACTOR, driftFactor);
+			synth.setParameter(Synth::SP_PARAM_MAX_AMP_CHANGE, maxAmpChange);
+			synth.setParameter(Synth::SP_PARAM_VECTOR_DISTANCE, useVectorDistance);
+			synth.setParameter(Synth::SP_PARAM_TRACK_BIAS, trackMemory);
+
+			synth.setParameter(Synth::SP_PARAM_FMDEPTH, modAmount);
+			synth.setParameter(Synth::SP_PARAM_AMDEPTH,amAmount);
+			synth.setParameter(Synth::SP_PARAM_MIX, mix);
+			synth.setParameter(Synth::SP_PARAM_PREDELAY, predelay);
+			synth.setParameter(Synth::SP_PARAM_GAIN, gain);
+			synth.setParameter(Synth::SP_PARAM_FMMAXJUMP, fmMaxJump);
+			synth.setParameter(Synth::SP_PARAM_FMRANDOMFREQ, fmRandomFreq);
+			synth.setParameter(Synth::SP_PARAM_AMMAXJUMP, amMaxJump);
+			synth.setParameter(Synth::SP_PARAM_AMRANDOMFREQ, amRandomFreq);
+			synth.setParameter(Synth::SP_PARAM_RANDOFFSET, randOffset);
+			QList<ModBreakpoint> fmPoints_;
+			QList<ModBreakpoint> amPoints_;
+			if (useCurves) {
+				foreach (QPointF bp, fmPoints) {
+					ModBreakpoint bp_;
+					bp_.frequency = bp.x();
+					bp_.modulation = bp.y();
+					fmPoints_ << bp_;
+				}
+				foreach (QPointF bp, amPoints) {
+					ModBreakpoint bp_;
+					bp_.frequency = bp.x();
+					bp_.modulation = bp.y();
+					amPoints_ << bp_;
+				}
+			} else {
+				ModBreakpoint bp;
+				bp.modulation = 1.0;
+				bp.frequency = 0.0;
+				fmPoints_ << bp;
+				amPoints_ << bp;
+				bp.frequency = 22050.0;
+				fmPoints_ << bp;
+				amPoints_ << bp;
+			}
+
+			synth.setFmModBreakpoints(fmPoints_);
+			synth.setAmModBreakpoints(amPoints_);
+
+			//		std::vector<std::vector<double> > matrix = getModulationMatrix();
+
+			//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
+			std::cerr << "---START---" << std::endl;
+			int ret = 0;
+			while (ret == 0 && m_running) {
+				if (multipleFiles) {
+					ret = synth.processBuffer();
+				} else {
+					ret = synth.processBufferInterleaved();
+				}
+				int done = (channelIndex + (synth.percentageDone()/100.0))/(double) numFileChannels;
+				ui->progressBar->setValue(done);
+				qApp->processEvents();
+				// winsize + 2*hopsize / buffer size (rounded upwards)
+			}
 		}
 		m_running = false;
 #ifdef SP_STORE_INTERNAL_DATA

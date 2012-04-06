@@ -72,7 +72,7 @@ void ModulatorMatrix::setSpeakerTopology(Topology &t)
 		newMod->setParentItem(qobject_cast<QDeclarativeItem*>(m_speakerLayout.rootObject()));
 		newMod->setProperty("x", newX);
 		newMod->setProperty("y", newY);
-		newMod->setProperty("modulatorIndex", s.index);
+		newMod->setProperty("modulatorName", QString::number(s.index + 1));
 		m_modulators.append(newMod);
 	}
 }
