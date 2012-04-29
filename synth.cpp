@@ -99,6 +99,8 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_ringBufSize = 0.3 * 48000; // 300 ms at 48k
 	m_intRingBuf = (double *) calloc(m_ringBufSize, sizeof(double));
 	memset(m_intRingBuf, 0, sizeof(double)*m_ringBufSize);
+	m_gains.resize(m_numOutChnls);
+	std::fill(m_gains.begin(), m_gains.end(), 1.0);
 }
 
 Synth::~Synth()
@@ -240,6 +242,12 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	}
 }
 
+void Synth::setOutputLevel(int channelIndex, double gain)
+{
+	assert(channelIndex > 0 && channelIndex < m_numOutChnls);
+	m_gains[channelIndex] = gain;
+}
+
 void Synth::setAmModBreakpoints(QList<ModBreakpoint> amBreakpoints)
 {
 	m_amModBreakpoints = amBreakpoints;
@@ -263,10 +271,8 @@ int Synth::processBuffer()
 	// Now mix in original signal
 	for (int j = 0; j < outsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			if (m_intRingBuf) {
-				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
-			}
-			m_outBufs[i][j] *= m_gain;
+			m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
+			m_outBufs[i][j] *= m_gain * m_gains[i];
 		}
 		m_ringBufRead++;
 		if (m_ringBufRead == m_ringBufSize) {
@@ -289,10 +295,8 @@ int Synth::processBufferInterleaved()
 	// Now mix in original signal
 	for (int j = 0; j < outsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			if (m_intRingBuf) {
-				m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
-			}
-			m_outBufs[i][j] *= m_gain;
+			m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
+			m_outBufs[i][j] *= m_gain * m_gains[i];
 		}
 		m_ringBufRead++;
 		if (m_ringBufRead == m_ringBufSize) {

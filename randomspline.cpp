@@ -8,9 +8,8 @@ RandomSpline::RandomSpline(int seed)
 {
 	m_counter = 0;
 	m_value = 0.0;
-	m_limit = 1.0;
 	m_maxJump = 1;
-	m_mode = REDUCE;
+	setConstraints(1.0, CLAMP);
 	//  assert(m_limit > m_range);
 	setNumPoints(512);
 	if (seed < 0) {

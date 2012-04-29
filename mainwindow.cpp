@@ -647,7 +647,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 				} else {
 					ret = synth.processBufferInterleaved();
 				}
-				int done = (channelIndex + (synth.percentageDone()/100.0))/(double) numFileChannels;
+				int done = 100*(channelIndex + (synth.percentageDone()/100.0))/(double) numFileChannels;
 				ui->progressBar->setValue(done);
 				qApp->processEvents();
 				// winsize + 2*hopsize / buffer size (rounded upwards)

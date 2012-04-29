@@ -77,6 +77,10 @@ public:
 	  */
 	void setParameter(ParameterType pt, double value);
 
+	/** \brief Set the output level for channelIndex
+	  */
+	void setOutputLevel(int channelIndex, double gain);
+
 	/** \brief Set breakpoint list which determines the amount of amplitude modulation
 with respect to frequency. The breakpoints must be monotonic in their frequency component and
 their first frequency value must be 0.
@@ -197,6 +201,7 @@ private:
 	Topology m_topology;
 	QList<ModBreakpoint> m_fmModBreakpoints;
 	QList<ModBreakpoint> m_amModBreakpoints;
+	std::vector<double> m_gains;
 
 	void setLatencyParameters(int winsize, int bufsize, int hopsize);
 };
