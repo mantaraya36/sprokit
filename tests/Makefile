@@ -9,7 +9,7 @@ LORISFILES = ../Loris/ReassignedSpectrum.C ../Loris/FourierTransform.C ../Loris/
 LORISOBJ = ReassignedSpectrum.o FourierTransform.o LorisExceptions.o Notifier.o fftsg.o KaiserWindow.o SpectralPeakSelector.o Envelope.o LinearEnvelope.o Breakpoint.o 
 
 
-all: loristest randomsplinetest
+all: randomsplinetest
 
 loris: ../lorisanalysis.cpp  
 	$(CPP) $(CFLAGS) -c ../lorisanalysis.cpp $(LORISFILES)
