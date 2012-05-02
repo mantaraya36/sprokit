@@ -17,14 +17,6 @@ Random Spline Generator
 #include <tr1/random>
 #endif
 
-typedef enum {
-	CLAMP,
-	SLIDE,
-	REDUCE,
-	NONE,
-	NOCHANGE
-}  ConstraintMode;
-
 /** \brief Random spline generator
   \ingroup Generators
 */
@@ -42,17 +34,6 @@ public:
 	/** \brief Set maximum jump
 	*/
 	void setMaxJump(double jump) {m_maxJump = jump;}
-
-	/** \brief Set the constraints for spline randomness
-	* \param limit The bipolar limit for the curve value
-	* \param mode Constraint mode (how the constraint value should be avoided)
-	*/
-	void setConstraints(double limit, ConstraintMode mode = NOCHANGE) {
-		m_limit = limit;
-		if (mode != NOCHANGE) {
-			m_mode = mode;
-		}
-	}
 
 	/** \brief Calculate next sample for the spline
 	* \return output sample, always in the bipolar range (-1, 1)
@@ -85,8 +66,6 @@ private:
 	double m_limit;
 	/// Maximum jump
 	double m_maxJump;
-	/// Constraint mode
-	ConstraintMode m_mode;
 	/// Number of points between new breakpoint
 	int m_numPoints;
 #ifdef USE_MERSENNE_TWISTER

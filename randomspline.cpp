@@ -9,7 +9,7 @@ RandomSpline::RandomSpline(int seed)
 	m_counter = 0;
 	m_value = 0.0;
 	m_maxJump = 1;
-	setConstraints(1.0, CLAMP);
+	m_limit = 1.0;
 	//  assert(m_limit > m_range);
 	setNumPoints(512);
 	if (seed < 0) {
@@ -67,27 +67,13 @@ void RandomSpline::newBreakpoint()
 	double base = 0, temprange;
 	double newValue;
 	temprange = m_maxJump * 2;
-	if (m_mode == CLAMP) {
-		if (m_nextBreakpoint > 0) { // positive
-			base = (m_nextBreakpoint < m_limit - m_maxJump ? m_nextBreakpoint - m_maxJump : m_limit - temprange);
-		}
-		else { // negative
-			base = (m_nextBreakpoint > -m_limit + m_maxJump ? m_nextBreakpoint - m_maxJump : -m_limit);
-		}
+	base = m_nextBreakpoint - m_maxJump;
+	if (base < -m_limit) {
+		temprange -= -m_limit -base;
+		base = -m_limit;
 	}
-	else if (m_mode == SLIDE) {
-		//    double centre = m_nextBreakpoint * (m_limit - m_maxJump);
-		//    base = centre - m_maxJump;
-	}
-	else if (m_mode == REDUCE) {
-		if (m_nextBreakpoint >= 0) { // positive
-			base = m_nextBreakpoint - m_maxJump;
-			temprange = (m_nextBreakpoint + m_maxJump < m_limit ? temprange : m_limit - m_nextBreakpoint + m_maxJump);
-		}
-		else { // negative
-			base = (m_nextBreakpoint > -m_limit + m_maxJump ? m_nextBreakpoint - m_maxJump : -m_limit);
-			temprange = (m_nextBreakpoint > -m_limit + m_maxJump ? temprange : m_limit + m_nextBreakpoint + m_maxJump);
-		}
+	if (base + temprange > m_limit){
+		temprange = m_limit - base;
 	}
 	m_previousBreakpoint = m_startBreakpoint;  // Old history
 	m_startBreakpoint = m_endBreakpoint;
