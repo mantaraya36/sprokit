@@ -284,7 +284,7 @@ int Synth::processBuffer()
 	}
 //	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
 	putBuffers(outsamps);
-	return (outsamps != 0 ? 0 : -1);
+	return (nsamps == 0 && outsamps == 0 ? -1 : 0);
 }
 
 int Synth::processBufferInterleaved()
@@ -308,7 +308,7 @@ int Synth::processBufferInterleaved()
 	}
 	interleaveBuffers(m_numOutChnls, outsamps, m_outBufs, m_outBuf);
 	putBufferInterleaved(outsamps);
-	return (nsamps != 0 ? 0 : -1);
+	return (nsamps == 0 && outsamps == 0 ? -1 : 0);
 }
 
 std::vector<std::vector<double> > Synth::getStreamMatrix()
