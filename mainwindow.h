@@ -65,7 +65,7 @@ private:
 					 QList<QPointF> amPoints,
 					 bool adaptiveThreshold,
 					 bool useThreshold, double thAdjust, double minPeak, double driftFactor,
-					 double maxAmpChange, double randOffset, bool useVectorDistance, double trackMemory);
+					 double maxAmpChange, double randOffset, double decorrelation, bool useVectorDistance, double trackMemory);
 
 
 private slots:

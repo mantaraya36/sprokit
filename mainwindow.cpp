@@ -170,6 +170,7 @@ QStringList MainWindow::currentSynthesisSettings()
 	s << QString::number(ui->outputChannelsComboBox->currentText().toInt());
 	s << (ui->multipleFilesCheckBox->isChecked()? "MF" : "NOMF");
 	s << QString::number(ui->randOffsetSpinBox->value());
+	s << QString::number(ui->decorrelationSpinBox->value());
 	s << QString::number(ui->predelaySpinBox->value());
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QString pointsString = QString::number(fmPoints.size()) + ":";
@@ -233,7 +234,8 @@ void MainWindow::process()
 	double amMaxJump = ui->amMaxJumpSpinBox->value();
 	double amRandomFreq = ui->amRandomFreqSpinBox->value();
 	double randOffset = ui->randOffsetSpinBox->value();
-	bool multipleFiles = ui->multipleFilesCheckBox->isChecked();
+	double decorrelation = ui->decorrelationSpinBox->value();
+	bool separateOutFiles = ui->multipleFilesCheckBox->isChecked();
 	bool useCurves = ui->useCurvesCheckBox->isChecked();
 	QList<QPointF> fmPoints = m_freqPlotFm->getPoints();
 	QList<QPointF> amPoints = m_freqPlotAm->getPoints();
@@ -247,9 +249,10 @@ void MainWindow::process()
 				att, rel,
 				fmMaxJump, fmRandomFreq,
 				amMaxJump, amRandomFreq,
-				multipleFiles, useCurves, fmPoints, amPoints,
+				separateOutFiles, useCurves, fmPoints, amPoints,
 				adaptiveThreshold, useThreshold, thresholdAdjust, minPeak,
 				driftFactor, maxAmpChange, randOffset,
+				decorrelation,
 				useVectorDistance, trackMemory);
 	ui->processButton->setChecked(false);
 	ui->processButton->setText(tr("Process"));
@@ -353,10 +356,11 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	ui->outputChannelsComboBox->setCurrentIndex(ui->outputChannelsComboBox->findText(parameters.at(11)));
 	ui->multipleFilesCheckBox->setChecked(parameters.at(12) == "MF");
 	ui->randOffsetSpinBox->setValue(parameters.at(13).toDouble());
-	ui->predelaySpinBox->setValue(parameters.at(14).toDouble());
+	ui->decorrelationSpinBox->setValue(parameters.at(14).toDouble());
+	ui->predelaySpinBox->setValue(parameters.at(15).toDouble());
 
 	QList<QPointF> fmPoints;
-	QStringList pointsData = parameters.at(15).split(":");
+	QStringList pointsData = parameters.at(16).split(":");
 	int numPoints = pointsData.takeFirst().toInt();
 	QStringList pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -375,7 +379,7 @@ void MainWindow::setSynthesisParameters(QStringList parameters)
 	m_freqPlotFm->setPoints(fmPoints);
 
 	QList<QPointF> amPoints;
-	pointsData = parameters.at(16).split(":");
+	pointsData = parameters.at(17).split(":");
 	numPoints = pointsData.takeFirst().toInt();
 	pointsString = pointsData.takeFirst().split("_");
 	if (pointsString.size() != numPoints) {
@@ -439,6 +443,7 @@ void MainWindow::readSettings()
 	ui->amMaxJumpSpinBox->setValue(s.value("amMaxJump", 0.5).toDouble());
 	ui->amRandomFreqSpinBox->setValue(s.value("amRandomFreq", 20.0).toDouble());
 	ui->randOffsetSpinBox->setValue(s.value("randOffset", 1.0).toDouble());
+	ui->decorrelationSpinBox->setValue(s.value("decorrelation", 100.0).toDouble());
 	ui->multipleFilesCheckBox->setChecked(s.value("multipleFiles").toBool());
 	ui->useCurvesCheckBox->setChecked(s.value("useCurves").toBool());
 	QList<QVariant> points = s.value("fmPoints").toList();
@@ -500,7 +505,7 @@ void MainWindow::writeSettings()
 	s.setValue("fmRandomFreq", ui->fmRandomFreqSpinBox->value());
 	s.setValue("amMaxJump", ui->amMaxJumpSpinBox->value());
 	s.setValue("amRandomFreq", ui->amRandomFreqSpinBox->value());
-	s.setValue("randOffset", ui->randOffsetSpinBox->value());
+	s.setValue("decorrelation", ui->decorrelationSpinBox->value());
 	s.setValue("multipleFiles", ui->multipleFilesCheckBox->isChecked());
 	s.setValue("useCurves", ui->useCurvesCheckBox->isChecked());
 	QList<QPointF> points = m_freqPlotFm->getPoints();
@@ -530,13 +535,14 @@ void MainWindow::processFile(QString inputName, QString outputName,
 							 double att, double rel,
 							 double fmMaxJump, double fmRandomFreq,
 							 double amMaxJump, double amRandomFreq,
-							 bool multipleFiles,
+							 bool separateOutFiles,
 							 bool useCurves,
 							 QList<QPointF> fmPoints,
 							 QList<QPointF> amPoints,
 							 bool adaptiveThreshold, bool useThreshold, double thAdjust,
 							 double minPeak,
 							 double driftFactor, double maxAmpChange, double randOffset,
+							 double decorrelation,
 							 bool useVectorDistance, double trackMemory)
 {
 	qDebug() << "MainWindow::processFile() " <<  inputName << " "
@@ -580,7 +586,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 			FileSynth synth(sampleRate, channelIndex, numChnls,
 			                inputName.toStdString(),
 			                outFileName,
-			                numOscillators, 0, bufferSize, multipleFiles);
+							numOscillators, 0, bufferSize, separateOutFiles);
 			synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
 			synth.setParameter(Synth::SP_PARAM_HOP, hop);
 			synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
@@ -607,6 +613,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 			synth.setParameter(Synth::SP_PARAM_AMMAXJUMP, amMaxJump);
 			synth.setParameter(Synth::SP_PARAM_AMRANDOMFREQ, amRandomFreq);
 			synth.setParameter(Synth::SP_PARAM_RANDOFFSET, randOffset);
+			synth.setParameter(Synth::SP_PARAM_DECORR, decorrelation);
 			QList<ModBreakpoint> fmPoints_;
 			QList<ModBreakpoint> amPoints_;
 			if (useCurves) {
@@ -642,7 +649,7 @@ void MainWindow::processFile(QString inputName, QString outputName,
 			std::cerr << "---START---" << std::endl;
 			int ret = 0;
 			while (ret == 0 && m_running) {
-				if (multipleFiles) {
+				if (separateOutFiles) {
 					ret = synth.processBuffer();
 				} else {
 					ret = synth.processBufferInterleaved();

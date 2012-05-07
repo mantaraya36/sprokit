@@ -234,6 +234,9 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_RANDOFFSET:
 		m_randOffset = value;
 		break;
+	case SP_PARAM_DECORR:
+		m_modulators->setDecorrelation(value/100.0);
+		break;
 	case SP_PARAM_GAIN:
 		m_gain = value;
 		break;
@@ -265,9 +268,9 @@ void Synth::defineTopology(Topology topology)
 
 int Synth::processBuffer()
 {
-	int nsamps = getBuffer();
-	analyseBuffer(nsamps);
-	int outsamps = synthesizeBuffer(nsamps);
+	int insamps = getBuffer();
+	analyseBuffer(insamps);
+	int outsamps = synthesizeBuffer(insamps);
 	// Now mix in original signal
 	for (int j = 0; j < outsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
@@ -284,7 +287,7 @@ int Synth::processBuffer()
 	}
 //	interleaveBuffers(m_numOutChnls, nsamps, m_outBufs, m_outBuf);
 	putBuffers(outsamps);
-	return (nsamps == 0 && outsamps == 0 ? -1 : 0);
+	return (insamps == 0 && outsamps == 0 ? -1 : 0);
 }
 
 int Synth::processBufferInterleaved()
@@ -368,7 +371,7 @@ int Synth::synthesizeBuffer(int bufsize)
 				}
 				double value;
 				value = p->partial->m_oscillators[i].next(
-							bp.frequency() * (1 + (mod.pm * m_fmDepth * fmAmount)),
+							bp.frequency() * (1 + (mod.fm * m_fmDepth * fmAmount)),
 							bp.amplitude() * (1 + (mod.am * m_amDepth * amAmount)) * bwmod);
 				m_outBufs[i][j] += (value * m_mix);
 			}
