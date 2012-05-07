@@ -25,7 +25,7 @@
 
 typedef struct {
 	double am;
-	double pm;
+	double fm;
 	double bw;
 } MODSAMPLE;
 
@@ -40,8 +40,9 @@ public:
 	Modulators(int numChannels, std::vector<double> &bands);
 	~Modulators();
 
-	/** \brief Get the channel matrix m_channelMatrix
-	  */
+	/** \brief Set amount of decorrelation. A decorrelation of -1 means use full stream matrix */
+	void setDecorrelation(double decorrelation);
+	/** \brief Get the channel matrix m_channelMatrix  */
 	std::vector<std::vector<double> > getStreamMatrix();
 	/** \brief Set maximum jump between random breakpoints (Normalized) for frequency modulation for all bands */
 	void setFmMaxJump(double max);
@@ -92,6 +93,8 @@ private:
 	/// vector containing random bandwidth modulation curves for all control bands of all channels
 	std::vector<std::vector<RandomSpline > > m_bwsplines;
 
+	/// Amount of decorrelation. If -1 use stream matrix
+	double m_decorrelation;
 	/// 2D Matrix to store coefficients to relate modulators to channels
 	/// Each row of the vector corresponds to a channel and contains the amount of each modulator to add into the total channel modulation
 	/// Is a unity matrix by default (except for the global modulator which is 0, the matrix is not symmetrical...)

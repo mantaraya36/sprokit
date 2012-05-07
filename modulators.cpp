@@ -95,6 +95,11 @@ Modulators::~Modulators()
 #endif
 }
 
+void Modulators::setDecorrelation(double decorrelation)
+{
+	m_decorrelation = decorrelation;
+}
+
 std::vector<std::vector<double> > Modulators::getStreamMatrix()
 {
 	return m_streamMatrix;
@@ -121,24 +126,45 @@ MODSAMPLE Modulators::getModulation(int channel, double frequency)
 	Ratios r = m_frequencyBands.getRatios(frequency);
 	assert(r.lowerIndex < m_numBands);
 	MODSAMPLE modul;
-	modul.pm = 0.0;
+	modul.fm = 0.0;
 	modul.am = 0.0;
 	modul.bw = 0.0;
-	for (int stream = 0; stream < m_numChannels + 1; stream++) {
-		double amount = m_streamMatrix[channel][stream];
-		if (amount != 0) {
-			// FIXME this consumes a lot, so change the data structures!
-			modul.pm = m_FreqModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
-			modul.pm += m_FreqModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
-			modul.am = m_AmpModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
-			modul.am += m_AmpModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
-			modul.bw = m_BwModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient;
-			modul.bw += m_BwModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient;
+	if (m_decorrelation < 0) { // Use full matrix
+		for (int stream = 0; stream < m_numChannels + 1; stream++) {
+			double amount = m_streamMatrix[channel][stream];
+			if (amount != 0) {
+				// FIXME this consumes a lot, so change the data structures!
+				double fmod = (m_FreqModulationBlocks[stream][r.lowerIndex][m_position] * r.lowerCoefficient)
+						+ (m_FreqModulationBlocks[stream][r.lowerIndex + 1][m_position] * r.upperCoefficient);
+				double amod = (m_AmpModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient)
+						+ (m_AmpModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient);
+				double bmod = (m_BwModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient)
+						+ (m_BwModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient);
 
-			modul.pm *= amount;
-			modul.am *= amount;
-			modul.bw *= amount;
+				modul.fm += fmod * amount;
+				modul.am += amod * amount;
+				modul.bw += bmod * amount;
+			}
 		}
+	} else {  // Only mix one stream with global stream
+		double fmod =  (m_FreqModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient)
+				+ (m_FreqModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient);
+		double fmod2 =  (m_FreqModulationBlocks.back()[r.lowerIndex][m_position] * r.lowerCoefficient)
+				+ (m_FreqModulationBlocks.back()[r.lowerIndex + 1][m_position] * r.upperCoefficient);
+		modul.fm = fmod*m_decorrelation + fmod2 * (1-m_decorrelation);
+
+		double amod = (m_AmpModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient)
+				+ (m_AmpModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient);
+		double amod2 = (m_AmpModulationBlocks.back()[r.lowerIndex][m_position] * r.lowerCoefficient)
+				+ (m_AmpModulationBlocks.back()[r.lowerIndex + 1][m_position] * r.upperCoefficient);
+		modul.am = amod*m_decorrelation + amod2 * (1-m_decorrelation);
+
+		double bmod = (m_BwModulationBlocks[channel][r.lowerIndex][m_position] * r.lowerCoefficient)
+				+ (m_BwModulationBlocks[channel][r.lowerIndex + 1][m_position] * r.upperCoefficient);
+		double bmod2 = (m_BwModulationBlocks.back()[r.lowerIndex][m_position] * r.lowerCoefficient)
+				+ (m_BwModulationBlocks.back()[r.lowerIndex + 1][m_position] * r.upperCoefficient);
+		modul.bw = bmod*m_decorrelation + bmod2*(1-m_decorrelation);
+
 	}
 	return modul;
 }
