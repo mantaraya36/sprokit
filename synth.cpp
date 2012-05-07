@@ -452,8 +452,8 @@ double Synth::amForFrequency(double frequency)
 			if (bp.frequency == oldbp.frequency) {
 				mod = oldbp.frequency;
 			} else {
-				mod =  (frequency - oldbp.frequency) * (bp.modulation - oldbp.modulation)
-						/(bp.frequency - oldbp.frequency);
+				mod = oldbp.modulation +( (frequency - oldbp.frequency) * (bp.modulation - oldbp.modulation)
+						/(bp.frequency - oldbp.frequency) );
 			}
 			break;
 		}
