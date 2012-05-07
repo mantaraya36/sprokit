@@ -44,8 +44,7 @@ else {
 INCLUDEPATH += Loris/
 
 # Sources
-SOURCES = main.cpp \
-    mainwindow.cpp \
+SOURCES = \
     oscillator.cpp \
     randomspline.cpp \
     sdifsynth.cpp \
@@ -75,8 +74,10 @@ SOURCES = main.cpp \
     Loris/Filter.C \
     presetswidget.cpp \
     plotline.cpp \
-    modulatormatrix.cpp
-HEADERS = mainwindow.h \
+    modulatormatrix.cpp \
+    mainwindow.cpp \
+    main.cpp
+HEADERS = \
     oscillator.h \
     randomspline.h \
     sdifsynth.h \
@@ -110,9 +111,11 @@ HEADERS = mainwindow.h \
     Loris/Filter.h \
     presetswidget.h \
     plotline.h \
-    modulatormatrix.h
-FORMS = mainwindow.ui \
-    presetswidget.ui
+    modulatormatrix.h \
+    mainwindow.h
+FORMS = \
+    presetswidget.ui \
+    mainwindow.ui
 SP_USE_JACK { 
 	LIBS += -ljack
     SOURCES += rtsynth.cpp

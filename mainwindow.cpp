@@ -116,7 +116,7 @@ MainWindow::MainWindow(QWidget *parent) :
 		qWarning() << "Command line argument error. Unrecognized arguments.";
 	}
 	readSettings();
-	setWindowTitle("Sprokit ver. " + QString(SP_VERSION));
+	setWindowTitle("SpatialProcessor ver. " + QString(SP_VERSION));
 	m_topology = Topology(ui->outputChannelsComboBox->currentText().toInt() );
 	m_modulatorMatrix->setSpeakerTopology(m_topology);
 //	m_modulatorMatrix->show();
