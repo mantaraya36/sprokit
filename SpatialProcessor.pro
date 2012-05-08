@@ -76,7 +76,8 @@ SOURCES = \
     plotline.cpp \
     modulatormatrix.cpp \
     mainwindow.cpp \
-    main.cpp
+    main.cpp \
+    configdialog.cpp
 HEADERS = \
     oscillator.h \
     randomspline.h \
@@ -112,10 +113,12 @@ HEADERS = \
     presetswidget.h \
     plotline.h \
     modulatormatrix.h \
-    mainwindow.h
+    mainwindow.h \
+    configdialog.h
 FORMS = \
     presetswidget.ui \
-    mainwindow.ui
+    mainwindow.ui \
+    configdialog.ui
 SP_USE_JACK { 
 	LIBS += -ljack
     SOURCES += rtsynth.cpp
