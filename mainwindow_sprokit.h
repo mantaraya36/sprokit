@@ -25,7 +25,14 @@ private:
 	QTimer valueHideTimer;
 
 private Q_SLOTS:
+	void openConfiguration();
+
+	// From GUI to set value tooltip
 	void valueChanged(int value);
+	void levelChange(int value);
+	void mixChange(int value);
+
+
 	void hideValue();
 };
 

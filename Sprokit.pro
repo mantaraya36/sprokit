@@ -21,6 +21,7 @@ macx {
         -lfftw3 \
 		 -lm
     INCLUDEPATH += $${SDIFHEADERPATH}
+    ICON=Res/icon.icns
     message(Building for OS X.)
 }
 else { 
@@ -73,7 +74,8 @@ SOURCES = main.cpp \
     presetswidget.cpp \
     plotline.cpp \
     modulatormatrix.cpp \
-    mainwindow_sprokit.cpp
+    mainwindow_sprokit.cpp \
+    configdialog.cpp
 HEADERS = \
     oscillator.h \
     randomspline.h \
@@ -109,10 +111,12 @@ HEADERS = \
     presetswidget.h \
     plotline.h \
     modulatormatrix.h \
-    mainwindow_sprokit.h
+    mainwindow_sprokit.h \
+    configdialog.h
 FORMS = \
     presetswidget.ui \
-    mainwindow_sprokit.ui
+    mainwindow_sprokit.ui \
+    configdialog.ui
 SP_USE_JACK { 
 	LIBS += -ljack
     SOURCES += rtsynth.cpp
