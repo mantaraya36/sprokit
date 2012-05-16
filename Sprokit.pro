@@ -73,7 +73,9 @@ SOURCES = main.cpp \
     presetswidget.cpp \
     plotline.cpp \
     modulatormatrix.cpp \
-    mainwindow_sprokit.cpp
+    mainwindow_sprokit.cpp \
+    progressdialog.cpp \
+    aboutdialog.cpp
 HEADERS = \
     oscillator.h \
     randomspline.h \
@@ -109,10 +111,14 @@ HEADERS = \
     presetswidget.h \
     plotline.h \
     modulatormatrix.h \
-    mainwindow_sprokit.h
+    mainwindow_sprokit.h \
+    progressdialog.h \
+    aboutdialog.h
 FORMS = \
     presetswidget.ui \
-    mainwindow_sprokit.ui
+    mainwindow_sprokit.ui \
+    progressdialog.ui \
+    aboutdialog.ui
 SP_USE_JACK { 
 	LIBS += -ljack
     SOURCES += rtsynth.cpp

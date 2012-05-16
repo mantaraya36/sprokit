@@ -441,7 +441,7 @@
      <x>0</x>
      <y>0</y>
      <width>551</width>
-     <height>22</height>
+     <height>23</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuFile">
@@ -459,6 +459,7 @@
     <property name="separatorsCollapsible">
      <bool>false</bool>
     </property>
+    <addaction name="actionAbout_Sprokit"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuAbout"/>
@@ -477,6 +478,11 @@
   <action name="actionConfiguration">
    <property name="text">
     <string>Configuration</string>
+   </property>
+  </action>
+  <action name="actionAbout_Sprokit">
+   <property name="text">
+    <string>About Sprokit...</string>
    </property>
   </action>
  </widget>
