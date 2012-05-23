@@ -226,7 +226,12 @@ void MainWindow::process()
 	double trackMemory = ui->trackMemoryDoubleSpinBox->value();
 	double sidelobes = ui->sidelobesSpinBox->value();
 	bool synthbw = ui->bwCheckBox->isChecked();
-	double bw = ui->bwSpinBox->value();
+	double bw;
+	if (synthbw) {
+		bw = ui->bwSpinBox->value();
+	} else {
+		bw = 0;
+	}
 	double att = ui->attSpinBox->value();
 	double rel = ui->relSpinBox->value();
 	double fmMaxJump = ui->fmMaxJumpSpinBox->value();
@@ -590,8 +595,12 @@ void MainWindow::processFile(QString inputName, QString outputName,
 			synth.setParameter(Synth::SP_PARAM_RESOLUTION, resolution);
 			synth.setParameter(Synth::SP_PARAM_HOP, hop);
 			synth.setParameter(Synth::SP_PARAM_SIDELOBES, sidelobes);
-			synth.setParameter(Synth::SP_PARAM_SYNTH_BW, synthbw);
-			synth.setParameter(Synth::SP_PARAM_BW, bw);
+			if (synthbw) {
+				synth.setParameter(Synth::SP_PARAM_BW, bw);
+			}
+			else {
+				synth.setParameter(Synth::SP_PARAM_BW, 0);
+			}
 			synth.setParameter(Synth::SP_PARAM_ATT_TIME, att);
 			synth.setParameter(Synth::SP_PARAM_REL_TIME, rel);
 			synth.setParameter(Synth::SP_PARAM_ADAPTIVE_THRESHOLD, adaptiveThreshold);

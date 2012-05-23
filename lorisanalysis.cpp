@@ -43,7 +43,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 	m_sideLobeHysteresis = 30.0;
 	m_sideLobeLevel = -60.0;
 	m_partialCollection = partialCollection;
-	setResolution(windowWidthHz);
+	m_transientThreshold = 1.0;
 
 #ifdef SP_STORE_INTERNAL_DATA
 	m_outFile.setFileName("out.txt");
@@ -52,6 +52,7 @@ LorisAnalysis::LorisAnalysis(PartialCollection *partialCollection,
 
 	m_selector = new Loris::SpectralPeakSelector(m_srate, m_cropTimeSamples);
 	m_builder = new RtPartialBuilder(maxDrift);
+	setResolution(windowWidthHz);
 }
 
 LorisAnalysis::~LorisAnalysis()
@@ -115,6 +116,7 @@ void LorisAnalysis::setResolution(double resolution)
 	m_inputBuffer = (double *) calloc (SP_IN_BUFFER_SIZE, sizeof(double));
 	m_inBufferWrite = 0;
 	m_inBufferRead = 0;
+	setTransientThreshold(m_transientThreshold); // Update transient threshold
 
 	std::cerr << "Kaiser window " << m_winsize << " shape: " << m_winshape << " Hopsize: " << m_hopsize <<std::endl;
 }
@@ -155,6 +157,13 @@ void LorisAnalysis::setUseVectorDistance(bool use)
 void LorisAnalysis::setTrackMemory(double bias)
 {
 	m_builder->setTrackMemory(bias);
+}
+
+void LorisAnalysis::setTransientThreshold(double th)
+{
+	int thSamps = th * m_winsize/2.0;
+	m_transientThreshold = th;
+	m_builder->setTransientThreshold(thSamps);
 }
 
 void LorisAnalysis::processBuffer(double *inbuf, unsigned int nsamps)
@@ -313,7 +322,7 @@ struct negative_time
 	// 	plus the current frame time is less than 0:
 	bool operator()( const Loris::Peaks::value_type & v )  const
 	{
-		return 0 >= ( v.timeSamples() + _frameTime );
+		return 0 >= ( v.timeReassSamples() + _frameTime );
 	}
 
 	//	constructor:

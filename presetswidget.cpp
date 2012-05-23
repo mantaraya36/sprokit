@@ -21,7 +21,6 @@ PresetsWidget::PresetsWidget(QWidget *parent, QString title) :
 	connect(ui->removeButton, SIGNAL(clicked()), this, SLOT(removePreset()));
 
 	this->setWindowTitle(title);
-	ui->titleLabel->setText(title);
 }
 
 PresetsWidget::~PresetsWidget()

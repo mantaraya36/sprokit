@@ -11,13 +11,13 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Form</string>
+   <string>Sprokit Presets</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
-    <widget class="QLabel" name="titleLabel">
+    <widget class="QLabel" name="SprokitPresets">
      <property name="text">
-      <string>TextLabel</string>
+      <string>Presets</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignCenter</set>

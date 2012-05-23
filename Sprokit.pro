@@ -43,7 +43,7 @@ else {
 INCLUDEPATH += Loris/
 
 # Sources
-SOURCES = main.cpp \
+SOURCES = \
     oscillator.cpp \
     randomspline.cpp \
     sdifsynth.cpp \
@@ -76,7 +76,11 @@ SOURCES = main.cpp \
     modulatormatrix.cpp \
     mainwindow_sprokit.cpp \
     progressdialog.cpp \
-    aboutdialog.cpp
+    aboutdialog.cpp \
+    configdialog.cpp \
+    sprokitparameters.cpp \
+    main_sprokit.cpp \
+    processdialog.cpp
 HEADERS = \
     oscillator.h \
     randomspline.h \
@@ -114,13 +118,17 @@ HEADERS = \
     modulatormatrix.h \
     mainwindow_sprokit.h \
     configdialog.h \
-    aboutdialog.h
+    aboutdialog.h \
+    progressdialog.h \
+    sprokitparameters.h \
+    processdialog.h
 FORMS = \
     presetswidget.ui \
     mainwindow_sprokit.ui \
     progressdialog.ui \
     configdialog.ui \
-    aboutdialog.ui
+    aboutdialog.ui \
+    processdialog.ui
 SP_USE_JACK { 
 	LIBS += -ljack
     SOURCES += rtsynth.cpp

@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>MainWindow</class>
- <widget class="QMainWindow" name="MainWindow">
+ <class>MainWindow_Sprokit</class>
+ <widget class="QMainWindow" name="MainWindow_Sprokit">
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>588</width>
+    <width>586</width>
     <height>472</height>
    </rect>
   </property>
   <property name="windowTitle">
-   <string>MainWindow</string>
+   <string>Sprokit</string>
+  </property>
+  <property name="tabShape">
+   <enum>QTabWidget::Rounded</enum>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout">
@@ -25,6 +28,9 @@
         <widget class="QSlider" name="mix1Slider">
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
@@ -46,12 +52,27 @@
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
+         </property>
         </widget>
        </item>
        <item row="3" column="1">
         <widget class="QSlider" name="level1Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
+         </property>
+         <property name="tickInterval">
+          <number>10</number>
          </property>
         </widget>
        </item>
@@ -70,7 +91,13 @@
          <item>
           <widget class="QLabel" name="label_9">
            <property name="text">
-            <string>Level</string>
+            <string>Level Trim</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignHCenter|Qt::AlignTop</set>
+           </property>
+           <property name="wordWrap">
+            <bool>true</bool>
            </property>
           </widget>
          </item>
@@ -94,7 +121,7 @@
             <string>Wet</string>
            </property>
            <property name="alignment">
-            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+            <set>Qt::AlignRight|Qt::AlignTop|Qt::AlignTrailing</set>
            </property>
           </widget>
          </item>
@@ -111,7 +138,7 @@
             <string>Dry</string>
            </property>
            <property name="alignment">
-            <set>Qt::AlignBottom|Qt::AlignLeading|Qt::AlignLeft</set>
+            <set>Qt::AlignBottom|Qt::AlignRight|Qt::AlignTrailing</set>
            </property>
           </widget>
          </item>
@@ -122,12 +149,18 @@
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
+         </property>
         </widget>
        </item>
        <item row="1" column="4">
         <widget class="QSlider" name="mix4Slider">
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
@@ -152,12 +185,18 @@
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
+         </property>
         </widget>
        </item>
        <item row="1" column="6">
         <widget class="QSlider" name="mix6Slider">
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
@@ -166,47 +205,104 @@
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
+         </property>
         </widget>
        </item>
        <item row="3" column="2">
         <widget class="QSlider" name="level2Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
        <item row="3" column="3">
         <widget class="QSlider" name="level3Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
        <item row="3" column="4">
         <widget class="QSlider" name="level4Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
        <item row="3" column="5">
         <widget class="QSlider" name="level5Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
        <item row="3" column="6">
         <widget class="QSlider" name="level6Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
        <item row="3" column="7">
         <widget class="QSlider" name="level7Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
@@ -275,12 +371,24 @@
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
+         </property>
         </widget>
        </item>
        <item row="3" column="8">
         <widget class="QSlider" name="level8Slider">
+         <property name="minimum">
+          <number>-120</number>
+         </property>
+         <property name="maximum">
+          <number>60</number>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
+         </property>
+         <property name="tickPosition">
+          <enum>QSlider::TicksAbove</enum>
          </property>
         </widget>
        </item>
@@ -314,7 +422,7 @@
           </widget>
          </item>
          <item>
-          <widget class="QComboBox" name="comboBox">
+          <widget class="QComboBox" name="numChannelsComboBox">
            <item>
             <property name="text">
              <string>2</string>
@@ -348,56 +456,180 @@
          <property name="text">
           <string>Spectrum density</string>
          </property>
+         <property name="alignment">
+          <set>Qt::AlignCenter</set>
+         </property>
         </widget>
        </item>
        <item>
-        <widget class="QSlider" name="densitySlider">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-        </widget>
+        <layout class="QGridLayout" name="gridLayout_6">
+         <item row="0" column="1" colspan="3">
+          <widget class="QSlider" name="densitySlider">
+           <property name="minimum">
+            <number>-35</number>
+           </property>
+           <property name="maximum">
+            <number>25</number>
+           </property>
+           <property name="singleStep">
+            <number>5</number>
+           </property>
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="invertedAppearance">
+            <bool>true</bool>
+           </property>
+           <property name="invertedControls">
+            <bool>false</bool>
+           </property>
+           <property name="tickPosition">
+            <enum>QSlider::TicksBelow</enum>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QLabel" name="label_23">
+           <property name="text">
+            <string>Low</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="3">
+          <widget class="QLabel" name="label_24">
+           <property name="text">
+            <string>High</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="2">
+          <widget class="QLabel" name="label_30">
+           <property name="text">
+            <string/>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
         <widget class="QLabel" name="label_5">
          <property name="text">
-          <string>Frequency resolution</string>
+          <string>Frequency presicion</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignCenter</set>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QSlider" name="resolutionSlider">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-        </widget>
+        <layout class="QGridLayout" name="gridLayout_5">
+         <item row="0" column="1" colspan="3">
+          <widget class="QSlider" name="resolutionSlider">
+           <property name="minimum">
+            <number>40</number>
+           </property>
+           <property name="maximum">
+            <number>140</number>
+           </property>
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="tickPosition">
+            <enum>QSlider::TicksBelow</enum>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QLabel" name="label_25">
+           <property name="text">
+            <string>40</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="3">
+          <widget class="QLabel" name="label_26">
+           <property name="text">
+            <string>140</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="2">
+          <widget class="QLabel" name="label_29">
+           <property name="text">
+            <string>Hz</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
         <widget class="QLabel" name="label_6">
          <property name="text">
-          <string>Time smearing</string>
+          <string>Transient smearing</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignCenter</set>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QSlider" name="smearingSlider">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="label_7">
-         <property name="text">
-          <string>Modulation depth</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QSlider" name="modDepthSlider">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-        </widget>
+        <layout class="QGridLayout" name="gridLayout_4">
+         <item row="0" column="0" colspan="3">
+          <widget class="QSlider" name="smearingSlider">
+           <property name="minimum">
+            <number>10</number>
+           </property>
+           <property name="maximum">
+            <number>250</number>
+           </property>
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="tickPosition">
+            <enum>QSlider::TicksBelow</enum>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="label_27">
+           <property name="text">
+            <string>10</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QLabel" name="label_7">
+           <property name="text">
+            <string>ms</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="2">
+          <widget class="QLabel" name="label_28">
+           <property name="text">
+            <string>250</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
         <spacer name="verticalSpacer">
@@ -422,13 +654,37 @@
       </property>
       <layout class="QGridLayout" name="gridLayout_2">
        <item row="0" column="0">
-        <widget class="QDial" name="spreadDial"/>
+        <widget class="QDial" name="spreadDial">
+         <property name="maximum">
+          <number>100</number>
+         </property>
+         <property name="wrapping">
+          <bool>false</bool>
+         </property>
+         <property name="notchesVisible">
+          <bool>true</bool>
+         </property>
+        </widget>
        </item>
        <item row="0" column="1">
-        <widget class="QDial" name="preDelayDial"/>
+        <widget class="QDial" name="preDelayDial">
+         <property name="maximum">
+          <number>100</number>
+         </property>
+         <property name="notchesVisible">
+          <bool>true</bool>
+         </property>
+        </widget>
        </item>
        <item row="0" column="2">
-        <widget class="QDial" name="gainDial"/>
+        <widget class="QDial" name="gainDial">
+         <property name="maximum">
+          <number>100</number>
+         </property>
+         <property name="notchesVisible">
+          <bool>true</bool>
+         </property>
+        </widget>
        </item>
        <item row="1" column="0">
         <widget class="QLabel" name="label_2">
@@ -465,12 +721,13 @@
     </item>
    </layout>
   </widget>
-  <widget class="QMenuBar" name="menubar">
+  <widget class="QStatusBar" name="statusbar"/>
+  <widget class="QMenuBar" name="menuBar">
    <property name="geometry">
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>588</width>
+     <width>586</width>
      <height>23</height>
     </rect>
    </property>
@@ -478,56 +735,31 @@
     <property name="title">
      <string>File</string>
     </property>
-    <addaction name="actionOpen_File"/>
     <addaction name="actionProcess_File"/>
-    <addaction name="actionGenerate_Multiple_Files"/>
+    <addaction name="actionOpen_Presets"/>
+    <addaction name="actionConfigure"/>
     <addaction name="separator"/>
-    <addaction name="actionConfiguration"/>
+    <addaction name="actionReset_all_settings"/>
     <addaction name="separator"/>
     <addaction name="actionQuit"/>
    </widget>
-   <widget class="QMenu" name="menuAbout">
+   <widget class="QMenu" name="menuHelp">
     <property name="title">
-     <string>About</string>
-    </property>
-    <property name="separatorsCollapsible">
-     <bool>false</bool>
+     <string>Help</string>
     </property>
     <addaction name="actionAbout_Sprokit"/>
    </widget>
-   <widget class="QMenu" name="menuPresets">
-    <property name="title">
-     <string>Presets</string>
-    </property>
-   </widget>
    <addaction name="menuFile"/>
-   <addaction name="menuPresets"/>
-   <addaction name="menuAbout"/>
+   <addaction name="menuHelp"/>
   </widget>
-  <widget class="QStatusBar" name="statusbar"/>
-  <action name="actionOpen_File">
-   <property name="text">
-    <string>Open File</string>
-   </property>
-  </action>
   <action name="actionProcess_File">
    <property name="text">
-    <string>Generate Single File</string>
+    <string>Process File...</string>
    </property>
   </action>
-  <action name="actionConfiguration">
+  <action name="actionConfigure">
    <property name="text">
-    <string>Configuration</string>
-   </property>
-  </action>
-  <action name="actionGenerate_Multiple_Files">
-   <property name="text">
-    <string>Generate Multiple Files</string>
-   </property>
-  </action>
-  <action name="actionAbout_Sprokit">
-   <property name="text">
-    <string>About Sprokit...</string>
+    <string>Configure</string>
    </property>
   </action>
   <action name="actionQuit">
@@ -535,7 +767,47 @@
     <string>Quit</string>
    </property>
   </action>
+  <action name="actionAbout_Sprokit">
+   <property name="text">
+    <string>About Sprokit</string>
+   </property>
+  </action>
+  <action name="actionOpen_Presets">
+   <property name="text">
+    <string>Open Presets</string>
+   </property>
+  </action>
+  <action name="actionReset_all_settings">
+   <property name="text">
+    <string>Reset all settings</string>
+   </property>
+  </action>
  </widget>
+ <tabstops>
+  <tabstop>numChannelsComboBox</tabstop>
+  <tabstop>mix1Slider</tabstop>
+  <tabstop>mix2Slider</tabstop>
+  <tabstop>mix3Slider</tabstop>
+  <tabstop>mix4Slider</tabstop>
+  <tabstop>mix5Slider</tabstop>
+  <tabstop>mix6Slider</tabstop>
+  <tabstop>mix7Slider</tabstop>
+  <tabstop>mix8Slider</tabstop>
+  <tabstop>level1Slider</tabstop>
+  <tabstop>level2Slider</tabstop>
+  <tabstop>level3Slider</tabstop>
+  <tabstop>level4Slider</tabstop>
+  <tabstop>level5Slider</tabstop>
+  <tabstop>level6Slider</tabstop>
+  <tabstop>level7Slider</tabstop>
+  <tabstop>level8Slider</tabstop>
+  <tabstop>densitySlider</tabstop>
+  <tabstop>resolutionSlider</tabstop>
+  <tabstop>smearingSlider</tabstop>
+  <tabstop>spreadDial</tabstop>
+  <tabstop>preDelayDial</tabstop>
+  <tabstop>gainDial</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>

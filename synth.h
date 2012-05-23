@@ -14,6 +14,7 @@
 #include "topology.h"
 #include "lorisanalysis.h"
 #include <QList>
+#include <QVector>
 
 class Modulators;
 
@@ -50,6 +51,7 @@ public:
 		SP_PARAM_MAX_AMP_CHANGE,
 		SP_PARAM_VECTOR_DISTANCE,
 		SP_PARAM_TRACK_BIAS,
+		SP_PARAM_TRANSIENT_TH,
 
 		/* now resynth parameters */
 		SP_PARAM_AMDEPTH,
@@ -60,10 +62,9 @@ public:
 		SP_PARAM_FMRANDOMFREQ,
 		SP_PARAM_RANDOFFSET,
 		SP_PARAM_DECORR, /* -1 means use matrix */
-		SP_PARAM_SYNTH_BW,
 		SP_PARAM_BW,
 		SP_PARAM_GAIN,
-		SP_PARAM_MIX,
+		SP_PARAM_MIX,  /* sets mix value for all channels */
 		SP_PARAM_PREDELAY,
 		SP_PARAM_END
 	} ParameterType;
@@ -81,6 +82,14 @@ public:
 	/** \brief Set the output level for channelIndex
 	  */
 	void setOutputLevel(int channelIndex, double gain);
+
+	/** \brief Set the mix level (dry-wet) for channelIndex
+	  */
+	void setMix(int channelIndex, double mix);
+
+	/** \brief Set the mix level (dry-wet) for channelIndex
+	  */
+	void setTrim(int channelIndex, double trim);
 
 	/** \brief Set breakpoint list which determines the amount of amplitude modulation
 with respect to frequency. The breakpoints must be monotonic in their frequency component and
@@ -184,12 +193,10 @@ protected:
 	double m_amDepth;
 	/// Maximum normalized random offset for each oscillator
 	double m_randOffset;
-	/// Dry-wet mix factor
-	double m_mix;
+	/// Dry-wet factor for each channels
+	QVector<double> m_mix;
 	/// Output gain factor
 	double m_gain;
-	/// Synthesize noise bandwidth
-	bool m_synthBw;
 
 	/// Error description string
 	std::string m_error;
@@ -202,7 +209,7 @@ private:
 	Topology m_topology;
 	QList<ModBreakpoint> m_fmModBreakpoints;
 	QList<ModBreakpoint> m_amModBreakpoints;
-	std::vector<double> m_gains;
+	std::vector<double> m_trims;
 
 	void setLatencyParameters(int winsize, int bufsize, int hopsize);
 };

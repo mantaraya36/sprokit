@@ -22,6 +22,7 @@ public:
 
 	void setUseVectorDistance(bool use) {m_useVectorDistance = use;}
 	void setTrackMemory(double bias) {m_trackMemory = bias;}
+	void setTransientThreshold(int numSamps) {m_transThreshold = numSamps;}
 
 #ifdef SP_STORE_INTERNAL_DATA
 	int getNumRejected() {return m_numRejected;}
@@ -56,6 +57,11 @@ private:
 	int m_minNumWindows;
 	/// Use vector distance calculation to match partials, otherwise use closest frequency
 	double m_useVectorDistance;
+	/** number of samples for transient threshold. This determines the time reassignment beyond which a
+ peak is not matched, but considered a new one.
+ */
+	int m_transThreshold;
+
 #ifdef SP_STORE_INTERNAL_DATA
 	/// Number of partials in the group which were rejected
 	int m_numRejected;

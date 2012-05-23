@@ -29,13 +29,12 @@ void RtPartial::newBreakpoint(int timeOffsetSamples, long timeSamples,
 	//    std::cerr << "RtPartial::newBreakpoint buffer overflow at " << timeSamples << std::endl;
 	//  }
 	assert(frequency >= -1);
-	int newOffset = timeOffsetSamples;
 	int cur = m_bpNextIndex;
 	int prev = m_bpNextIndex - 1;
 	if (prev == -1) {
 		prev = m_bp.size() - 1;
 	}
-	m_bp[cur].setBreakpoint(newOffset, timeSamples,
+	m_bp[cur].setBreakpoint(timeOffsetSamples, timeSamples,
 							frequency, amplitude, phase, bw);
 	m_bpCount++;
 	m_bpNextIndex++;

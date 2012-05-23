@@ -106,6 +106,7 @@ public:
 	void setMaxAmpChange(double maxAmpChange);
 	void setUseVectorDistance(bool use);
 	void setTrackMemory(double bias);
+	void setTransientThreshold(double th);
 	void setCropTime(double time) { m_cropTimeSamples = time * m_srate;}
 	void setCropTimeSamples(int samples) { m_cropTimeSamples = samples;}
 	void setAdaptiveThreshold(bool th) {m_adaptiveThreshold = th;}
@@ -172,6 +173,8 @@ private:
 	double m_minPeakLin;
 	/// Minimum frequency to process for partial extraction
 	double m_freqFloor;
+	/// fraction of half a window for maximum time reassignment before creating a new track instead of matching
+	double m_transientThreshold;
 	//!  in seconds, maximum time correction for a spectral
 	//!  component to be considered reliable, and to be eligible
 	//!  for extraction and for Breakpoint formation

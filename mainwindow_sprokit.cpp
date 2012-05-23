@@ -7,25 +7,27 @@
 #include <QLabel>
 #include <QFile>
 #include <QMessageBox>
-#include <QProgressBar>
+#include <QSettings>
 
 #include <QDebug>
 
 #include "filesynth.h"
 #include "progressdialog.h"
+#include "processdialog.h"
 #include "aboutdialog.h"
 
-MainWindow::MainWindow(QWidget *parent) :
+MainWindow_Sprokit::MainWindow_Sprokit(QWidget *parent) :
     QMainWindow(parent),
-    ui(new Ui::MainWindow)
+	ui(new Ui::MainWindow_Sprokit)
 {
 	ui->setupUi(this);
 	m_valueLabel = new QLabel("hello");
 	m_valueLabel->setWindowFlags(Qt::ToolTip);
+	m_valueLabel->setMinimumWidth(50);
 	setMouseTracking (true);
-	connect(ui->gainDial,SIGNAL(valueChanged(int)), SLOT(valueChanged(int)));
+	connect(ui->gainDial,SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
 	connect(ui->preDelayDial,SIGNAL(valueChanged(int)), SLOT(valueChanged(int)));
-	connect(ui->spreadDial,SIGNAL(valueChanged(int)), SLOT(valueChanged(int)));
+	connect(ui->spreadDial,SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
 
 	connect(ui->level1Slider, SIGNAL(valueChanged(int)), SLOT(levelChange(int)));
 	connect(ui->level2Slider, SIGNAL(valueChanged(int)), SLOT(levelChange(int)));
@@ -36,34 +38,112 @@ MainWindow::MainWindow(QWidget *parent) :
 	connect(ui->level7Slider, SIGNAL(valueChanged(int)), SLOT(levelChange(int)));
 	connect(ui->level8Slider, SIGNAL(valueChanged(int)), SLOT(levelChange(int)));
 
-	connect(ui->mix1Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
-	connect(ui->mix2Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
-	connect(ui->mix3Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
-	connect(ui->mix4Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
-	connect(ui->mix5Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
-	connect(ui->mix6Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
-	connect(ui->mix7Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
-	connect(ui->mix8Slider, SIGNAL(valueChanged(int)), SLOT(mixChange(int)));
+	connect(ui->mix1Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+	connect(ui->mix2Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+	connect(ui->mix3Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+	connect(ui->mix4Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+	connect(ui->mix5Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+	connect(ui->mix6Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+	connect(ui->mix7Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+	connect(ui->mix8Slider, SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
+
+	connect(ui->densitySlider, SIGNAL(valueChanged(int)), SLOT(setDensity(int)));
+	connect(ui->resolutionSlider, SIGNAL(valueChanged(int)), SLOT(setResolution(int)));
+	connect(ui->smearingSlider, SIGNAL(valueChanged(int)), SLOT(setTimeSmearing(int)));
 
 	connect(&valueHideTimer, SIGNAL(timeout()), SLOT(hideValue()));
-	connect(ui->actionProcess_File, SIGNAL(triggered()), SLOT(processFile()));
-	connect(ui->actionAbout_Sprokit, SIGNAL(triggered()), SLOT(aboutSprokit()));
-	connect(ui->actionConfiguration,SIGNAL(triggered()),SLOT(openConfiguration()));
+
+	connect(ui->actionProcess_File, SIGNAL(triggered()), SLOT(process()));
+	connect(ui->actionConfigure,SIGNAL(triggered()),SLOT(openConfiguration()));
 	connect(ui->actionQuit,SIGNAL(triggered()),SLOT(close()));
+	connect(ui->actionAbout_Sprokit, SIGNAL(triggered()), SLOT(aboutSprokit()));
+
+	m_params.fmFreqDependence = false;
+	m_params.fmPoints.clear();
+	m_params.amFreqDependence = false;
+	m_params.amPoints.clear();
+	m_params.fmPoints.append(QPointF(1,0));
+	m_params.fmPoints.append(QPointF(1,3000));
+	m_params.fmPoints.append(QPointF(1,6000));
+	m_params.fmPoints.append(QPointF(1,9000));
+	m_params.fmPoints.append(QPointF(1,22050));
+	m_params.amPoints.append(QPointF(1,3000));
+	m_params.amPoints.append(QPointF(1,6000));
+	m_params.amPoints.append(QPointF(1,9000));
+	m_params.amPoints.append(QPointF(1,0));
+	m_params.amPoints.append(QPointF(1,22050));
+
+	ui->densitySlider->setValue(-30);
+	ui->resolutionSlider->setValue(40);
+	ui->smearingSlider->setValue(0);
+
+	ui->gainDial->setValue(100);
+	ui->spreadDial->setValue(100);
+	ui->mix1Slider->setValue(100);
+	ui->mix2Slider->setValue(100);
+	ui->mix3Slider->setValue(100);
+	ui->mix4Slider->setValue(100);
+	ui->mix5Slider->setValue(100);
+	ui->mix6Slider->setValue(100);
+	ui->mix7Slider->setValue(100);
+	ui->mix8Slider->setValue(100);
+	ui->level1Slider->setValue(0);
+	ui->level2Slider->setValue(0);
+	ui->level3Slider->setValue(0);
+	ui->level4Slider->setValue(0);
+	ui->level5Slider->setValue(0);
+	ui->level6Slider->setValue(0);
+	ui->level7Slider->setValue(0);
+	ui->level8Slider->setValue(0);
+
+	readSettings();
 }
 
-MainWindow::~MainWindow()
+MainWindow_Sprokit::~MainWindow_Sprokit()
 {
+	writeSettings();
 	delete ui;
 }
 
-void MainWindow::openConfiguration()
+void MainWindow_Sprokit::openConfiguration()
 {
 	ConfigDialog dialog;
-	dialog.exec();
+	dialog.setParameters(m_params);
+	if (dialog.exec() == QDialog::Accepted) {
+		SprokitParameters params = dialog.getParameters();
+
+		m_params.fmAmount = params.fmAmount;
+		m_params.fmMaxJump = params.fmMaxJump;
+		m_params.fmRandomFreq = params.fmRandomFreq;
+		m_params.fmPoints = params.fmPoints;
+		m_params.amAmount = params.amAmount;
+		m_params.amMaxJump = params.amMaxJump;
+		m_params.amRandomFreq = params.amRandomFreq;
+		m_params.amPoints = params.amPoints;
+		m_params.bw = params.bw;
+		m_params.randOffset = params.randOffset;
+		m_params.resolution = params.resolution;
+		m_params.sidelobes = params.sidelobes;
+		m_params.hop = params.hop;
+		m_params.att = params.att;
+		m_params.rel = params.rel;
+		m_params.driftFactor = params.driftFactor;
+		m_params.minPeak = params.minPeak;
+		m_params.maxAmpChange = params.maxAmpChange;
+		m_params.adaptiveThreshold = params.adaptiveThreshold;
+		m_params.useThreshold = params.useThreshold;
+		m_params.thAdjust = params.thAdjust;
+		m_params.useVectorDistance = params.useVectorDistance;
+		m_params.trackMemory = params.trackMemory;
+		m_params.transientThreshold = params.transientThreshold;
+
+		ui->densitySlider->setValue(params.thAdjust);
+		ui->resolutionSlider->setValue(params.resolution);
+		ui->smearingSlider->setValue(params.att*1000.0); // Approx!
+	}
 }
 
-void MainWindow::valueChanged(int value)
+void MainWindow_Sprokit::valueChanged(int value)
 {
 	m_valueLabel->setVisible(true);
 	m_valueLabel->move(QCursor::pos().x(), QCursor::pos().y() - m_valueLabel->height() - 5);
@@ -71,15 +151,15 @@ void MainWindow::valueChanged(int value)
 	valueHideTimer.start(1000);
 }
 
-void MainWindow::levelChange(int value)
+void MainWindow_Sprokit::levelChange(int value)
 {
 	m_valueLabel->setVisible(true);
 	m_valueLabel->move(QCursor::pos().x(), QCursor::pos().y() - m_valueLabel->height() - 5);
-	m_valueLabel->setText(QString::number((18.0 * value/100.0) - 12.0) + "dB");
+	m_valueLabel->setText(QString::number(value/10.0) + "dB");
 	valueHideTimer.start(1000);
 }
 
-void MainWindow::mixChange(int value)
+void MainWindow_Sprokit::percentageChange(int value)
 {
 	m_valueLabel->setVisible(true);
 	m_valueLabel->move(QCursor::pos().x(), QCursor::pos().y() - m_valueLabel->height() - 5);
@@ -87,36 +167,55 @@ void MainWindow::mixChange(int value)
 	valueHideTimer.start(1000);
 }
 
-void MainWindow::hideValue()
+void MainWindow_Sprokit::hideValue()
 {
 	m_valueLabel->hide();
 }
 
-void MainWindow::cancelRun()
+void MainWindow_Sprokit::cancelRun()
 {
 	m_running = false;
 }
 
-void MainWindow::processFile()
+void MainWindow_Sprokit::process()
 {
 	SprokitParameters params = getCurrentParameters();
-	processFile(params);
+	ProcessDialog d(this, m_inputFile, m_singleFile);
+	if (d.exec() == QDialog::Accepted) {
+		params.inputName = m_inputFile = d.inputFilename();
+		m_singleFile = d.singleFile();
+		QVector<double> mix;
+		mix << ui->mix1Slider->value()/100.0 << ui->mix2Slider->value()/100.0
+			<< ui->mix3Slider->value()/100.0 << ui->mix4Slider->value()/100.0
+			<< ui->mix5Slider->value()/100.0 << ui->mix6Slider->value()/100.0
+			<< ui->mix7Slider->value()/100.0 << ui->mix8Slider->value()/100.0;
+		params.mix = mix;
+		QVector<double> trim;
+		trim << pow(10, ui->level1Slider->value()/(10.0 * 20))
+			 << pow(10, ui->level2Slider->value()/(10.0 * 20))
+			 << pow(10, ui->level3Slider->value()/(10.0 * 20))
+			 << pow(10, ui->level4Slider->value()/(10.0 * 20))
+			 << pow(10, ui->level5Slider->value()/(10.0 * 20))
+			 << pow(10, ui->level6Slider->value()/(10.0 * 20))
+			 << pow(10, ui->level7Slider->value()/(10.0 * 20))
+			 << pow(10, ui->level8Slider->value()/(10.0 * 20));
+		params.trim = trim;
+		params.separateOutFiles = !m_singleFile;
+		process(params);
+	}
 }
 
-void MainWindow::processFile(SprokitParameters &params)
+void MainWindow_Sprokit::process(SprokitParameters &params)
 {
-	qDebug() << "MainWindow::processFile() " <<  params.inputName << " "
-			 <<  params.outputName << " " << params.numChnls << params.modAmount;
 	int numOscillators = 1024;
 	int bufferSize = 512;
 	double sampleRate = 44100;
+
 	if (!QFile::exists(params.inputName)) {
 		QMessageBox::critical(this, "Error",
 							  tr("Could not find file:\%1").arg(params.inputName));
 		return;
 	}
-	ProgressDialog d;
-
 	if (params.inputName.endsWith(".sdif", Qt::CaseInsensitive)) {
 		qDebug() << "SDIF not supported.";
 //		SdifSynth synth(sampleRate, 1, numChnls, inputName.toStdString(),
@@ -135,28 +234,34 @@ void MainWindow::processFile(SprokitParameters &params)
 //		synth.syntheziseFile();
 	}
 	else { // Try to open as soundfile
-		d.show();
+		ProgressDialog d;
 		int numFileChannels = FileSynth::getNumChannels(params.inputName.toStdString());
+		//		params.outputName;
+		params.numChnls = ui->numChannelsComboBox->currentText().toInt();
+		params.predelay = ui->preDelayDial->value();
+		params.gain = ui->gainDial->value() / 100.0;
+		params.decorrelation = ui->spreadDial->value();
 		clock_t startTime = clock();
+		d.show();
 		d.setProgressPercentage(0);
 		connect(&d, SIGNAL(rejected()), SLOT(cancelRun()));
 		m_running = true;
 		for(int channelIndex = 0; channelIndex < numFileChannels; channelIndex++) {
-			std::string outFileName;
+			params.outputName = params.inputName;
 			if (numFileChannels == 1) {
-				outFileName = params.outputName.toStdString();
+				params.outputName.insert(params.outputName.lastIndexOf("."),
+										 "_SP");
 			} else {
-				outFileName = params.outputName.insert(params.outputName.lastIndexOf("."),
-												"-" + QString::number(channelIndex)).toStdString();
+				params.outputName.insert(params.outputName.lastIndexOf("."),
+										 "_SP-" + QString::number(channelIndex));
 			}
 			FileSynth synth(sampleRate, channelIndex, params.numChnls,
 							params.inputName.toStdString(),
-							outFileName,
+							params.outputName.toStdString(),
 							numOscillators, 0, bufferSize, params.separateOutFiles);
 			synth.setParameter(Synth::SP_PARAM_RESOLUTION, params.resolution);
 			synth.setParameter(Synth::SP_PARAM_HOP, params.hop);
 			synth.setParameter(Synth::SP_PARAM_SIDELOBES, params.sidelobes);
-			synth.setParameter(Synth::SP_PARAM_SYNTH_BW, params.synthbw);
 			synth.setParameter(Synth::SP_PARAM_BW, params.bw);
 			synth.setParameter(Synth::SP_PARAM_ATT_TIME, params.att);
 			synth.setParameter(Synth::SP_PARAM_REL_TIME, params.rel);
@@ -168,10 +273,10 @@ void MainWindow::processFile(SprokitParameters &params)
 			synth.setParameter(Synth::SP_PARAM_MAX_AMP_CHANGE, params.maxAmpChange);
 			synth.setParameter(Synth::SP_PARAM_VECTOR_DISTANCE, params.useVectorDistance);
 			synth.setParameter(Synth::SP_PARAM_TRACK_BIAS, params.trackMemory);
+			synth.setParameter(Synth::SP_PARAM_TRANSIENT_TH, params.transientThreshold);
 
-			synth.setParameter(Synth::SP_PARAM_FMDEPTH, params.modAmount);
+			synth.setParameter(Synth::SP_PARAM_FMDEPTH, params.fmAmount);
 			synth.setParameter(Synth::SP_PARAM_AMDEPTH,params.amAmount);
-			synth.setParameter(Synth::SP_PARAM_MIX, params.mix);
 			synth.setParameter(Synth::SP_PARAM_PREDELAY, params.predelay);
 			synth.setParameter(Synth::SP_PARAM_GAIN, params.gain);
 			synth.setParameter(Synth::SP_PARAM_FMMAXJUMP, params.fmMaxJump);
@@ -180,15 +285,16 @@ void MainWindow::processFile(SprokitParameters &params)
 			synth.setParameter(Synth::SP_PARAM_AMRANDOMFREQ, params.amRandomFreq);
 			synth.setParameter(Synth::SP_PARAM_RANDOFFSET, params.randOffset);
 			synth.setParameter(Synth::SP_PARAM_DECORR, params.decorrelation);
+			for (int i = 0; i < params.numChnls; i++) {
+				synth.setMix(i, params.mix[i]);
+			}
+			for (int i = 0; i < params.numChnls; i++) {
+				synth.setTrim(i, params.trim[i]);
+			}
+
 			QList<ModBreakpoint> fmPoints_;
 			QList<ModBreakpoint> amPoints_;
-			if (params.useCurves) {
-				foreach (QPointF bp, params.fmPoints) {
-					ModBreakpoint bp_;
-					bp_.frequency = bp.x();
-					bp_.modulation = bp.y();
-					fmPoints_ << bp_;
-				}
+			if (params.amFreqDependence) {
 				foreach (QPointF bp, params.amPoints) {
 					ModBreakpoint bp_;
 					bp_.frequency = bp.x();
@@ -199,11 +305,24 @@ void MainWindow::processFile(SprokitParameters &params)
 				ModBreakpoint bp;
 				bp.modulation = 1.0;
 				bp.frequency = 0.0;
-				fmPoints_ << bp;
 				amPoints_ << bp;
 				bp.frequency = 22050.0;
-				fmPoints_ << bp;
 				amPoints_ << bp;
+			}
+			if (params.fmFreqDependence) {
+				foreach (QPointF bp, params.fmPoints) {
+					ModBreakpoint bp_;
+					bp_.frequency = bp.x();
+					bp_.modulation = bp.y();
+					fmPoints_ << bp_;
+				}
+			} else {
+				ModBreakpoint bp;
+				bp.modulation = 1.0;
+				bp.frequency = 0.0;
+				fmPoints_ << bp;
+				bp.frequency = 22050.0;
+				fmPoints_ << bp;
 			}
 
 			synth.setFmModBreakpoints(fmPoints_);
@@ -211,7 +330,6 @@ void MainWindow::processFile(SprokitParameters &params)
 
 			//		std::vector<std::vector<double> > matrix = getModulationMatrix();
 
-			//  TestFileSynth synth(ui->outputLineEdit->text().toStdString());
 			qDebug() << "---START---";
 			int ret = 0;
 			while (ret == 0 && m_running) {
@@ -247,52 +365,111 @@ void MainWindow::processFile(SprokitParameters &params)
 }
 
 
-SprokitParameters MainWindow::getCurrentParameters()
+SprokitParameters MainWindow_Sprokit::getCurrentParameters()
 {
-	SprokitParameters params;
-	//	params.inputName;
-	//	params.outputName;
-	//	params.numChnls;
-	//	params.modAmount;
-	//	params.amAmount;
-	//	params.mix;
-	//	params.predelay;
-	//	params.gain;
-	//	params.resolution;
-	//	params.hop;
-	//	params.sidelobes;
-	//	params.synthbw;
-	//	params.bw;
-	//	params.att;
-	//	params.rel;
-	//	params.fmMaxJump;
-	//	params.fmRandomFreq;
-	//	params.amMaxJump;
-	//	params.amRandomFreq;
-	//	params.separateOutFiles;
-	//	params.useCurves;
-	//	params.fmPoints;
-	//	params.amPoints;
-	//	params.adaptiveThreshold;
-	//	params.useThreshold;
-	//	params.thAdjust;
-	//	params.minPeak;
-	//	params.driftFactor;
-	//	params.maxAmpChange;
-	//	params.randOffset;
-	//	params.decorrelation;
-	//	params.useVectorDistance;
-	//	params.trackMemory;
-	return params;
+	return m_params;
 }
 
-void MainWindow::aboutSprokit()
+void MainWindow_Sprokit::writeSettings()
+{
+	qDebug() << "MainWindow::writeSettings";
+	QSettings s("Cabrera", "Sprokit");
+	s.setValue("inputFile", m_inputFile);
+	s.setValue("singleFile", m_singleFile);
+
+	s.setValue("fmAmount", m_params.fmAmount);
+	s.setValue("fmMaxJump", m_params.fmMaxJump);
+	s.setValue("fmRandomFreq", m_params.fmRandomFreq);
+	QDataStream st;
+	st << m_params.fmPoints;
+	s.setValue("fmPoints",  st);
+	s.setValue("amAmount", m_params.amAmount);
+	s.setValue("amMaxJump", m_params.amMaxJump);
+	s.setValue("amRandomFreq", m_params.amRandomFreq);
+	st << m_params.amPoints;
+	s.setValue("amPoints", st);
+	s.setValue("bw", m_params.bw);
+	s.setValue("randOffset", m_params.randOffset);
+	s.setValue("resolution", m_params.resolution);
+	s.setValue("sidelobes", m_params.sidelobes);
+	s.setValue("hop", m_params.hop);
+	s.setValue("att", m_params.att);
+	s.setValue("rel", m_params.rel);
+	s.setValue("driftFactor", m_params.driftFactor);
+	s.setValue("minPeak", m_params.minPeak);
+	s.setValue("maxAmpChange", m_params.maxAmpChange);
+	s.setValue("adaptiveThreshold", m_params.adaptiveThreshold);
+	s.setValue("useThreshold", m_params.useThreshold);
+	s.setValue("thAdjust", m_params.thAdjust);
+	s.setValue("useVectorDistance", m_params.useVectorDistance);
+	s.setValue("trackMemory", m_params.trackMemory);
+	s.setValue("transientThreshold", m_params.transientThreshold);
+
+	st << m_params.mix;
+	s.setValue("mix", st);
+	st << m_params.trim;
+	s.setValue("trim", st);
+
+	s.setValue("numChannels", ui->numChannelsComboBox->currentText().toInt());
+	s.setValue("preDelay", ui->preDelayDial->value());
+	s.setValue("gain", ui->gainDial->value() / 100.0);
+	s.setValue("spread", ui->spreadDial->value());
+
+}
+
+void MainWindow_Sprokit::readSettings()
+{
+	QSettings s("Cabrera", "Sprokit");
+	m_inputFile = s.value("inputFile").toString();
+	m_singleFile = s.value("singleFile").toBool();
+
+
+	m_params.fmAmount = s.value("fmAmount", 0.01).toDouble();
+	m_params.fmMaxJump = s.value("fmMaxJump", 0.5).toDouble();
+	m_params.fmRandomFreq = s.value("fmRandomFreq", 25).toDouble();
+	QDataStream fmPoints(s.value("fmPoints").toByteArray());
+	fmPoints >> m_params.fmPoints;
+	m_params.amAmount = s.value("amAmount", 0.0).toDouble();
+	m_params.amMaxJump = s.value("amMaxJump", 0.5).toDouble();
+	m_params.amRandomFreq = s.value("amRandomFreq", 30).toDouble();
+	QDataStream amPoints(s.value("amPoints").toByteArray());
+	amPoints >> m_params.amPoints;
+	m_params.bw = s.value("bw", 1.0).toDouble();
+	m_params.randOffset = s.value("randOffset", 1.0).toDouble();
+	m_params.resolution = s.value("resolution", 40).toDouble();
+	m_params.sidelobes = s.value("sidelobes", -60).toDouble();
+	m_params.hop = s.value("hop", -1).toDouble();
+	m_params.att = s.value("att", 0.01).toDouble();
+	m_params.rel = s.value("rel", 0.01).toDouble();
+	m_params.driftFactor = s.value("driftFactor", 0.1).toDouble();
+	m_params.minPeak = s.value("minPeak", -90).toDouble();
+	m_params.maxAmpChange = s.value("maxAmpChange", 40).toDouble();
+	m_params.adaptiveThreshold = s.value("adaptiveThreshold", true).toBool();
+	m_params.useThreshold = s.value("useThreshold", true).toBool();
+	m_params.thAdjust = s.value("thAdjust", -30.0).toDouble();
+	m_params.useVectorDistance = s.value("useVectorDistance", true).toBool();
+	m_params.trackMemory = s.value("trackMemory", 0.0).toDouble();
+	m_params.transientThreshold = s.value("transientThreshold", 1.0).toDouble();
+
+	QDataStream mix(s.value("mix").toByteArray());
+	mix >> m_params.mix;
+	QDataStream trim(s.value("trim").toByteArray());
+	trim >> m_params.trim;
+
+	ui->numChannelsComboBox->setCurrentIndex(
+				ui->numChannelsComboBox->findText(QString::number(s.value("numChannels").toInt(), 2)));
+	ui->preDelayDial->setValue(s.value("preDelay", 0).toDouble());
+	ui->gainDial->setValue(s.value("gain", 1).toDouble() * 100.0);
+	ui->spreadDial->setValue(s.value("spread", 100).toInt());
+}
+
+void MainWindow_Sprokit::aboutSprokit()
 {
 	AboutDialog about;
 	about.exec();
 }
 
-void MainWindow::setPreset(SprokitParameters newParams)
+void MainWindow_Sprokit::setPreset(SprokitParameters newParams)
 {
 	//	params.inputName;
 	//	params.outputName;
@@ -327,4 +504,20 @@ void MainWindow::setPreset(SprokitParameters newParams)
 	//	params.decorrelation;
 	//	params.useVectorDistance;
 	//	params.trackMemory;
+}
+
+void MainWindow_Sprokit::setDensity(int val)
+{
+	m_params.thAdjust = val;
+}
+
+void MainWindow_Sprokit::setResolution(int val)
+{
+	m_params.resolution = val;
+}
+
+void MainWindow_Sprokit::setTimeSmearing(int val)
+{
+	m_params.att = val/1000.0;
+	m_params.rel = val/1000.0;
 }

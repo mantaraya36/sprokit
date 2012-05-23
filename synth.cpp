@@ -17,9 +17,7 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_sampleRate = sampleRate;
 	m_fmDepth = 0;
 	m_amDepth = 0;
-	m_mix = 1;
 	m_gain = 1;
-	m_synthBw = true;
 	m_bufferSize = 512;
 
 	std::vector<double> bands;
@@ -99,8 +97,10 @@ Synth::Synth(int numOutChnls, int numOscillators,
 	m_ringBufSize = 0.3 * 48000; // 300 ms at 48k
 	m_intRingBuf = (double *) calloc(m_ringBufSize, sizeof(double));
 	memset(m_intRingBuf, 0, sizeof(double)*m_ringBufSize);
-	m_gains.resize(m_numOutChnls);
-	std::fill(m_gains.begin(), m_gains.end(), 1.0);
+	m_trims.resize(m_numOutChnls);
+	std::fill(m_trims.begin(), m_trims.end(), 1.0);
+	m_mix.resize(m_numOutChnls);
+	m_mix.fill(1.0);
 }
 
 Synth::~Synth()
@@ -153,9 +153,6 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		m_loris->setSidelobeLevel(value);
 		setLatencyParameters(m_loris->windowSize(), m_bufferSize, m_loris->hopSize());
 		break;
-	case SP_PARAM_SYNTH_BW:
-		m_synthBw = value != 0;
-		break;
 	case SP_PARAM_BW:
 		m_bwAmount = value;
 		break;
@@ -204,6 +201,9 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 	case SP_PARAM_TRACK_BIAS:
 		m_loris->setTrackMemory(value);
 		break;
+	case SP_PARAM_TRANSIENT_TH:
+		m_loris->setTransientThreshold(value);
+		break;
 	case SP_PARAM_MIN_PEAK:
 		m_loris->setMinPeak(value);
 		break;
@@ -214,7 +214,7 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 		m_fmDepth = value;
 		break;
 	case SP_PARAM_MIX:
-		m_mix = value;
+		m_mix.fill(value);
 		break;
 	case SP_PARAM_PREDELAY:
 		m_predelay = value;
@@ -248,7 +248,19 @@ void Synth::setParameter(Synth::ParameterType pt, double value)
 void Synth::setOutputLevel(int channelIndex, double gain)
 {
 	assert(channelIndex > 0 && channelIndex < m_numOutChnls);
-	m_gains[channelIndex] = gain;
+	m_trims[channelIndex] = gain;
+}
+
+void Synth::setMix(int channelIndex, double mix)
+{
+	assert(m_mix.size() > channelIndex && channelIndex >= 0);
+	m_mix[channelIndex] = mix;
+}
+
+void Synth::setTrim(int channelIndex, double trim)
+{
+	assert(m_trims.size() > channelIndex && channelIndex >= 0);
+	m_trims[channelIndex] = trim;
 }
 
 void Synth::setAmModBreakpoints(QList<ModBreakpoint> amBreakpoints)
@@ -274,8 +286,8 @@ int Synth::processBuffer()
 	// Now mix in original signal
 	for (int j = 0; j < outsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
-			m_outBufs[i][j] *= m_gain * m_gains[i];
+			m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix[i]);
+			m_outBufs[i][j] *= m_gain * m_trims[i];
 		}
 		m_ringBufRead++;
 		if (m_ringBufRead == m_ringBufSize) {
@@ -298,8 +310,8 @@ int Synth::processBufferInterleaved()
 	// Now mix in original signal
 	for (int j = 0; j < outsamps; j++) {
 		for (int i = 0; i < m_numOutChnls; i++) {
-			m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix);
-			m_outBufs[i][j] *= m_gain * m_gains[i];
+			m_outBufs[i][j] += m_intRingBuf[m_ringBufRead] * (1 - m_mix[i]);
+			m_outBufs[i][j] *= m_gain * m_trims[i];
 		}
 		m_ringBufRead++;
 		if (m_ringBufRead == m_ringBufSize) {
@@ -339,7 +351,7 @@ int Synth::synthesizeBuffer(int bufsize)
 		memset(m_outBufs[i], 0, bufsize * sizeof(double));
 	}
 	int i = 0;
-	while (((int) m_elapsedSamples) - m_latency - (m_predelay * m_sampleRate / 1000.0) < 0) {
+	while ((int) m_elapsedSamples - m_latency < 0) {
 		m_elapsedSamples++;
 		i++;
 		if (i == bufsize) {
@@ -365,7 +377,7 @@ int Synth::synthesizeBuffer(int bufsize)
 			for (int i = 0; i < m_numOutChnls; i++) {
 				MODSAMPLE mod = m_modulators->getModulation(i, bp.frequency());
 				double bwmod = 1;
-				if (m_synthBw) {
+				if (m_bwAmount != 0.0) {
 					double curbw = bp.bw()*m_bwAmount;
 					bwmod = sqrt(1 - curbw) + (mod.bw * sqrt(2*curbw)); // From Loris
 				}
@@ -373,7 +385,7 @@ int Synth::synthesizeBuffer(int bufsize)
 				value = p->partial->m_oscillators[i].next(
 							bp.frequency() * (1 + (mod.fm * m_fmDepth * fmAmount)),
 							bp.amplitude() * (1 + (mod.am * m_amDepth * amAmount)) * bwmod);
-				m_outBufs[i][j] += (value * m_mix);
+				m_outBufs[i][j] += (value * m_mix[i]);
 			}
 			m_modulators->nextPosition();
 		}

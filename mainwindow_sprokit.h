@@ -4,81 +4,54 @@
 #include <QMainWindow>
 #include <QTimer>
 
+#include "sprokitparameters.h"
+
 class QLabel;
 
 namespace Ui {
-class MainWindow;
+class MainWindow_Sprokit;
 }
 
-class SprokitParameters {
-public:
-	QString inputName;
-	QString outputName;
-	int numChnls;
-	double modAmount;
-	double amAmount;
-	double mix;
-	double predelay;
-	double gain;
-	double resolution;
-	double hop;
-	double sidelobes;
-	bool synthbw;
-	double bw;
-	double att;
-	double rel;
-	double fmMaxJump;
-	double fmRandomFreq;
-	double amMaxJump;
-	double amRandomFreq;
-	bool separateOutFiles;
-	bool useCurves;
-	QList<QPointF> fmPoints;
-	QList<QPointF> amPoints;
-	bool adaptiveThreshold;
-	bool useThreshold;
-	double thAdjust;
-	double minPeak;
-	double driftFactor;
-	double maxAmpChange;
-	double randOffset;
-	double decorrelation;
-	bool useVectorDistance;
-	double trackMemory;
-};
-
-class MainWindow : public QMainWindow
+class MainWindow_Sprokit : public QMainWindow
 {
 	Q_OBJECT
 	
 public:
-	explicit MainWindow(QWidget *parent = 0);
-	~MainWindow();
+	explicit MainWindow_Sprokit(QWidget *parent = 0);
+	~MainWindow_Sprokit();
 
 
 private:
 	QLabel *m_valueLabel;
-	Ui::MainWindow *ui;
+	Ui::MainWindow_Sprokit *ui;
 	QTimer valueHideTimer;
 	bool m_running;
+	QString m_inputFile;
+	bool m_singleFile;
+	SprokitParameters m_params;
 
-	void processFile(SprokitParameters &params);
+	void process(SprokitParameters &params);
 	SprokitParameters getCurrentParameters();
+
+	void writeSettings();
+	void readSettings();
 
 private Q_SLOTS:
 	void openConfiguration();
+	void hideValue();
+	void cancelRun();
+	void process();
+	void aboutSprokit();
+	void setPreset(SprokitParameters newParams);
+
+	void setDensity(int val);
+	void setResolution(int val);
+	void setTimeSmearing(int val);
 
 	// From GUI to set value tooltip
 	void valueChanged(int value);
 	void levelChange(int value);
-	void mixChange(int value);
-
-
-	void hideValue();
-	void cancelRun();
-	void processFile();
-	void aboutSprokit();
-	void setPreset(SprokitParameters newParams);
+	void percentageChange(int value);
 };
 
 #endif // MAINWINDOW_SPROKIT_H

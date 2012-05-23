@@ -275,17 +275,8 @@ SpectralPeakSelector::selectMagnitudePeaks( ReassignedSpectrum & spectrum,
 			m_avgReassignment += timeCorrectionSamps;
 			m_avgReassignmentCounter++;
 #endif
-			SpectralPeak &p = peaks.back();
-			p.setPeakStart(j);
-			p.setPeakEnd(0);
 						
 		}	//	end if itsa peak
-	}
-	if (peaks.size() > 0) { // For last peak
-		SpectralPeak &p = peaks.back();
-		if (p.end() == 0) {
-			p.setPeakEnd(spectrum.size() / 2);
-		}
 	}
 	
     /*

@@ -17,7 +17,7 @@ and libsndfile to be built.
 int main(int argc, char *argv[])
 {
 	QApplication a(argc, argv);
-	MainWindow w;
+	MainWindow_Sprokit w;
 	w.show();
 	return a.exec();
 }

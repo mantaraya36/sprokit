@@ -11,6 +11,7 @@ RtPartialBuilder::RtPartialBuilder(double driftFactor)
 	m_driftFactor = driftFactor;
 	m_minNumWindows = 1;
 	m_trackMemory = 0.;
+	m_transThreshold = 1000;
 }
 
 void RtPartialBuilder::buildPartials(Loris::Peaks & peaks, PartialCollection *partialCollection,
@@ -46,33 +47,38 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 	bool isNewTrack = false;
 	bool matched = false;
 	double bestDistance = 1.0;
-	while (p != NULL) { // Find the closest match for peak from partial list.
-		if (!(p->partial->lastBreakpointAt(frameTime)) ) { // Only check for match if partial doesn't already have a breakpoint
-			double f1 = p->partial->getLastBreakPoint().frequency();
-			double amp1 = p->partial->getLastBreakPoint().amplitude();
-			if (m_useVectorDistance) {
-				double freqDistance = (f2 - f1)/(f1*m_driftFactor);
-				double ampDistance = 20 *log10(amp2/amp1)/m_maxAmpChange; // log10(amp2/amp1) is log10(amp2) -log10(amp1)
-				double freqMemory = p->freqDistance * m_trackMemory;
-				double ampMemory = p->ampDistance * m_trackMemory;
-				double curDistance = getVectorDistance(freqDistance, ampDistance, freqMemory, ampMemory);
-				if (fabs(curDistance) < bestDistance) { // Since bestDistance is initialized at 1, it automatically discards distances greater than 1
-					bestDistance = fabs(curDistance);
-					bestp = p;
-					matched = true;
-				}
-			}
-			else { // Match by closest frequency
-				if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) && amp1 != 0  ) { // Peak falls within acceptable range
-					if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
+	if (fabs(peak->timeReassSamples()) <= m_transThreshold) {
+		while (p != NULL) { // Find the closest match for peak from partial list.
+
+			if (!(p->partial->lastBreakpointAt(frameTime)) ) { // Only check for match if partial doesn't already have a breakpoint
+				double f1 = p->partial->getLastBreakPoint().frequency();
+				double amp1 = p->partial->getLastBreakPoint().amplitude();
+				if (m_useVectorDistance) {
+					double freqDistance = (f2 - f1)/(f1*m_driftFactor);
+					double ampDistance = 20 *log10(amp2/amp1)/m_maxAmpChange; // log10(amp2/amp1) is log10(amp2) -log10(amp1)
+					double freqMemory = p->freqDistance * m_trackMemory;
+					double ampMemory = p->ampDistance * m_trackMemory;
+					double curDistance = getVectorDistance(freqDistance, ampDistance, freqMemory, ampMemory);
+					if (fabs(curDistance) < bestDistance) { // Since bestDistance is initialized at 1, it automatically discards distances greater than 1
+						bestDistance = fabs(curDistance);
+						bestp = p;
 						matched = true;
-						break;
+					}
+				}
+				else { // Match by closest frequency
+					if ( f2 > f1*(1 - m_driftFactor)  && f2 < f1*(1 + m_driftFactor) && amp1 != 0  ) { // Peak falls within acceptable range
+						if (!hasBetterMatch(f2, f1, peaks)) { // This peak is the best match
+							matched = true;
+							break;
+						}
 					}
 				}
 			}
+			lastp = p;
+			p = p->next;
 		}
+	} else { // Reassignment time too high
 		lastp = p;
-		p = p->next;
 	}
 	if (!matched) {  // Peak was not matched, must find a free partial from preallocated partial set
 		isNewTrack = true;
@@ -129,11 +135,11 @@ PartialNode *RtPartialBuilder::findMatch(Loris::SpectralPeak *peak,
 		}
 	}
 	if (isNewTrack) {
-		p->partial->startTrack(peak->timeSamples(),frameTime, fabs(peak->frequency()),
+		p->partial->startTrack(peak->timeReassSamples(),frameTime, fabs(peak->frequency()),
 							   peak->amplitude(), peak->phase(), peak->bandwidth());
 	}
 	else {
-		p->partial->newBreakpoint(peak->timeSamples(), frameTime, fabs(peak->frequency()),
+		p->partial->newBreakpoint(peak->timeReassSamples(), frameTime, fabs(peak->frequency()),
 								  peak->amplitude(), peak->phase(), peak->bandwidth());
 	}
 	return p;

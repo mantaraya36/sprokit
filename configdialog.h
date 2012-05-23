@@ -5,6 +5,8 @@
 
 class FrequencyPlot;
 
+#include "sprokitparameters.h"
+
 namespace Ui {
 class ConfigDialog;
 }
@@ -16,6 +18,9 @@ class ConfigDialog : public QDialog
 public:
 	explicit ConfigDialog(QWidget *parent = 0);
 	~ConfigDialog();
+
+	SprokitParameters getParameters();
+	void setParameters(SprokitParameters &params);
 	
 private:
 	Ui::ConfigDialog *ui;
