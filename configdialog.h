@@ -3,6 +3,8 @@
 
 #include <QDialog>
 
+class FrequencyPlot;
+
 namespace Ui {
 class ConfigDialog;
 }
@@ -17,6 +19,8 @@ public:
 	
 private:
 	Ui::ConfigDialog *ui;
+	FrequencyPlot *m_amFreqPlot;
+	FrequencyPlot *m_fmFreqPlot;
 };
 
 #endif // CONFIGDIALOG_H

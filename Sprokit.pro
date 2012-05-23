@@ -21,6 +21,7 @@ macx {
         -lfftw3 \
 		 -lm
     INCLUDEPATH += $${SDIFHEADERPATH}
+    ICON=Res/icon.icns
     message(Building for OS X.)
 }
 else { 
@@ -112,12 +113,13 @@ HEADERS = \
     plotline.h \
     modulatormatrix.h \
     mainwindow_sprokit.h \
-    progressdialog.h \
+    configdialog.h \
     aboutdialog.h
 FORMS = \
     presetswidget.ui \
     mainwindow_sprokit.ui \
     progressdialog.ui \
+    configdialog.ui \
     aboutdialog.ui
 SP_USE_JACK { 
 	LIBS += -ljack
