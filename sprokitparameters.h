@@ -15,8 +15,8 @@ public:
 	bool separateOutFiles;
 
 	int numChnls;
-	QVector<double> mix;
-	QVector<double> trim;
+	QVector<qreal> mix;
+	QVector<qreal> trim;
 	double predelay;
 	double gain;
 

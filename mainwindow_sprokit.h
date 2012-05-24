@@ -43,6 +43,7 @@ private Q_SLOTS:
 	void process();
 	void aboutSprokit();
 	void setPreset(SprokitParameters newParams);
+	void resetSettings();
 
 	void setDensity(int val);
 	void setResolution(int val);

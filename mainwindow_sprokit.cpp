@@ -73,29 +73,6 @@ MainWindow_Sprokit::MainWindow_Sprokit(QWidget *parent) :
 	m_params.amPoints.append(QPointF(1,0));
 	m_params.amPoints.append(QPointF(1,22050));
 
-	ui->densitySlider->setValue(-30);
-	ui->resolutionSlider->setValue(40);
-	ui->smearingSlider->setValue(0);
-
-	ui->gainDial->setValue(100);
-	ui->spreadDial->setValue(100);
-	ui->mix1Slider->setValue(100);
-	ui->mix2Slider->setValue(100);
-	ui->mix3Slider->setValue(100);
-	ui->mix4Slider->setValue(100);
-	ui->mix5Slider->setValue(100);
-	ui->mix6Slider->setValue(100);
-	ui->mix7Slider->setValue(100);
-	ui->mix8Slider->setValue(100);
-	ui->level1Slider->setValue(0);
-	ui->level2Slider->setValue(0);
-	ui->level3Slider->setValue(0);
-	ui->level4Slider->setValue(0);
-	ui->level5Slider->setValue(0);
-	ui->level6Slider->setValue(0);
-	ui->level7Slider->setValue(0);
-	ui->level8Slider->setValue(0);
-
 	readSettings();
 }
 
@@ -116,10 +93,12 @@ void MainWindow_Sprokit::openConfiguration()
 		m_params.fmMaxJump = params.fmMaxJump;
 		m_params.fmRandomFreq = params.fmRandomFreq;
 		m_params.fmPoints = params.fmPoints;
+		m_params.fmFreqDependence = params.fmFreqDependence;
 		m_params.amAmount = params.amAmount;
 		m_params.amMaxJump = params.amMaxJump;
 		m_params.amRandomFreq = params.amRandomFreq;
 		m_params.amPoints = params.amPoints;
+		m_params.amFreqDependence = params.amFreqDependence;
 		m_params.bw = params.bw;
 		m_params.randOffset = params.randOffset;
 		m_params.resolution = params.resolution;
@@ -189,7 +168,7 @@ void MainWindow_Sprokit::process()
 			<< ui->mix3Slider->value()/100.0 << ui->mix4Slider->value()/100.0
 			<< ui->mix5Slider->value()/100.0 << ui->mix6Slider->value()/100.0
 			<< ui->mix7Slider->value()/100.0 << ui->mix8Slider->value()/100.0;
-		params.mix = mix;
+		params.mix = m_params.mix = mix;
 		QVector<double> trim;
 		trim << pow(10, ui->level1Slider->value()/(10.0 * 20))
 			 << pow(10, ui->level2Slider->value()/(10.0 * 20))
@@ -199,7 +178,7 @@ void MainWindow_Sprokit::process()
 			 << pow(10, ui->level6Slider->value()/(10.0 * 20))
 			 << pow(10, ui->level7Slider->value()/(10.0 * 20))
 			 << pow(10, ui->level8Slider->value()/(10.0 * 20));
-		params.trim = trim;
+		params.trim = m_params.trim = trim;
 		params.separateOutFiles = !m_singleFile;
 		process(params);
 	}
@@ -380,14 +359,19 @@ void MainWindow_Sprokit::writeSettings()
 	s.setValue("fmAmount", m_params.fmAmount);
 	s.setValue("fmMaxJump", m_params.fmMaxJump);
 	s.setValue("fmRandomFreq", m_params.fmRandomFreq);
-	QDataStream st;
-	st << m_params.fmPoints;
-	s.setValue("fmPoints",  st);
+	QByteArray fmar;
+	QDataStream fmst(&fmar, QIODevice::ReadWrite);
+	fmst << m_params.fmPoints;
+	s.setValue("fmPoints",  fmar);
+	s.setValue("fmFreqDependence", m_params.fmFreqDependence);
 	s.setValue("amAmount", m_params.amAmount);
 	s.setValue("amMaxJump", m_params.amMaxJump);
 	s.setValue("amRandomFreq", m_params.amRandomFreq);
-	st << m_params.amPoints;
-	s.setValue("amPoints", st);
+	QByteArray amar;
+	QDataStream amst(&amar, QIODevice::ReadWrite);
+	amst << m_params.amPoints;
+	s.setValue("amPoints", amar);
+	s.setValue("amFreqDependence", m_params.amFreqDependence);
 	s.setValue("bw", m_params.bw);
 	s.setValue("randOffset", m_params.randOffset);
 	s.setValue("resolution", m_params.resolution);
@@ -405,10 +389,14 @@ void MainWindow_Sprokit::writeSettings()
 	s.setValue("trackMemory", m_params.trackMemory);
 	s.setValue("transientThreshold", m_params.transientThreshold);
 
-	st << m_params.mix;
-	s.setValue("mix", st);
-	st << m_params.trim;
-	s.setValue("trim", st);
+	QByteArray mixar = "";
+	QDataStream mixst(&mixar, QIODevice::ReadWrite);
+	mixst << m_params.mix;
+	s.setValue("mix", mixar);
+	QByteArray trimar;
+	QDataStream trimst(&trimar, QIODevice::ReadWrite);
+	trimst << m_params.trim;
+	s.setValue("trim", trimar);
 
 	s.setValue("numChannels", ui->numChannelsComboBox->currentText().toInt());
 	s.setValue("preDelay", ui->preDelayDial->value());
@@ -427,13 +415,22 @@ void MainWindow_Sprokit::readSettings()
 	m_params.fmAmount = s.value("fmAmount", 0.01).toDouble();
 	m_params.fmMaxJump = s.value("fmMaxJump", 0.5).toDouble();
 	m_params.fmRandomFreq = s.value("fmRandomFreq", 25).toDouble();
-	QDataStream fmPoints(s.value("fmPoints").toByteArray());
-	fmPoints >> m_params.fmPoints;
+	QByteArray ar;
+	if (s.contains("fmPoints")) {
+		ar = s.value("fmPoints").toByteArray();
+		QDataStream fmPoints(ar);
+		fmPoints >> m_params.fmPoints;
+	}
+	m_params.fmFreqDependence = s.value("fmFreqDependence", false).toBool();
 	m_params.amAmount = s.value("amAmount", 0.0).toDouble();
 	m_params.amMaxJump = s.value("amMaxJump", 0.5).toDouble();
 	m_params.amRandomFreq = s.value("amRandomFreq", 30).toDouble();
-	QDataStream amPoints(s.value("amPoints").toByteArray());
-	amPoints >> m_params.amPoints;
+	if (s.contains("amPoints")) {
+		ar = s.value("amPoints").toByteArray();
+		QDataStream amPoints(ar);
+		amPoints >> m_params.amPoints;
+	}
+	m_params.amFreqDependence = s.value("amFreqDependence", false).toBool();
 	m_params.bw = s.value("bw", 1.0).toDouble();
 	m_params.randOffset = s.value("randOffset", 1.0).toDouble();
 	m_params.resolution = s.value("resolution", 40).toDouble();
@@ -451,16 +448,47 @@ void MainWindow_Sprokit::readSettings()
 	m_params.trackMemory = s.value("trackMemory", 0.0).toDouble();
 	m_params.transientThreshold = s.value("transientThreshold", 1.0).toDouble();
 
-	QDataStream mix(s.value("mix").toByteArray());
-	mix >> m_params.mix;
-	QDataStream trim(s.value("trim").toByteArray());
-	trim >> m_params.trim;
+	m_params.mix.resize(8);
+	m_params.mix.fill(1.0);
+	if (s.contains("mix")) {
+		ar = s.value("mix").toByteArray();
+		QDataStream mix(ar);
+		mix >> m_params.mix;
+	}
+
+	m_params.trim.resize(8);
+	m_params.trim.fill(0.0);
+	if (s.contains("trim")) {
+		QDataStream trim(s.value("trim").toByteArray());
+		trim >> m_params.trim;
+	}
 
 	ui->numChannelsComboBox->setCurrentIndex(
-				ui->numChannelsComboBox->findText(QString::number(s.value("numChannels").toInt(), 2)));
+				ui->numChannelsComboBox->findText(QString::number(s.value("numChannels", 2).toInt())));
 	ui->preDelayDial->setValue(s.value("preDelay", 0).toDouble());
 	ui->gainDial->setValue(s.value("gain", 1).toDouble() * 100.0);
 	ui->spreadDial->setValue(s.value("spread", 100).toInt());
+
+	ui->densitySlider->setValue(-30);
+	ui->resolutionSlider->setValue(40);
+	ui->smearingSlider->setValue(0);
+
+	ui->mix1Slider->setValue(ceil(m_params.mix[0] * 100));
+	ui->mix2Slider->setValue(ceil(m_params.mix[1] * 100));
+	ui->mix3Slider->setValue(ceil(m_params.mix[2] * 100));
+	ui->mix4Slider->setValue(ceil(m_params.mix[3] * 100));
+	ui->mix5Slider->setValue(ceil(m_params.mix[4] * 100));
+	ui->mix6Slider->setValue(ceil(m_params.mix[5] * 100));
+	ui->mix7Slider->setValue(ceil(m_params.mix[6] * 100));
+	ui->mix8Slider->setValue(ceil(m_params.mix[7] * 100));
+	ui->level1Slider->setValue(ceil(20.0 * log10(m_params.trim[0])));
+	ui->level2Slider->setValue(ceil(20.0 * log10(m_params.trim[1])));
+	ui->level3Slider->setValue(ceil(20.0 * log10(m_params.trim[2])));
+	ui->level4Slider->setValue(ceil(20.0 * log10(m_params.trim[3])));
+	ui->level5Slider->setValue(ceil(20.0 * log10(m_params.trim[4])));
+	ui->level6Slider->setValue(ceil(20.0 * log10(m_params.trim[5])));
+	ui->level7Slider->setValue(ceil(20.0 * log10(m_params.trim[6])));
+	ui->level8Slider->setValue(ceil(20.0 * log10(m_params.trim[7])));
 }
 
 void MainWindow_Sprokit::aboutSprokit()
@@ -504,6 +532,33 @@ void MainWindow_Sprokit::setPreset(SprokitParameters newParams)
 	//	params.decorrelation;
 	//	params.useVectorDistance;
 	//	params.trackMemory;
+}
+
+void MainWindow_Sprokit::resetSettings()
+{
+	m_params = SprokitParameters();
+
+	m_params.mix.resize(8);
+	m_params.mix.fill(1.0);
+	m_params.trim.resize(8);
+	m_params.trim.fill(0.0);
+
+	ui->mix1Slider->setValue(100);
+	ui->mix2Slider->setValue(100);
+	ui->mix3Slider->setValue(100);
+	ui->mix4Slider->setValue(100);
+	ui->mix5Slider->setValue(100);
+	ui->mix6Slider->setValue(100);
+	ui->mix7Slider->setValue(100);
+	ui->mix8Slider->setValue(100);
+	ui->level1Slider->setValue(0);
+	ui->level2Slider->setValue(0);
+	ui->level3Slider->setValue(0);
+	ui->level4Slider->setValue(0);
+	ui->level5Slider->setValue(0);
+	ui->level6Slider->setValue(0);
+	ui->level7Slider->setValue(0);
+	ui->level8Slider->setValue(0);
 }
 
 void MainWindow_Sprokit::setDensity(int val)

@@ -81,13 +81,13 @@ void ConfigDialog::setParameters(SprokitParameters &params)
 	ui->fmMaxJumpSlider->setValue(params.fmMaxJump * 100);
 	ui->fmChangeRateSlider->setValue(params.fmRandomFreq);
 	ui->fmFreqDepBox->setChecked(params.fmFreqDependence);
-	params.fmPoints;
+	m_fmFreqPlot->setPoints(params.fmPoints);
+
 	ui->amDepthSlider->setValue(params.amAmount*100);
 	ui->amMaxJumpSlider->setValue(params.amMaxJump*100);
 	ui->amChangeRateSlider->setValue(params.amRandomFreq);
 	ui->amFreqDepBox->setChecked(params.amFreqDependence);
-	params.amPoints;
-
+	m_amFreqPlot->setPoints(params.amPoints);
 
 	ui->resolutionSpinBox->setValue(params.resolution);
 	ui->hopComboBox->setCurrentIndex(ui->hopComboBox->findData(params.hop));
