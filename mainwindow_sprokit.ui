@@ -592,7 +592,7 @@
             <number>10</number>
            </property>
            <property name="maximum">
-            <number>250</number>
+            <number>100</number>
            </property>
            <property name="orientation">
             <enum>Qt::Horizontal</enum>
@@ -622,7 +622,7 @@
          <item row="1" column="2">
           <widget class="QLabel" name="label_28">
            <property name="text">
-            <string>250</string>
+            <string>100</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>

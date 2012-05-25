@@ -71,7 +71,6 @@ SOURCES = \
     frequencyplot.cpp \
     plotpoint.cpp \
     Loris/Filter.C \
-    presetswidget.cpp \
     plotline.cpp \
     modulatormatrix.cpp \
     mainwindow_sprokit.cpp \
@@ -80,7 +79,8 @@ SOURCES = \
     configdialog.cpp \
     sprokitparameters.cpp \
     main_sprokit.cpp \
-    processdialog.cpp
+    processdialog.cpp \
+    sprokitpresets.cpp
 HEADERS = \
     oscillator.h \
     randomspline.h \
@@ -113,7 +113,6 @@ HEADERS = \
     frequencyplot.h \
     plotpoint.h \
     Loris/Filter.h \
-    presetswidget.h \
     plotline.h \
     modulatormatrix.h \
     mainwindow_sprokit.h \
@@ -121,14 +120,15 @@ HEADERS = \
     aboutdialog.h \
     progressdialog.h \
     sprokitparameters.h \
-    processdialog.h
+    processdialog.h \
+    sprokitpresets.h
 FORMS = \
-    presetswidget.ui \
     mainwindow_sprokit.ui \
     progressdialog.ui \
     configdialog.ui \
     aboutdialog.ui \
-    processdialog.ui
+    processdialog.ui \
+    sprokitpresets.ui
 SP_USE_JACK { 
 	LIBS += -ljack
     SOURCES += rtsynth.cpp

@@ -1,14 +1,18 @@
 #ifndef SPROKITPARAMETERS_H
 #define SPROKITPARAMETERS_H
 
+#include <QObject>
 #include <QString>
 #include <QList>
 #include <QVector>
 #include <QPointF>
+#include <QDataStream>
 
 class SprokitParameters {
 public:
 	SprokitParameters();
+
+	QString presetName;
 
 	QString inputName;
 	QString outputName;
@@ -50,6 +54,8 @@ public:
 	double maxAmpChange;
 	double trackMemory;
 	double transientThreshold; // Factor from 0 to 1
+	friend QDataStream & operator << ( QDataStream & s, const SprokitParameters & t );
+	friend QDataStream & operator >> ( QDataStream & s, SprokitParameters & t );
 };
 
 #endif // SPROKITPARAMETERS_H

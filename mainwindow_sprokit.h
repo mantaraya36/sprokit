@@ -5,6 +5,7 @@
 #include <QTimer>
 
 #include "sprokitparameters.h"
+#include "sprokitpresets.h"
 
 class QLabel;
 
@@ -29,6 +30,8 @@ private:
 	QString m_inputFile;
 	bool m_singleFile;
 	SprokitParameters m_params;
+	QVector<QByteArray> m_presets;
+	SprokitPresetsWidget *m_presetDialog;
 
 	void process(SprokitParameters &params);
 	SprokitParameters getCurrentParameters();
@@ -38,11 +41,14 @@ private:
 
 private Q_SLOTS:
 	void openConfiguration();
+	void openPresets();
 	void hideValue();
 	void cancelRun();
 	void process();
 	void aboutSprokit();
-	void setPreset(SprokitParameters newParams);
+
+	void setGuiFromParams();
+	void setPresetData(QByteArray data);
 	void resetSettings();
 
 	void setDensity(int val);

@@ -24,6 +24,7 @@ MainWindow_Sprokit::MainWindow_Sprokit(QWidget *parent) :
 	m_valueLabel = new QLabel("hello");
 	m_valueLabel->setWindowFlags(Qt::ToolTip);
 	m_valueLabel->setMinimumWidth(50);
+
 	setMouseTracking (true);
 	connect(ui->gainDial,SIGNAL(valueChanged(int)), SLOT(percentageChange(int)));
 	connect(ui->preDelayDial,SIGNAL(valueChanged(int)), SLOT(valueChanged(int)));
@@ -57,28 +58,21 @@ MainWindow_Sprokit::MainWindow_Sprokit(QWidget *parent) :
 	connect(ui->actionConfigure,SIGNAL(triggered()),SLOT(openConfiguration()));
 	connect(ui->actionQuit,SIGNAL(triggered()),SLOT(close()));
 	connect(ui->actionAbout_Sprokit, SIGNAL(triggered()), SLOT(aboutSprokit()));
-
-	m_params.fmFreqDependence = false;
-	m_params.fmPoints.clear();
-	m_params.amFreqDependence = false;
-	m_params.amPoints.clear();
-	m_params.fmPoints.append(QPointF(1,0));
-	m_params.fmPoints.append(QPointF(1,3000));
-	m_params.fmPoints.append(QPointF(1,6000));
-	m_params.fmPoints.append(QPointF(1,9000));
-	m_params.fmPoints.append(QPointF(1,22050));
-	m_params.amPoints.append(QPointF(1,3000));
-	m_params.amPoints.append(QPointF(1,6000));
-	m_params.amPoints.append(QPointF(1,9000));
-	m_params.amPoints.append(QPointF(1,0));
-	m_params.amPoints.append(QPointF(1,22050));
+	connect(ui->actionReset_all_settings, SIGNAL(triggered()), SLOT(resetSettings()));
+	connect(ui->actionOpen_Presets, SIGNAL(triggered()),SLOT(openPresets()));
 
 	readSettings();
+	m_valueLabel->hide();
+	m_presetDialog = new SprokitPresetsWidget(this, &m_presets); // must create after readSettings()
+	m_presetDialog->setWindowFlags(m_presetDialog->windowFlags() | Qt::Window);
+	m_presetDialog->setWindowModality(Qt::ApplicationModal);
+	connect(m_presetDialog, SIGNAL(applyPreset(QByteArray)), SLOT(setPresetData(QByteArray)));
 }
 
 MainWindow_Sprokit::~MainWindow_Sprokit()
 {
 	writeSettings();
+	delete m_presetDialog;
 	delete ui;
 }
 
@@ -107,6 +101,7 @@ void MainWindow_Sprokit::openConfiguration()
 		m_params.att = params.att;
 		m_params.rel = params.rel;
 		m_params.driftFactor = params.driftFactor;
+		m_params.useMinPeak = params.useMinPeak;
 		m_params.minPeak = params.minPeak;
 		m_params.maxAmpChange = params.maxAmpChange;
 		m_params.adaptiveThreshold = params.adaptiveThreshold;
@@ -118,8 +113,43 @@ void MainWindow_Sprokit::openConfiguration()
 
 		ui->densitySlider->setValue(params.thAdjust);
 		ui->resolutionSlider->setValue(params.resolution);
-		ui->smearingSlider->setValue(params.att*1000.0); // Approx!
+		ui->smearingSlider->setValue(params.att*1000.0);
 	}
+}
+
+void MainWindow_Sprokit::openPresets()
+{
+	QByteArray serialPreset;
+	QDataStream st(&serialPreset, QIODevice::WriteOnly);
+	SprokitParameters params = m_params;
+	params.inputName = m_inputFile;
+	params.separateOutFiles = !m_singleFile;
+	QVector<double> mix;
+	mix << ui->mix1Slider->value()/100.0 << ui->mix2Slider->value()/100.0
+		<< ui->mix3Slider->value()/100.0 << ui->mix4Slider->value()/100.0
+		<< ui->mix5Slider->value()/100.0 << ui->mix6Slider->value()/100.0
+		<< ui->mix7Slider->value()/100.0 << ui->mix8Slider->value()/100.0;
+	params.mix = m_params.mix = mix;
+	QVector<double> trim;
+	trim << pow(10, ui->level1Slider->value()/(10.0 * 20))
+		 << pow(10, ui->level2Slider->value()/(10.0 * 20))
+		 << pow(10, ui->level3Slider->value()/(10.0 * 20))
+		 << pow(10, ui->level4Slider->value()/(10.0 * 20))
+		 << pow(10, ui->level5Slider->value()/(10.0 * 20))
+		 << pow(10, ui->level6Slider->value()/(10.0 * 20))
+		 << pow(10, ui->level7Slider->value()/(10.0 * 20))
+		 << pow(10, ui->level8Slider->value()/(10.0 * 20));
+	params.trim = m_params.trim = trim;
+	params.gain = ui->gainDial->value() / 100.0;
+	params.numChnls = ui->numChannelsComboBox->currentText().toInt();
+	params.predelay = ui->preDelayDial->value();
+	params.decorrelation = ui->spreadDial->value() / 100.0;
+
+	st << params;
+
+	m_presetDialog->setCurrentData(serialPreset);
+	m_presetDialog->show();
+	m_presetDialog->raise();
 }
 
 void MainWindow_Sprokit::valueChanged(int value)
@@ -398,6 +428,11 @@ void MainWindow_Sprokit::writeSettings()
 	trimst << m_params.trim;
 	s.setValue("trim", trimar);
 
+	QByteArray presetsar;
+	QDataStream presetsst(&presetsar, QIODevice::ReadWrite);
+	presetsst << m_presets;
+	s.setValue("presets", presetsar);
+
 	s.setValue("numChannels", ui->numChannelsComboBox->currentText().toInt());
 	s.setValue("preDelay", ui->preDelayDial->value());
 	s.setValue("gain", ui->gainDial->value() / 100.0);
@@ -462,16 +497,37 @@ void MainWindow_Sprokit::readSettings()
 		QDataStream trim(s.value("trim").toByteArray());
 		trim >> m_params.trim;
 	}
+	m_presets.clear();
+	if (s.contains("presets")) {
+		QDataStream p(s.value("presets").toByteArray());
+		p >> m_presets;
+	}
 
+	m_params.numChnls = s.value("numChannels", 2).toInt();
+	m_params.predelay = s.value("preDelay", 0).toDouble();
+	m_params.gain = s.value("gain", 1).toDouble();
+	m_params.decorrelation = s.value("spread", 1).toDouble();
+
+	setGuiFromParams();
+}
+
+void MainWindow_Sprokit::aboutSprokit()
+{
+	AboutDialog about;
+	about.exec();
+}
+
+void MainWindow_Sprokit::setGuiFromParams()
+{
 	ui->numChannelsComboBox->setCurrentIndex(
-				ui->numChannelsComboBox->findText(QString::number(s.value("numChannels", 2).toInt())));
-	ui->preDelayDial->setValue(s.value("preDelay", 0).toDouble());
-	ui->gainDial->setValue(s.value("gain", 1).toDouble() * 100.0);
-	ui->spreadDial->setValue(s.value("spread", 100).toInt());
+				ui->numChannelsComboBox->findText(QString::number(m_params.numChnls)));
+	ui->preDelayDial->setValue(m_params.predelay);
+	ui->gainDial->setValue(m_params.gain * 100.0);
+	ui->spreadDial->setValue(m_params.decorrelation * 100.0);
 
-	ui->densitySlider->setValue(-30);
-	ui->resolutionSlider->setValue(40);
-	ui->smearingSlider->setValue(0);
+	ui->densitySlider->setValue(m_params.thAdjust);
+	ui->resolutionSlider->setValue(m_params.resolution);
+	ui->smearingSlider->setValue(m_params.att * 1000.0);
 
 	ui->mix1Slider->setValue(ceil(m_params.mix[0] * 100));
 	ui->mix2Slider->setValue(ceil(m_params.mix[1] * 100));
@@ -491,74 +547,17 @@ void MainWindow_Sprokit::readSettings()
 	ui->level8Slider->setValue(ceil(20.0 * log10(m_params.trim[7])));
 }
 
-void MainWindow_Sprokit::aboutSprokit()
+void MainWindow_Sprokit::setPresetData(QByteArray data)
 {
-	AboutDialog about;
-	about.exec();
-}
-
-void MainWindow_Sprokit::setPreset(SprokitParameters newParams)
-{
-	//	params.inputName;
-	//	params.outputName;
-	//	params.numChnls;
-	//	params.modAmount;
-	//	params.amAmount;
-	//	params.mix;
-	//	params.predelay;
-	//	params.gain;
-	//	params.resolution;
-	//	params.hop;
-	//	params.sidelobes;
-	//	params.synthbw;
-	//	params.bw;
-	//	params.att;
-	//	params.rel;
-	//	params.fmMaxJump;
-	//	params.fmRandomFreq;
-	//	params.amMaxJump;
-	//	params.amRandomFreq;
-	//	params.separateOutFiles;
-	//	params.useCurves;
-	//	params.fmPoints;
-	//	params.amPoints;
-	//	params.adaptiveThreshold;
-	//	params.useThreshold;
-	//	params.thAdjust;
-	//	params.minPeak;
-	//	params.driftFactor;
-	//	params.maxAmpChange;
-	//	params.randOffset;
-	//	params.decorrelation;
-	//	params.useVectorDistance;
-	//	params.trackMemory;
+	QDataStream inStream(&data, QIODevice::ReadOnly);
+	inStream >> m_params;
+	setGuiFromParams();
 }
 
 void MainWindow_Sprokit::resetSettings()
 {
 	m_params = SprokitParameters();
-
-	m_params.mix.resize(8);
-	m_params.mix.fill(1.0);
-	m_params.trim.resize(8);
-	m_params.trim.fill(0.0);
-
-	ui->mix1Slider->setValue(100);
-	ui->mix2Slider->setValue(100);
-	ui->mix3Slider->setValue(100);
-	ui->mix4Slider->setValue(100);
-	ui->mix5Slider->setValue(100);
-	ui->mix6Slider->setValue(100);
-	ui->mix7Slider->setValue(100);
-	ui->mix8Slider->setValue(100);
-	ui->level1Slider->setValue(0);
-	ui->level2Slider->setValue(0);
-	ui->level3Slider->setValue(0);
-	ui->level4Slider->setValue(0);
-	ui->level5Slider->setValue(0);
-	ui->level6Slider->setValue(0);
-	ui->level7Slider->setValue(0);
-	ui->level8Slider->setValue(0);
+	setGuiFromParams();
 }
 
 void MainWindow_Sprokit::setDensity(int val)
